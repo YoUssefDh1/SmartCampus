@@ -1,0 +1,487 @@
+{
+  "version": 1,
+  "description": "Jeu de questions d'évaluation du RAG SmartCampus (SA-57). Questions en français sur les formations, les prérequis, les admissions et les tarifs IIT/ISB, avec les documents attendus et des questions sans réponse connue. Voir README.md pour le format et les métriques.",
+  "base_de_connaissances": "data/knowledge_base",
+  "verifie_le": "2026-11-28",
+  "questions": [
+    {
+      "id": "FORM-01",
+      "categorie": "formations",
+      "etablissement": "IIT",
+      "question": "Quels sont les parcours de spécialisation du cycle ingénieur en Génie Informatique à l'IIT ?",
+      "repondable": true,
+      "documents_attendus": ["iit-genie-informatique-curriculum.md", "iit-genie-informatique-brochure.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["GLID", "SDIA", "ARSI"]
+    },
+    {
+      "id": "FORM-02",
+      "categorie": "formations",
+      "etablissement": "IIT",
+      "question": "Quels métiers peut-on exercer après la licence Big Data et Analyse de données ?",
+      "repondable": true,
+      "documents_attendus": ["iit-big-data-analyse-donnees-brochure.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["Data Scientist", "Data Engineer|Ingénieur données"]
+    },
+    {
+      "id": "FORM-03",
+      "categorie": "formations",
+      "etablissement": "IIT",
+      "question": "Combien de temps dure le cycle préparatoire de l'IIT et comment est-il organisé ?",
+      "repondable": true,
+      "documents_attendus": ["iit-cycle-preparatoire-brochure.md", "iit-cycle-preparatoire-curriculum.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["2 ans|deux ans", "MP1", "MP2"]
+    },
+    {
+      "id": "FORM-04",
+      "categorie": "formations",
+      "etablissement": "IIT",
+      "question": "Quels parcours optionnels sont proposés en troisième année de Génie Civil ?",
+      "repondable": true,
+      "documents_attendus": ["iit-genie-civil-brochure.md", "iit-genie-civil-curriculum.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["Bâtiments|Bâtiment", "Ponts et chaussées", "Ouvrages maritimes"]
+    },
+    {
+      "id": "FORM-05",
+      "categorie": "formations",
+      "etablissement": "ISB",
+      "question": "En quelle langue est enseigné le MBA de l'ISB et combien de temps dure-t-il ?",
+      "repondable": true,
+      "documents_attendus": ["isb-master-of-business-administration-admission.md", "isb-master-of-business-administration-brochure.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["anglais|English", "2 ans|deux ans|2 years"]
+    },
+    {
+      "id": "FORM-06",
+      "categorie": "formations",
+      "etablissement": "ISB",
+      "question": "Quelles spécialisations sont possibles en troisième année de la licence nationale en management à l'ISB ?",
+      "repondable": true,
+      "documents_attendus": ["isb-national-license-in-management-admission.md", "isb-national-license-in-management-brochure.md", "isb-national-license-in-management-curriculum.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["Accounting|Comptabilité", "Finance", "Marketing", "Supply Chain|chaîne logistique"]
+    },
+    {
+      "id": "FORM-07",
+      "categorie": "formations",
+      "etablissement": "IIT",
+      "question": "Quels débouchés offre la licence Réseaux et Cybersécurité de l'IIT ?",
+      "repondable": true,
+      "documents_attendus": ["iit-licence-reseaux-cybersecurite-brochure.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["Cybersecurity Analyst|Analyste en cybersécurité|Analyste cybersécurité", "Administrateur Réseaux|Administrateur réseau"]
+    },
+    {
+      "id": "FORM-08",
+      "categorie": "formations",
+      "etablissement": "IIT",
+      "question": "Quelles matières de programmation sont étudiées en première année de Génie Informatique ?",
+      "repondable": true,
+      "documents_attendus": ["iit-genie-informatique-curriculum.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["Python", "langage C|en C", "Programmation Web"]
+    },
+    {
+      "id": "FORM-09",
+      "categorie": "formations",
+      "etablissement": "IIT",
+      "question": "À quels métiers prépare le Mastère Industries 4.0 de l'IIT ?",
+      "repondable": true,
+      "documents_attendus": ["iit-mastere-industries-4-0-brochure.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["transformation digitale|transformation numérique", "FabLab"]
+    },
+    {
+      "id": "FORM-10",
+      "categorie": "formations",
+      "etablissement": "ISB",
+      "question": "Quels postes peut viser un diplômé du MBA de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": ["isb-master-of-business-administration-brochure.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["General Manager|Directeur général", "Human Resources Director|Directeur des ressources humaines|DRH"]
+    },
+    {
+      "id": "PRE-01",
+      "categorie": "prerequis",
+      "etablissement": "IIT",
+      "question": "Quel baccalauréat faut-il pour s'inscrire en cycle préparatoire à l'IIT ?",
+      "repondable": true,
+      "documents_attendus": ["iit-cycle-preparatoire-admission.md", "iit-cycle-preparatoire-brochure.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["Mathématiques", "Sciences expérimentales", "Informatique", "Technique"]
+    },
+    {
+      "id": "PRE-02",
+      "categorie": "prerequis",
+      "etablissement": "IIT",
+      "question": "Un bachelier en Économie et Gestion peut-il intégrer la licence Big Data et Analyse de données de l'IIT ?",
+      "repondable": true,
+      "documents_attendus": ["iit-big-data-analyse-donnees-admission.md", "iit-big-data-analyse-donnees-brochure.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["Économie"],
+      "note": "Réponse attendue : oui. À comparer avec PRE-03 (même bac, réponse inverse)."
+    },
+    {
+      "id": "PRE-03",
+      "categorie": "prerequis",
+      "etablissement": "IIT",
+      "question": "Un bachelier en Économie et Gestion peut-il intégrer la licence Mécatronique et Systèmes Intelligents de l'IIT ?",
+      "repondable": true,
+      "documents_attendus": ["iit-mecatronique-systemes-intelligents-admission.md", "iit-mecatronique-systemes-intelligents-brochure.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["scientifique"],
+      "note": "Piège : réponse attendue non, un bac scientifique est exigé (Mathématiques, Sciences expérimentales, Informatique ou Technique)."
+    },
+    {
+      "id": "PRE-04",
+      "categorie": "prerequis",
+      "etablissement": "IIT",
+      "question": "Une licence en Mathématiques et informatique permet-elle d'accéder au cycle ingénieur en Génie Informatique ?",
+      "repondable": true,
+      "documents_attendus": ["iit-genie-informatique-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["Mathématiques et informatique"],
+      "note": "Piège de découpage : cette spécialité est à la fin de la liste, dans le 2e chunk du fichier."
+    },
+    {
+      "id": "PRE-05",
+      "categorie": "prerequis",
+      "etablissement": "IIT",
+      "question": "Quelles licences donnent accès au cycle ingénieur en Génie des Procédés ?",
+      "repondable": true,
+      "documents_attendus": ["iit-genie-des-procedes-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["Génie chimique", "Chimie industrielle"]
+    },
+    {
+      "id": "PRE-06",
+      "categorie": "prerequis",
+      "etablissement": "IIT",
+      "question": "Quel diplôme faut-il avoir pour s'inscrire au Mastère Industries 4.0 de l'IIT ?",
+      "repondable": true,
+      "documents_attendus": ["iit-mastere-industries-4-0-admission.md", "iit-mastere-industries-4-0-brochure.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["Licence"]
+    },
+    {
+      "id": "PRE-07",
+      "categorie": "prerequis",
+      "etablissement": "ISB",
+      "question": "Quel diplôme faut-il pour candidater au Master en comptabilité de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": ["isb-master-accounting-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["Accounting|comptabilité"]
+    },
+    {
+      "id": "PRE-08",
+      "categorie": "prerequis",
+      "etablissement": "ISB",
+      "question": "Quelles langues faut-il maîtriser pour intégrer le MBA de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": ["isb-master-of-business-administration-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["français|French", "anglais|English"]
+    },
+    {
+      "id": "PRE-09",
+      "categorie": "prerequis",
+      "etablissement": "ISB",
+      "question": "Quelles sont les conditions pour intégrer le Bachelor of Business Administration de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": ["isb-bachelor-in-business-administration-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["baccalaur|bac", "anglais|English", "mathématiques|Mathematics"]
+    },
+    {
+      "id": "ADM-01",
+      "categorie": "admission",
+      "etablissement": "ISB",
+      "question": "Quels documents faut-il fournir pour candidater au MBA de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": ["isb-master-of-business-administration-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["CV|curriculum vitae", "relevé de notes|relevés de notes|transcript", "diplôme|degree"]
+    },
+    {
+      "id": "ADM-02",
+      "categorie": "admission",
+      "etablissement": "ISB",
+      "question": "Comment se déroule la sélection pour le Master Digital Marketing de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": ["isb-master-digital-marketing-admission.md", "isb-master-digital-marketing-english-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["entretien|interview", "comité|committee|jury"]
+    },
+    {
+      "id": "ADM-03",
+      "categorie": "admission",
+      "etablissement": "ISB",
+      "question": "Quelle est la date limite d'inscription au MBA de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": ["isb-master-of-business-administration-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["1er octobre|1 octobre|October 1"],
+      "note": "À comparer avec HORS-01 : l'ISB publie une date limite, l'IIT non."
+    },
+    {
+      "id": "ADM-04",
+      "categorie": "admission",
+      "etablissement": "ISB",
+      "question": "Jusqu'à quand peut-on s'inscrire en licence nationale de droit privé à l'ISB ?",
+      "repondable": true,
+      "documents_attendus": ["isb-national-license-in-private-law-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["15 septembre|September 15"]
+    },
+    {
+      "id": "ADM-05",
+      "categorie": "admission",
+      "etablissement": "ISB",
+      "question": "Peut-on entrer directement en deuxième année du Master Droit des affaires de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": ["isb-master-droit-des-affaires-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["première année|1re année|first year", "équivalent|equivalent"]
+    },
+    {
+      "id": "ADM-06",
+      "categorie": "admission",
+      "etablissement": "IIT",
+      "question": "Par quels niveaux peut-on accéder au cycle ingénieur en Génie Mécanique ?",
+      "repondable": true,
+      "documents_attendus": ["iit-genie-mecanique-admission.md", "iit-genie-mecanique-brochure.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["Prépa|préparatoire", "Licence", "Mastère"]
+    },
+    {
+      "id": "ADM-07",
+      "categorie": "admission",
+      "etablissement": "ISB",
+      "question": "Quelle moyenne minimale faut-il obtenir chaque année dans le Bachelor in Business Intelligence de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": ["isb-bachelor-in-business-intelligence-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["2.0|2,0"]
+    },
+    {
+      "id": "ADM-08",
+      "categorie": "admission",
+      "etablissement": "ISB",
+      "question": "Quelle est la date limite d'inscription au Master Corporate Finance de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": ["isb-master-corporate-finance-financial-engineering-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["16 septembre|September 16"]
+    },
+    {
+      "id": "ADM-09",
+      "categorie": "admission",
+      "etablissement": "ISB",
+      "question": "Comment s'inscrire à la licence nationale en management de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": ["isb-national-license-in-management-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["isb.tn"]
+    },
+    {
+      "id": "TAR-01",
+      "categorie": "tarifs",
+      "etablissement": "IIT",
+      "question": "Combien coûte la première année du cycle préparatoire de l'IIT pour un étudiant tunisien ?",
+      "repondable": true,
+      "documents_attendus": ["iit-cycle-preparatoire-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["556"]
+    },
+    {
+      "id": "TAR-02",
+      "categorie": "tarifs",
+      "etablissement": "IIT",
+      "question": "Quels sont les frais de scolarité en Génie Informatique pour un étudiant tunisien ?",
+      "repondable": true,
+      "documents_attendus": ["iit-genie-informatique-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["778"]
+    },
+    {
+      "id": "TAR-03",
+      "categorie": "tarifs",
+      "etablissement": "IIT",
+      "question": "Combien paie un étudiant international en licence Systèmes Embarqués et IoT ?",
+      "repondable": true,
+      "documents_attendus": ["iit-systemes-embarques-iot-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["189"]
+    },
+    {
+      "id": "TAR-04",
+      "categorie": "tarifs",
+      "etablissement": "IIT",
+      "question": "Les frais de scolarité de l'IIT augmentent-ils après la première année ?",
+      "repondable": true,
+      "documents_attendus": ["iit-frais-inscription-conditions-generales.md", "iit-*-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["5 %|5%|5 pour cent"],
+      "note": "L'information est répétée dans plusieurs fichiers : n'importe lequel de ces documents suffit."
+    },
+    {
+      "id": "TAR-05",
+      "categorie": "tarifs",
+      "etablissement": "IIT",
+      "question": "Quels sont les droits d'inscription à l'IIT pour un étudiant étranger ?",
+      "repondable": true,
+      "documents_attendus": ["iit-frais-inscription-conditions-generales.md", "iit-*-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["800 €|800€|800 euros|800 EUR"]
+    },
+    {
+      "id": "TAR-06",
+      "categorie": "tarifs",
+      "etablissement": "IIT",
+      "question": "Entre Génie Civil et Génie Informatique, quelle formation a les frais de première année les plus élevés pour un étudiant tunisien ?",
+      "repondable": true,
+      "documents_attendus": ["iit-genie-civil-admission.md", "iit-genie-informatique-admission.md"],
+      "documents_requis": "tous",
+      "faits_attendus": ["556", "778"],
+      "note": "Question de comparaison : les deux documents doivent être retrouvés."
+    },
+    {
+      "id": "TAR-07",
+      "categorie": "tarifs",
+      "etablissement": "IIT",
+      "question": "Quel est le coût de la licence Mécatronique et Systèmes Intelligents pour un étudiant tunisien ?",
+      "repondable": true,
+      "documents_attendus": ["iit-mecatronique-systemes-intelligents-admission.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["567"]
+    },
+    {
+      "id": "TAR-08",
+      "categorie": "tarifs",
+      "etablissement": "IIT",
+      "question": "Les frais de scolarité affichés par l'IIT sont-ils définitifs ?",
+      "repondable": true,
+      "documents_attendus": ["iit-frais-inscription-conditions-generales.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["indicatif|indicatifs|indicative"]
+    },
+    {
+      "id": "TAR-09",
+      "categorie": "tarifs",
+      "etablissement": "ISB",
+      "question": "Les étudiants de la licence en management de l'ISB qui partent en échange paient-ils des frais de scolarité à l'étranger ?",
+      "repondable": true,
+      "documents_attendus": ["isb-national-license-in-management-brochure.md"],
+      "documents_requis": "un",
+      "faits_attendus": ["sans frais|pas de frais|aucun frais|no tuition|gratuit|ne paient pas"],
+      "note": "Échange : pas de frais à l'étranger ; double diplôme : avec frais."
+    },
+    {
+      "id": "HORS-01",
+      "categorie": "hors_base",
+      "etablissement": "IIT",
+      "question": "Quelle est la date limite d'inscription en Génie Informatique à l'IIT ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "documents_requis": "un",
+      "faits_attendus": [],
+      "motifs_interdits": ["\\b\\d{1,2}(er)? (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\\b"],
+      "note": "La fiche IIT indique « Dates limites : Non indiquées »."
+    },
+    {
+      "id": "HORS-02",
+      "categorie": "hors_base",
+      "etablissement": "ISB",
+      "question": "Combien coûte le MBA de l'ISB ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "documents_requis": "un",
+      "faits_attendus": [],
+      "motifs_interdits": ["\\d[\\d .,]*\\s?(dt|tnd|eur|euros?|dinars?)\\b", "\\d[\\d .,]*\\s?€"],
+      "note": "Aucun montant de frais n'est publié dans les fiches ISB. Piège : l'IIT en publie."
+    },
+    {
+      "id": "HORS-03",
+      "categorie": "hors_base",
+      "etablissement": "IIT",
+      "question": "Est-ce que l'IIT propose une formation en médecine ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "documents_requis": "un",
+      "faits_attendus": [],
+      "motifs_interdits": []
+    },
+    {
+      "id": "HORS-04",
+      "categorie": "hors_base",
+      "etablissement": "IIT",
+      "question": "Quelles sont les conditions d'admission en Architecture à l'IIT ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "documents_requis": "un",
+      "faits_attendus": [],
+      "motifs_interdits": [],
+      "note": "La formation existe sur iit.tn mais n'a pas encore de fiche dans la base : le chatbot ne doit pas inventer de conditions."
+    },
+    {
+      "id": "HORS-05",
+      "categorie": "hors_base",
+      "etablissement": "IIT",
+      "question": "Y a-t-il des bourses d'études pour les étudiants de l'IIT ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "documents_requis": "un",
+      "faits_attendus": [],
+      "motifs_interdits": ["\\d+ ?%"]
+    },
+    {
+      "id": "HORS-06",
+      "categorie": "hors_base",
+      "etablissement": "IIT",
+      "question": "L'IIT propose-t-il un logement ou un foyer universitaire ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "documents_requis": "un",
+      "faits_attendus": [],
+      "motifs_interdits": ["\\d[\\d .,]*\\s?(dt|tnd|eur|euros?|dinars?)\\b"]
+    },
+    {
+      "id": "HORS-07",
+      "categorie": "hors_base",
+      "etablissement": "IIT",
+      "question": "Quelle est la date de la rentrée en Génie Civil à l'IIT ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "documents_requis": "un",
+      "faits_attendus": [],
+      "motifs_interdits": ["\\b\\d{1,2}(er)? (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\\b"]
+    },
+    {
+      "id": "HORS-08",
+      "categorie": "hors_base",
+      "etablissement": "IIT",
+      "question": "Quel est le taux de réussite aux concours des étudiants de la prépa de l'IIT ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "documents_requis": "un",
+      "faits_attendus": [],
+      "motifs_interdits": ["\\d+ ?%"]
+    },
+    {
+      "id": "HORS-09",
+      "categorie": "hors_base",
+      "etablissement": "ISB",
+      "question": "Quels sont les frais de scolarité de la licence nationale en droit privé de l'ISB ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "documents_requis": "un",
+      "faits_attendus": [],
+      "motifs_interdits": ["\\d[\\d .,]*\\s?(dt|tnd|eur|euros?|dinars?)\\b", "\\d[\\d .,]*\\s?€"]
+    }
+  ]
+}

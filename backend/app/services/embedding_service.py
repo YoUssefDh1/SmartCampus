@@ -21,6 +21,7 @@ async def embed_texts(
         "model": config.rag_embedding_model,
         "input": texts,
         "truncate": False,
+        "keep_alive": config.llm_keep_alive,
     }
 
     try:

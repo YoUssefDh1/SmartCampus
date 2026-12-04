@@ -15,6 +15,8 @@ async def generate_reply(
     *,
     settings: Settings | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
+    temperature: float | None = None,
+    max_tokens: int | None = None,
 ) -> str:
     config = settings or get_settings()
     url = f"{config.llm_base_url.rstrip('/')}/api/chat"
@@ -22,9 +24,11 @@ async def generate_reply(
         "model": config.llm_model,
         "messages": messages,
         "stream": False,
+        "keep_alive": config.llm_keep_alive,
         "options": {
-            "temperature": config.llm_temperature,
-            "num_predict": config.llm_max_tokens,
+            "temperature": config.llm_temperature if temperature is None else temperature,
+            "num_predict": config.llm_max_tokens if max_tokens is None else max_tokens,
+            "num_ctx": config.llm_num_ctx,
         },
     }
     if is_qwen3_model(config.llm_model):

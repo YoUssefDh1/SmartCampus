@@ -1,0 +1,13 @@
+# Contexte de construction de l'image backend (racine du dépôt).
+.git
+.vscode
+frontend
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+backend/.venv
+backend/.env
+backend/data/official_documents
+backend/data/rag_eval/results
+backend/docs
+backend/rapport_tests*.pdf

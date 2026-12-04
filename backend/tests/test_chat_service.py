@@ -73,12 +73,12 @@ def test_chat_returns_service_unavailable_error(guest: GuestContext, monkeypatch
 
 
 @requires_db
-def test_chat_requests_french_rephrase_for_unrecognized_language(guest: GuestContext, monkeypatch):
+def test_chat_tries_to_understand_unrecognized_language(guest: GuestContext, monkeypatch):
     calls = []
 
     async def fake_generate_reply(messages):
         calls.append(messages)
-        return "Pouvez-vous reformuler votre question en français ?"
+        return "Pouvez-vous préciser votre question ?"
 
     monkeypatch.setattr(chat_service, "generate_reply", fake_generate_reply)
     response = client.post("/api/v1/chat/message", json={"message": "asdf qwerty"},
@@ -86,7 +86,9 @@ def test_chat_requests_french_rephrase_for_unrecognized_language(guest: GuestCon
 
     assert response.status_code == 200, response.text
     assert response.json()["language"] == "unknown"
-    assert "ask them to rephrase in French" in calls[-1][0]["content"]
+    system_prompt = calls[-1][0]["content"]
+    assert "Work out what they want" in system_prompt
+    assert "rephrase in French" not in system_prompt
 
 
 @requires_db

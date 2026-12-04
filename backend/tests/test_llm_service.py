@@ -42,6 +42,24 @@ def test_generate_reply_uses_configured_ollama_model_and_options(model, expect_t
         assert captured["payload"]["think"] is False
 
 
+def test_generate_reply_accepts_per_call_generation_overrides():
+    captured = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["payload"] = json.loads(request.read())
+        return httpx.Response(200, json={"message": {"content": "ok"}})
+
+    asyncio.run(generate_reply(
+        [{"role": "user", "content": "Salut"}],
+        settings=Settings(llm_temperature=0.7, llm_max_tokens=600, llm_num_ctx=8192),
+        transport=httpx.MockTransport(handler),
+        temperature=0,
+        max_tokens=80,
+    ))
+
+    assert captured["payload"]["options"] == {"temperature": 0, "num_predict": 80, "num_ctx": 8192}
+
+
 @pytest.mark.parametrize(
     "response",
     [

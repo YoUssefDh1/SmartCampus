@@ -11,7 +11,7 @@ Plateforme agentique d'orientation universitaire (IIT / ISB) - Projet IA génér
     ├── schema.sql           Schéma initial versionné (tables, relations, fonctions)
     ├── seed.sql              Données de démonstration reproductibles
     ├── docker/init.sql      Active pgvector dans PostgreSQL
-    ├── docker-compose.yml   Base PostgreSQL + pgvector         -> localhost:5432
+    ├── docker-compose.yml   Application complète (base, API, interface)
     ├── .env.example         Variables de docker-compose
     └── README.md            Ce guide
 
@@ -26,6 +26,36 @@ Plateforme agentique d'orientation universitaire (IIT / ISB) - Projet IA génér
 
 Le backend et le frontend démarrent **sans Docker**, mais le catalogue (`/programs`, `/catalog`, pages Formations
 et Catalogue) lit PostgreSQL : lancer la base (section 3.3) pour l'utiliser.
+
+## Démarrage rapide avec Docker (recommandé)
+
+Toute l'application tourne dans Docker avec les mêmes versions pour toute l'équipe :
+pas d'environnement Python ni de `npm install` à faire. Seul Ollama reste installé
+sur la machine (il utilise la carte graphique).
+
+Une seule fois :
+
+    ollama pull mistral:latest
+    ollama pull nomic-embed-text-v2-moe
+
+Puis, à la racine du dépôt, Ollama et Docker Desktop lancés :
+
+    docker compose up --build
+
+Ouvrir http://localhost:3000. Au démarrage, le backend applique les migrations, charge les
+données de démonstration, indexe les documents du RAG s'ils ont changé (sinon il saute cette
+étape), puis précharge les modèles dans Ollama. Suivre ces étapes :
+`docker compose logs -f backend`. Arrêter : `docker compose down` (les données de la base
+sont conservées).
+
+- Après un `git pull`, relancer `docker compose up --build` : les dépendances et le code
+  sont reconstruits automatiquement.
+- Réglages : `backend/.env.example` est lu, puis `backend/.env` s'il existe (il l'emporte).
+  L'adresse de la base et d'Ollama est fixée par `docker-compose.yml`.
+- Ne pas lancer en même temps `uvicorn` ou `npm run dev` : ils utilisent les ports 8000 et 3000.
+
+Les sections 3 et 4 décrivent l'installation sans Docker (pour développer avec rechargement
+automatique).
 
 ## 3. Installation
 
@@ -107,14 +137,14 @@ Tests automatiques du backend : `python -m pytest -q` (dans `backend`, environne
 |---|---|---|---|
 | backend/.env | ENVIRONMENT | development | Environnement d'exécution |
 | backend/.env | CORS_ORIGINS | ["http://localhost:3000"] | Origines autorisées à appeler l'API |
-| backend/.env | DATABASE_URL | postgresql+psycopg://smartcampus:smartcampus@localhost:5432/smartcampus | Connexion PostgreSQL |
+| backend/.env | DATABASE_URL | postgresql+psycopg://smartcampus:smartcampus@localhost:5433/smartcampus | Connexion PostgreSQL |
 | backend/.env | JWT_SECRET | change-me | Secret des jetons (à changer hors démo) |
 | backend/.env | ACCESS_TOKEN_MINUTES | 30 | Durée du jeton |
 | backend/.env | AUTH_DEV_MODE | true (exemple) | Mode démo : l'en-tête X-Dev-Role simule un rôle tant que /auth/login n'existe pas (ignoré hors development) |
 | frontend/.env.local | NEXT_PUBLIC_API_URL | http://localhost:8000/api/v1 | Adresse de l'API |
-| .env (racine) | POSTGRES_USER / PASSWORD / DB / PORT | smartcampus / smartcampus / smartcampus / 5432 | Base Docker |
+| .env (racine) | POSTGRES_USER / PASSWORD / DB / PORT | smartcampus / smartcampus / smartcampus / 5433 | Base Docker |
 
-Ports utilisés : 3000 (frontend), 8000 (backend), 5432 (PostgreSQL).
+Ports utilisés : 3000 (frontend), 8000 (backend), 5433 (PostgreSQL).
 
 ## 7. Données de démonstration
 
@@ -140,7 +170,7 @@ Les montants et conditions sont fictifs : à remplacer par les informations offi
 | `Address already in use` | Port 8000 ou 3000 occupé | Fermer l'autre programme ou changer de port |
 | `uvicorn` introuvable | Environnement Python non activé | Activer `.venv` (section 3.1) |
 | `docker compose` échoue | Docker Desktop non lancé | Lancer Docker Desktop puis réessayer |
-| Port 5432 déjà utilisé | PostgreSQL local installé | Changer POSTGRES_PORT dans le `.env` racine et utiliser le même port dans `backend/.env` (`DATABASE_URL`) |
+| Port 5433 déjà utilisé | PostgreSQL local installé | Changer POSTGRES_PORT dans le `.env` racine et utiliser le même port dans `backend/.env` (`DATABASE_URL`) |
 
 ## 9. Règles de travail en équipe
 

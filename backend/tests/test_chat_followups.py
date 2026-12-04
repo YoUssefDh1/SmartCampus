@@ -7,9 +7,10 @@ from app.services import chat_service
 from app.services.rag_service import RetrievedChunk
 
 
-def _configure_chat(monkeypatch, history):
+def _configure_chat(monkeypatch, history, settings=None):
     retrieval_queries = []
     model_calls = []
+    settings = settings or Settings(rag_enabled=True)
 
     async def fake_retrieve(query, *, settings):
         retrieval_queries.append(query)
@@ -28,7 +29,7 @@ def _configure_chat(monkeypatch, history):
         model_calls.append(messages)
         return "Réponse test."
 
-    monkeypatch.setattr(chat_service, "get_settings", lambda: Settings(rag_enabled=True))
+    monkeypatch.setattr(chat_service, "get_settings", lambda: settings)
     monkeypatch.setattr(chat_service, "get_dict_connection", lambda: nullcontext(object()))
     monkeypatch.setattr(chat_service, "check_guest_message_allowed", lambda *_args: None)
     monkeypatch.setattr(
@@ -181,3 +182,155 @@ def test_new_ordinal_question_is_not_treated_as_history_recall(monkeypatch):
     assert retrieval_queries == [message]
     assert len(model_calls) == 1
     assert len(response.sources) == 1
+
+
+def _record_rewrites(monkeypatch, rewritten):
+    rewrite_calls = []
+
+    async def fake_rewrite(message, history, *, settings):
+        rewrite_calls.append((message, history))
+        return rewritten
+
+    monkeypatch.setattr(chat_service, "rewrite_search_query", fake_rewrite)
+    return rewrite_calls
+
+
+def test_arabizi_question_is_searched_with_french_rewrite(monkeypatch):
+    message = "chneya les conditions bech nod5ol l genie informatique?"
+    rewritten = "Quelles sont les conditions d'admission en génie informatique ?"
+    retrieval_queries, model_calls = _configure_chat(
+        monkeypatch, [{"role": "user", "content": message}]
+    )
+    rewrite_calls = _record_rewrites(monkeypatch, rewritten)
+
+    response = asyncio.run(chat_service.send_message(ChatRequest(message=message), "guest-id"))
+
+    assert rewrite_calls == [(message, [])]
+    assert retrieval_queries == [[message, rewritten]]
+    assert len(response.sources) == 1
+    system_prompt = model_calls[0][0]["content"]
+    assert f"<interpreted_request>{rewritten}</interpreted_request>" in system_prompt
+    assert "reply in clear, simple French" in system_prompt
+    assert model_calls[0][-1] == {"role": "user", "content": message}
+
+
+def test_followup_rewrite_receives_previous_turns(monkeypatch):
+    message = "w el frais mte3ha?"
+    history = [
+        {"role": "user", "content": "Parle-moi du génie civil à l'IIT"},
+        {"role": "assistant", "content": "Le génie civil forme des ingénieurs..."},
+        {"role": "user", "content": message},
+    ]
+    retrieval_queries, _ = _configure_chat(monkeypatch, history)
+    rewrite_calls = _record_rewrites(
+        monkeypatch, "Quels sont les frais de scolarité du génie civil à l'IIT ?"
+    )
+
+    asyncio.run(chat_service.send_message(ChatRequest(message=message), "guest-id"))
+
+    assert rewrite_calls == [(message, history[:-1])]
+    assert retrieval_queries[0][0] == message
+
+
+def test_standalone_french_question_skips_rewrite(monkeypatch):
+    message = "Quelles sont les conditions d'admission en génie civil ?"
+    retrieval_queries, model_calls = _configure_chat(
+        monkeypatch, [{"role": "user", "content": message}]
+    )
+    rewrite_calls = _record_rewrites(monkeypatch, "ne doit pas servir")
+
+    asyncio.run(chat_service.send_message(ChatRequest(message=message), "guest-id"))
+
+    assert rewrite_calls == []
+    assert retrieval_queries == [message]
+    assert "<interpreted_request>" not in model_calls[0][0]["content"]
+    assert "Reply in French." in model_calls[0][0]["content"]
+
+
+def test_failed_rewrite_falls_back_to_original_message(monkeypatch):
+    message = "9adech yetkallef el master finance?"
+    retrieval_queries, model_calls = _configure_chat(
+        monkeypatch, [{"role": "user", "content": message}]
+    )
+    _record_rewrites(monkeypatch, None)
+
+    asyncio.run(chat_service.send_message(ChatRequest(message=message), "guest-id"))
+
+    assert retrieval_queries == [message]
+    assert "<interpreted_request>" not in model_calls[0][0]["content"]
+
+
+def test_rewrite_can_be_disabled(monkeypatch):
+    message = "chneya el master eli fel ISB?"
+    retrieval_queries, _ = _configure_chat(
+        monkeypatch,
+        [{"role": "user", "content": message}],
+        settings=Settings(rag_enabled=True, rag_query_rewrite=False),
+    )
+    rewrite_calls = _record_rewrites(monkeypatch, "ne doit pas servir")
+
+    asyncio.run(chat_service.send_message(ChatRequest(message=message), "guest-id"))
+
+    assert rewrite_calls == []
+    assert retrieval_queries == [message]
+
+
+def test_english_question_gets_english_instruction_last(monkeypatch):
+    message = "What languages do I need for the ISB MBA?"
+    history = [
+        {"role": "user", "content": "Quels sont les débouchés de la licence Big Data ?"},
+        {"role": "assistant", "content": "Les débouchés sont Data Scientist, Data Analyst..."},
+        {"role": "user", "content": message},
+    ]
+    _, model_calls = _configure_chat(monkeypatch, history)
+
+    response = asyncio.run(chat_service.send_message(ChatRequest(message=message), "guest-id"))
+
+    system_prompt = model_calls[0][0]["content"]
+    assert response.language == "en"
+    assert system_prompt.rstrip().endswith(
+        "translate the facts, keep program names as written in the sources."
+    )
+    assert system_prompt.index("<retrieved_sources>") < system_prompt.index("Reply in English")
+
+
+def test_tunisian_arabic_reply_language_follows_setting(monkeypatch):
+    message = "شنوة شروط القبول في IIT؟"
+    for reply_in_dialect, expected in (
+        (False, "reply in clear, simple French"),
+        (True, "Reply in the same language and script as the student"),
+    ):
+        _, model_calls = _configure_chat(
+            monkeypatch,
+            [{"role": "user", "content": message}],
+            settings=Settings(rag_enabled=True, llm_reply_in_dialect=reply_in_dialect),
+        )
+        asyncio.run(chat_service.send_message(ChatRequest(message=message), "guest-id"))
+        assert expected in model_calls[0][0]["content"]
+
+
+def _source(content):
+    return RetrievedChunk(
+        source_id="s", title="t", origin="o.md", page=None, content=content, similarity=0.8
+    )
+
+
+def test_clean_reply_drops_invented_urls_and_source_metadata():
+    reply = (
+        "Les frais sont de 778 DT [1].\n"
+        "\n"
+        "[1] Source : Admission — Génie Informatique (IIT) ; file : a.md ; page : n/a\n"
+        "Consultez https://iit.tn/frais/ pour plus d'informations.\n"
+        "Le formulaire est sur https://isb.tn/candidature.\n"
+    )
+    sources = [_source("Formulaire : https://isb.tn/candidature")]
+
+    assert chat_service._clean_reply(reply, sources) == (
+        "Les frais sont de 778 DT [1].\n\nLe formulaire est sur https://isb.tn/candidature."
+    )
+
+
+def test_clean_reply_keeps_reply_it_would_empty():
+    reply = "https://iit.tn/"
+
+    assert chat_service._clean_reply(reply, []) == reply

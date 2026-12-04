@@ -1,5 +1,7 @@
-# Services associés en local : base PostgreSQL avec pgvector.
-# Le backend et le frontend se lancent directement sur la machine (voir README.md).
+# Application complète : base PostgreSQL + pgvector, API FastAPI, interface Next.js.
+#   docker compose up --build     puis http://localhost:3000
+# Ollama reste installé sur la machine (accès au GPU) : le backend le joint par
+# host.docker.internal. Modèles requis : voir README.md.
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -9,7 +11,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smartcampus}
       POSTGRES_DB: ${POSTGRES_DB:-smartcampus}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -18,6 +20,51 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: smartcampus-backend
+    # Réglages : backend/.env.example (versionné), puis backend/.env s'il existe
+    # (il remplace les valeurs de l'exemple). Les adresses propres à Docker (base,
+    # Ollama) sont fixées ci-dessous et l'emportent sur les deux fichiers.
+    env_file:
+      - path: backend/.env.example
+      - path: backend/.env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-smartcampus}:${POSTGRES_PASSWORD:-smartcampus}@db:5432/${POSTGRES_DB:-smartcampus}
+      LLM_BASE_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      CORS_ORIGINS: '["http://localhost:3000"]'
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8000:8000"
+    volumes:
+      # Documents officiels téléversés : gardés sur la machine, comme hors Docker.
+      - ./backend/data/official_documents:/app/backend/data/official_documents
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+    container_name: smartcampus-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
 
 volumes:
   pgdata:

@@ -10,6 +10,7 @@ from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.middleware import RequestIdMiddleware
 from app.db.session import close_pool
+from app.services.model_warmup import warm_up_models
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -35,7 +36,14 @@ TAGS = [
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    settings = get_settings()
+    warmup = None
+    if settings.llm_warmup_on_startup:
+        # En arrière-plan : l'API répond tout de suite, les modèles se chargent en parallèle.
+        warmup = asyncio.create_task(warm_up_models(settings))
     yield
+    if warmup is not None and not warmup.done():
+        warmup.cancel()
     close_pool()
 
 

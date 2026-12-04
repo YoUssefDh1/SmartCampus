@@ -9,7 +9,8 @@ import re
 from app.agents.language import CONFIDENT_THRESHOLD, LanguageDetection, detect_language
 from app.agents.profile import to_chat_language
 from app.agents.prompts import SYSTEM_PROMPT
-from app.core.config import get_settings
+from app.agents.query_rewriter import rewrite_search_query
+from app.core.config import Settings, get_settings
 from app.db.session import get_dict_connection
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.services import memory_service
@@ -154,16 +155,55 @@ def _history_recall_answer(message: str, history: list[dict], language: str) -> 
     return None
 
 
-def _language_directive(detection: LanguageDetection) -> str:
+def _language_directive(detection: LanguageDetection, *, reply_in_dialect: bool) -> str:
     if detection.confidence < CONFIDENT_THRESHOLD:
         return (
-            "\nThe user's language could not be identified confidently. Do not guess "
-            "what they mean; politely ask them to rephrase in French."
+            "\nThe student's language was not identified with confidence: it may be "
+            "Arabizi, English, or French with typos. Work out what they want from the "
+            "message and the conversation, and answer it. Reply in English if they "
+            "wrote in English, otherwise in clear, simple French. Ask a short "
+            "clarifying question in French only if the request is truly unintelligible."
         )
+    if detection.language == "fr":
+        return "\nThe student wrote in French. Reply in French."
+    if detection.language == "en":
+        return (
+            "\nThe student wrote in English. Reply in English, even though the "
+            "conversation history and the official sources are in French: "
+            "translate the facts, keep program names as written in the sources."
+        )
+    if reply_in_dialect:
+        return (
+            f"\nDetected student language: {detection.language}. Reply in the same "
+            "language and script as the student; keep program names and technical "
+            "terms in French. If you cannot write it naturally, reply in French."
+        )
+    script = "Arabic script" if detection.language == "tn-arabic" else "Arabizi"
     return (
-        f"\nDetected user language: {detection.language}. "
-        "Use this as a hint and preserve code-switching when appropriate."
+        f"\nThe student wrote in Tunisian Arabic ({script}), possibly mixed with "
+        "French. Understand the dialect, then reply in clear, simple French. Do "
+        "not try to write Tunisian dialect, Arabizi, or Arabic."
     )
+
+
+def _interpretation_directive(search_query: str | None) -> str:
+    if not search_query:
+        return ""
+    return (
+        "\nThe student's request was interpreted as: "
+        f"<interpreted_request>{search_query}</interpreted_request>\n"
+        "Use this to understand what they want. If it contradicts the student's "
+        "own message, trust the message."
+    )
+
+
+def _should_rewrite_query(settings: Settings, detection: LanguageDetection, prior_history: list[dict]) -> bool:
+    """Une question française sans historique est déjà une bonne requête : on
+    évite l'appel LLM supplémentaire. Le reste (dialecte, arabizi, langue
+    inconnue, question de suivi) passe par la reformulation."""
+    if not settings.rag_query_rewrite:
+        return False
+    return not (detection.language == "fr" and not prior_history)
 
 
 def _rag_directive(
@@ -198,10 +238,38 @@ def _rag_directive(
     )
     return (
         "\nUse the following retrieved official-document excerpts as "
-        "evidence. Cite supporting excerpts as [1], [2], etc. If they "
-        "do not answer the question, say so and do not infer missing facts.\n\n"
+        "evidence. Cite supporting excerpts only as [1], [2], etc.: never copy "
+        "the source, file or page lines into the reply (the interface shows the "
+        "sources). If they do not answer the question, say so and do not infer "
+        "missing facts.\n\n"
         f"<retrieved_sources>\n{excerpts}\n</retrieved_sources>"
     )
+
+
+_URL = re.compile(r"(?:https?://|www\.)[^\s)\]>]+", re.I)
+_SOURCE_METADATA_LINE = re.compile(
+    r"^\s*(?:\[\d+\]\s*)?source\s*:.*\b(?:file|fichier)\s*:", re.I
+)
+
+
+def _clean_reply(reply: str, sources: list[RetrievedChunk]) -> str:
+    """Garde-fou déterministe sur la réponse du LLM.
+
+    Les petits modèles ignorent parfois les consignes du prompt : on retire les
+    lignes qui recopient les métadonnées des extraits (« [1] Source : … ; file : … »)
+    et celles qui citent une URL absente des extraits (URL inventée).
+    """
+    known = " ".join(source.content for source in sources).casefold()
+    kept = []
+    for line in reply.splitlines():
+        if _SOURCE_METADATA_LINE.match(line):
+            continue
+        urls = _URL.findall(line)
+        if any(url.rstrip(".,;:!?").casefold() not in known for url in urls):
+            continue
+        kept.append(line)
+    cleaned = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+    return cleaned or reply
 
 
 def _profile_directive(profile_draft: dict) -> str:
@@ -209,7 +277,9 @@ def _profile_directive(profile_draft: dict) -> str:
         return ""
     return (
         "\nVisitor profile extracted so far (may be incomplete, never invent the "
-        f"missing parts):\n<profile_draft>\n{json.dumps(profile_draft, ensure_ascii=False)}\n</profile_draft>"
+        "missing parts). It is internal context for personalizing the answer: "
+        "never quote or display it."
+        f"\n<profile_draft>\n{json.dumps(profile_draft, ensure_ascii=False)}\n</profile_draft>"
     )
 
 
@@ -235,19 +305,32 @@ async def send_message(request: ChatRequest, guest_session_id: str) -> ChatRespo
     llm_history = memory_service.history_to_llm_messages(history)
 
     sources: list[RetrievedChunk] = []
+    search_query: str | None = None
     if settings.rag_enabled and not history_recall:
-        sources = await retrieve(request.message, settings=settings)
+        prior_history = history[:-1] if history and history[-1].get("role") == "user" else history
+        if _should_rewrite_query(settings, detection, prior_history):
+            search_query = await rewrite_search_query(
+                request.message, prior_history, settings=settings
+            )
+        queries = [request.message, search_query] if search_query else request.message
+        sources = await retrieve(queries, settings=settings)
 
     if reply is None:
-        system_prompt = (SYSTEM_PROMPT + _language_directive(detection)
+        # La consigne de langue vient en dernier : les petits modèles suivent surtout la
+        # fin du prompt, et les extraits (en français) placés avant l'emporteraient sinon.
+        system_prompt = (SYSTEM_PROMPT
+                         + _interpretation_directive(search_query)
                          + _rag_directive(
                              sources,
                              settings.rag_enabled,
                              history_recall=history_recall,
                          )
-                         + _profile_directive(profile_draft))
+                         + _profile_directive(profile_draft)
+                         + _language_directive(
+                             detection, reply_in_dialect=settings.llm_reply_in_dialect
+                         ))
         messages = [{"role": "system", "content": system_prompt}, *llm_history]
-        reply = await generate_reply(messages)
+        reply = _clean_reply(await generate_reply(messages), sources)
 
     sources_payload = [
         {"source_id": source.source_id, "title": source.title,

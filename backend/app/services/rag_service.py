@@ -1,6 +1,7 @@
 import asyncio
 import hashlib
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
@@ -28,6 +29,7 @@ MIN_RERANK_CANDIDATES = 20
 MAX_RERANK_CANDIDATES = 100
 LEXICAL_RERANK_WEIGHT = 0.1
 TITLE_RERANK_WEIGHT = 0.25
+RRF_K = 60
 SUPPORTED_SUFFIXES = {".pdf", ".docx", ".md", ".txt"}
 _RERANK_STOPWORDS = frozenset(
     "a an and are as at au aux avec ce ces dans de des du elle en est et for from "
@@ -63,6 +65,10 @@ class RetrievedChunk:
     page: int | None
     content: str
     similarity: float
+    # Position du passage dans son document, pour aller chercher ses voisins.
+    source_path: str = ""
+    page_key: int = 0
+    chunk_index: int | None = None
 
 
 @dataclass(frozen=True)
@@ -74,6 +80,27 @@ class DocumentChunk:
     content: str
     document_id: UUID | None = None
     document_version_id: UUID | None = None
+    # Titre du document ajouté devant le passage pour l'embedding seulement : un
+    # passage « ## Dates et frais — Frais national : 778 DT » n'indique pas de
+    # quelle formation il parle ; avec le titre, la recherche peut les distinguer.
+    context: str = ""
+
+    def embedding_text(self) -> str:
+        if not self.context or self.content.startswith(self.context):
+            return self.content
+        return f"{self.context} — {self.content}"
+
+
+_MAIN_HEADING = re.compile(r"^\s{0,3}#\s+(.+?)\s*#*\s*$", re.M)
+
+
+def _document_context(pages: list[tuple[int, str]], fallback_title: str) -> str:
+    """Titre principal (premier « # ») du document, sinon son titre lisible."""
+    for _page, text in pages:
+        heading = _MAIN_HEADING.search(text)
+        if heading:
+            return re.sub(r"\s+", " ", f"# {heading[1]}").strip()
+    return _humanize_source_title(fallback_title)
 
 
 class DocumentExtractionError(ValueError):
@@ -258,8 +285,10 @@ def _document_chunks(root: Path) -> list[DocumentChunk]:
     chunks: list[DocumentChunk] = []
     for path in files:
         source_path = path.relative_to(root).as_posix()
+        pages = _read_document(path)
+        context = _document_context(pages, path.stem)
         file_chunks = []
-        for page, text in _read_document(path):
+        for page, text in pages:
             file_chunks.extend(
                 DocumentChunk(
                     source_path=source_path,
@@ -267,6 +296,7 @@ def _document_chunks(root: Path) -> list[DocumentChunk]:
                     page=page,
                     chunk_index=index,
                     content=content,
+                    context=context,
                 )
                 for index, content in enumerate(chunk_text(text))
             )
@@ -294,6 +324,8 @@ def _published_document_chunks(settings: Settings) -> list[DocumentChunk]:
     chunks: list[DocumentChunk] = []
     for document_id, version_id, title, filename, storage_path in rows:
         path = resolve_stored_file(storage_path, settings=settings)
+        pages = _read_document(path)
+        context = _document_context(pages, title)
         document_chunks = [
             DocumentChunk(
                 source_path=storage_path,
@@ -303,8 +335,9 @@ def _published_document_chunks(settings: Settings) -> list[DocumentChunk]:
                 content=content,
                 document_id=document_id,
                 document_version_id=version_id,
+                context=context,
             )
-            for page, text in _read_document(path)
+            for page, text in pages
             for index, content in enumerate(chunk_text(text))
         ]
         if not document_chunks:
@@ -350,6 +383,20 @@ def _humanize_source_title(title: str) -> str:
     return f"{source_type} — {program_name} ({parts[0].upper()})"
 
 
+def _rerank_score(query_terms: set[str], chunk: RetrievedChunk) -> float:
+    if not query_terms:
+        return chunk.similarity
+    title_terms = _lexical_terms(f"{chunk.title} {chunk.origin}")
+    chunk_terms = _lexical_terms(chunk.content)
+    lexical_coverage = len(query_terms & chunk_terms) / len(query_terms)
+    title_coverage = len(query_terms & title_terms) / len(query_terms)
+    return (
+        chunk.similarity
+        + LEXICAL_RERANK_WEIGHT * lexical_coverage
+        + TITLE_RERANK_WEIGHT * title_coverage
+    )
+
+
 def _rerank_chunks(
     query: str,
     chunks: list[RetrievedChunk],
@@ -358,25 +405,45 @@ def _rerank_chunks(
     query_terms = _lexical_terms(query)
     if not query_terms:
         return chunks[:top_k]
-
-    def rank_key(chunk: RetrievedChunk) -> tuple[float, float, str, int]:
-        title_terms = _lexical_terms(f"{chunk.title} {chunk.origin}")
-        chunk_terms = _lexical_terms(chunk.content)
-        lexical_coverage = len(query_terms & chunk_terms) / len(query_terms)
-        title_coverage = len(query_terms & title_terms) / len(query_terms)
-        combined_score = (
-            chunk.similarity
-            + LEXICAL_RERANK_WEIGHT * lexical_coverage
-            + TITLE_RERANK_WEIGHT * title_coverage
-        )
-        return (
-            -combined_score,
+    return sorted(
+        chunks,
+        key=lambda chunk: (
+            -_rerank_score(query_terms, chunk),
             -chunk.similarity,
             chunk.origin,
             chunk.page or 0,
-        )
+        ),
+    )[:top_k]
 
-    return sorted(chunks, key=rank_key)[:top_k]
+
+def _merge_ranked(
+    candidates_by_query: list[tuple[str, list[RetrievedChunk]]],
+    top_k: int,
+) -> list[RetrievedChunk]:
+    """Fuse the ranked results of several queries (reciprocal rank fusion).
+
+    Typically the student's own words and their French rewrite. Each list
+    counts by rank, not raw similarity: a French rewrite always scores higher
+    against French documents, so comparing raw scores would let a misread
+    rewrite bury what the original message found. A chunk found by both
+    queries rises to the top.
+    """
+    fused: dict[tuple[str, int | None, str], list] = {}
+    for query, chunks in candidates_by_query:
+        query_terms = _lexical_terms(query)
+        ranked = _rerank_chunks(query, chunks, len(chunks))
+        for rank, chunk in enumerate(ranked, start=1):
+            key = (chunk.source_id, chunk.page, chunk.content)
+            score = _rerank_score(query_terms, chunk)
+            entry = fused.setdefault(key, [0.0, chunk, score])
+            entry[0] += 1 / (RRF_K + rank)
+            if score > entry[2]:
+                entry[1], entry[2] = chunk, score
+    ordered = sorted(
+        fused.values(),
+        key=lambda item: (-item[0], -item[2], item[1].origin, item[1].page or 0),
+    )
+    return [chunk for _fused, chunk, _score in ordered[:top_k]]
 
 
 def _initialize_schema(settings: Settings, embedding_dimensions: int) -> None:
@@ -500,7 +567,7 @@ async def ingest_documents(*, settings: Settings | None = None) -> int:
             batch = document_chunks[start:start + EMBEDDING_BATCH_SIZE]
             embeddings = await embed_texts(
                 _embedding_inputs(
-                    [chunk.content for chunk in batch],
+                    [chunk.embedding_text() for chunk in batch],
                     task="document",
                     settings=config,
                 ),
@@ -529,53 +596,240 @@ async def ingest_documents(*, settings: Settings | None = None) -> int:
     return stored_count
 
 
+# À incrémenter quand le découpage ou le texte envoyé au modèle d'embeddings change
+# (ex. 2 : titre du document ajouté devant chaque passage). Force une réingestion
+# chez tous les membres de l'équipe au prochain démarrage.
+INGEST_FORMAT_VERSION = 2
+
+
+def ingest_fingerprint(settings: Settings) -> str:
+    """Empreinte de tout ce qui détermine le contenu de l'index RAG.
+
+    Si elle n'a pas changé depuis la dernière ingestion, réingérer ne servirait à
+    rien : `scripts.ingest_knowledge --if-changed` saute alors l'étape (~1 min).
+    """
+    digest = hashlib.sha256()
+    digest.update(
+        f"{INGEST_FORMAT_VERSION}|{settings.rag_embedding_model}|{CHUNK_SIZE}|{CHUNK_OVERLAP}".encode()
+    )
+    root = _knowledge_base_path(settings)
+    if root.is_dir():
+        for path in sorted(root.rglob("*")):
+            if (path.is_file() and path.name.casefold() != "readme.md"
+                    and path.suffix.lower() in SUPPORTED_SUFFIXES):
+                digest.update(path.relative_to(root).as_posix().encode())
+                # Fins de ligne normalisées : même empreinte sous Windows et Linux.
+                digest.update(hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).digest())
+    with psycopg.connect(_database_url(settings)) as connection:
+        rows = connection.execute(
+            """
+            SELECT id::text, current_version_id::text FROM document_source
+            WHERE status = 'active' AND deleted_at IS NULL ORDER BY id
+            """
+        ).fetchall()
+    for document_id, version_id in rows:
+        digest.update(f"doc:{document_id}:{version_id}".encode())
+    return digest.hexdigest()
+
+
+def stored_ingest_fingerprint(settings: Settings) -> str | None:
+    with psycopg.connect(_database_url(settings)) as connection:
+        exists = connection.execute("SELECT to_regclass('public.rag_ingest_state') IS NOT NULL").fetchone()[0]
+        if not exists:
+            return None
+        row = connection.execute("SELECT fingerprint FROM rag_ingest_state WHERE id = 1").fetchone()
+    return row[0] if row else None
+
+
+def store_ingest_fingerprint(settings: Settings, fingerprint: str) -> None:
+    with psycopg.connect(_database_url(settings)) as connection:
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS rag_ingest_state (
+                id integer PRIMARY KEY CHECK (id = 1),
+                fingerprint char(64) NOT NULL,
+                ingested_at timestamptz NOT NULL DEFAULT now()
+            )
+            """
+        )
+        connection.execute(
+            """
+            INSERT INTO rag_ingest_state (id, fingerprint) VALUES (1, %s)
+            ON CONFLICT (id) DO UPDATE SET fingerprint = EXCLUDED.fingerprint, ingested_at = now()
+            """,
+            (fingerprint,),
+        )
+
+
 def _search(
-    vector: list[float],
-    query: str,
+    vectors: list[list[float]],
+    queries: list[str],
     top_k: int,
     min_similarity: float,
     settings: Settings,
 ) -> list[RetrievedChunk]:
-    literal = _vector_literal(vector)
     candidate_limit = min(
         max(top_k * RERANK_CANDIDATE_MULTIPLIER, MIN_RERANK_CANDIDATES),
         MAX_RERANK_CANDIDATES,
     )
     with psycopg.connect(_database_url(settings)) as connection:
+        candidates_by_query = [
+            (query, _candidates(connection, vector, candidate_limit, min_similarity, settings))
+            for vector, query in zip(vectors, queries, strict=True)
+        ]
+        if len(candidates_by_query) == 1:
+            query, candidates = candidates_by_query[0]
+            hits = _rerank_chunks(query, candidates, top_k)
+        else:
+            hits = _merge_ranked(candidates_by_query, top_k)
+        if settings.rag_neighbor_chunks <= 0:
+            return hits
+        neighbors = _fetch_neighbors(connection, hits, settings.rag_neighbor_chunks, settings)
+    return _expand_with_neighbors(hits, neighbors, settings.rag_neighbor_chunks)
+
+
+def _fetch_neighbors(
+    connection: psycopg.Connection,
+    hits: list[RetrievedChunk],
+    radius: int,
+    settings: Settings,
+) -> dict[tuple[str, int], dict[int, str]]:
+    """Contenu des passages voisins de chaque résultat, par document et page."""
+    wanted: dict[tuple[str, int], set[int]] = {}
+    for hit in hits:
+        if hit.chunk_index is None:
+            continue
+        indexes = wanted.setdefault((hit.source_path, hit.page_key), set())
+        indexes.update(range(hit.chunk_index - radius, hit.chunk_index + radius + 1))
+
+    found: dict[tuple[str, int], dict[int, str]] = {}
+    for (source_path, page), indexes in wanted.items():
         rows = connection.execute(
             """
-            SELECT chunk.source_id, chunk.title,
-                   COALESCE(version.original_filename, chunk.source_path) AS origin,
-                   chunk.page, chunk.content,
-                   1 - (chunk.embedding <=> %s::vector) AS similarity
-            FROM rag_chunks AS chunk
-            LEFT JOIN document_version AS version ON version.id = chunk.document_version_id
-            WHERE chunk.embedding_model = %s
-              AND (
-                  chunk.document_id IS NULL
-                  OR EXISTS (
-                      SELECT 1
-                      FROM document_source AS document
-                      WHERE document.id = chunk.document_id
-                        AND document.status = 'active'
-                        AND document.deleted_at IS NULL
-                        AND document.current_version_id = chunk.document_version_id
-                  )
-              )
-              AND 1 - (chunk.embedding <=> %s::vector) >= %s
-            ORDER BY chunk.embedding <=> %s::vector
-            LIMIT %s
+            SELECT chunk_index, content
+            FROM rag_chunks
+            WHERE source_path = %s AND page = %s AND embedding_model = %s
+              AND chunk_index = ANY(%s)
             """,
-            (
-                literal,
-                settings.rag_embedding_model,
-                literal,
-                min_similarity,
-                literal,
-                candidate_limit,
-            ),
+            (source_path, page, settings.rag_embedding_model, sorted(i for i in indexes if i >= 0)),
         ).fetchall()
-    candidates = [
+        found[(source_path, page)] = {row[0]: row[1] for row in rows}
+    return found
+
+
+def _join_chunks(texts: list[str]) -> str:
+    """Recolle des passages consécutifs sans répéter leur chevauchement."""
+    joined = texts[0]
+    for text in texts[1:]:
+        overlap = 0
+        for size in range(min(len(joined), len(text), CHUNK_OVERLAP + CHUNK_SIZE // 2), 9, -1):
+            if joined.endswith(text[:size]):
+                overlap = size
+                break
+        joined = f"{joined} {text[overlap:].lstrip()}" if overlap < len(text) else joined
+    return joined
+
+
+def _expand_with_neighbors(
+    hits: list[RetrievedChunk],
+    neighbors: dict[tuple[str, int], dict[int, str]],
+    radius: int,
+) -> list[RetrievedChunk]:
+    """Ajoute à chaque résultat le passage qui le précède et celui qui le suit.
+
+    Les fiches découpent une liste ou une section sur plusieurs passages (liste des
+    licences acceptées, débouchés placés après les modules) : sans les voisins, le
+    modèle reçoit une liste coupée et complète le reste de lui-même. Deux résultats
+    du même document qui se touchent sont fusionnés en un seul extrait, au rang du
+    meilleur des deux.
+    """
+    expanded: list[RetrievedChunk] = []
+    windows: list[set[int]] = []
+    for hit in hits:
+        chunks = neighbors.get((hit.source_path, hit.page_key), {})
+        if hit.chunk_index is None or not chunks:
+            expanded.append(hit)
+            windows.append(set())
+            continue
+        window = {
+            index for index in range(hit.chunk_index - radius, hit.chunk_index + radius + 1)
+            if index in chunks
+        } | {hit.chunk_index}
+        merged_into = next(
+            (
+                position for position, previous in enumerate(expanded)
+                if previous.source_path == hit.source_path
+                and previous.page_key == hit.page_key
+                and windows[position]
+                and min(window) <= max(windows[position]) + 1
+                and min(windows[position]) <= max(window) + 1
+            ),
+            None,
+        )
+        if merged_into is not None:
+            window |= windows[merged_into]
+            base = expanded[merged_into]
+        else:
+            base = hit
+        contents = {**chunks, hit.chunk_index: hit.content}
+        content = _join_chunks([contents[index] for index in sorted(window) if index in contents])
+        updated = RetrievedChunk(
+            source_id=base.source_id, title=base.title, origin=base.origin, page=base.page,
+            content=content, similarity=base.similarity, source_path=base.source_path,
+            page_key=base.page_key, chunk_index=base.chunk_index,
+        )
+        if merged_into is not None:
+            expanded[merged_into] = updated
+            windows[merged_into] = window
+        else:
+            expanded.append(updated)
+            windows.append(window)
+    return expanded
+
+
+def _candidates(
+    connection: psycopg.Connection,
+    vector: list[float],
+    candidate_limit: int,
+    min_similarity: float,
+    settings: Settings,
+) -> list[RetrievedChunk]:
+    literal = _vector_literal(vector)
+    rows = connection.execute(
+        """
+        SELECT chunk.source_id, chunk.title,
+               COALESCE(version.original_filename, chunk.source_path) AS origin,
+               chunk.page, chunk.content,
+               1 - (chunk.embedding <=> %s::vector) AS similarity,
+               chunk.source_path, chunk.chunk_index
+        FROM rag_chunks AS chunk
+        LEFT JOIN document_version AS version ON version.id = chunk.document_version_id
+        WHERE chunk.embedding_model = %s
+          AND (
+              chunk.document_id IS NULL
+              OR EXISTS (
+                  SELECT 1
+                  FROM document_source AS document
+                  WHERE document.id = chunk.document_id
+                    AND document.status = 'active'
+                    AND document.deleted_at IS NULL
+                    AND document.current_version_id = chunk.document_version_id
+              )
+          )
+          AND 1 - (chunk.embedding <=> %s::vector) >= %s
+        ORDER BY chunk.embedding <=> %s::vector
+        LIMIT %s
+        """,
+        (
+            literal,
+            settings.rag_embedding_model,
+            literal,
+            min_similarity,
+            literal,
+            candidate_limit,
+        ),
+    ).fetchall()
+    return [
         RetrievedChunk(
             source_id=row[0],
             title=_humanize_source_title(row[1]),
@@ -583,27 +837,38 @@ def _search(
             page=row[3] or None,
             content=row[4],
             similarity=float(row[5]),
+            source_path=row[6],
+            page_key=row[3] or 0,
+            chunk_index=row[7],
         )
         for row in rows
     ]
-    return _rerank_chunks(query, candidates, top_k)
 
 
 async def retrieve(
-    query: str,
+    query: str | Sequence[str],
     *,
     settings: Settings | None = None,
 ) -> list[RetrievedChunk]:
+    """Search the official documents with one query or several.
+
+    Several queries (e.g. the student's message and its French rewrite) are
+    searched separately and their rankings fused into one top-k list.
+    """
     config = settings or get_settings()
+    candidates = [query] if isinstance(query, str) else query
+    queries = list(dict.fromkeys(text.strip() for text in candidates if text.strip()))
+    if not queries:
+        return []
     embeddings = await embed_texts(
-        _embedding_inputs([query], task="query", settings=config),
+        _embedding_inputs(queries, task="query", settings=config),
         settings=config,
     )
     try:
         return await asyncio.to_thread(
             _search,
-            embeddings[0],
-            query,
+            embeddings,
+            queries,
             config.rag_top_k,
             config.rag_min_similarity,
             config,

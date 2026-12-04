@@ -80,8 +80,14 @@ export default function ChatBox({
     } catch (error) {
       if (attempt !== restoreAttempt.current) return;
       if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
+        // Session visiteur expirée ou conversation supprimée (ex. retour le lendemain) :
+        // ce n'est pas une erreur pour le visiteur, on repart d'une conversation neuve.
+        // Le jeton invalide est déjà effacé par le client API ; le prochain message en crée un.
+        tokenStore.clear();
         chatSessionStore.clear();
         sessionId.current = undefined;
+        setMessages([{ id: "welcome", role: "assistant", text: WELCOME_MESSAGE }]);
+        return;
       }
       const detail = error instanceof ApiError
         ? `${error.userMessage} (${error.code})`

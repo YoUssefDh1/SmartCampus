@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Embed official SmartCampus source files and store them in PostgreSQL/pgvector."""
+"""Embed official SmartCampus source files and store them in PostgreSQL/pgvector.
+
+With --if-changed, ingestion is skipped when nothing that affects the index changed
+since the last run (documents, published versions, embedding model, chunking format).
+"""
 
 import argparse
 import asyncio
@@ -10,17 +14,27 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_DIR))
 
 from app.core.config import get_settings  # noqa: E402
-from app.services.rag_service import ingest_documents  # noqa: E402
+from app.services.rag_service import (  # noqa: E402
+    ingest_documents,
+    ingest_fingerprint,
+    store_ingest_fingerprint,
+    stored_ingest_fingerprint,
+)
 
 
-async def run(documents_dir: str | None) -> None:
+async def run(documents_dir: str | None, if_changed: bool) -> None:
     settings = get_settings()
     if documents_dir:
         settings = settings.model_copy(update={"rag_documents_dir": documents_dir})
+    fingerprint = await asyncio.to_thread(ingest_fingerprint, settings)
+    if if_changed and fingerprint == await asyncio.to_thread(stored_ingest_fingerprint, settings):
+        print("RAG index already up to date: ingestion skipped.")
+        return
     try:
         count = await ingest_documents(settings=settings)
     except FileNotFoundError as exc:
         raise SystemExit(str(exc)) from exc
+    await asyncio.to_thread(store_ingest_fingerprint, settings, fingerprint)
     print(f"Ingested {count} chunks from {settings.rag_documents_dir}.")
 
 
@@ -30,5 +44,10 @@ if __name__ == "__main__":
         "--documents-dir",
         help="Override RAG_DOCUMENTS_DIR (relative to backend or absolute path).",
     )
+    parser.add_argument(
+        "--if-changed",
+        action="store_true",
+        help="Skip ingestion when the index already matches the documents and settings.",
+    )
     args = parser.parse_args()
-    asyncio.run(run(args.documents_dir))
+    asyncio.run(run(args.documents_dir, args.if_changed))

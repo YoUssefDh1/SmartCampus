@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000"]
 
     # Utilisés par les autres membres (à compléter dans .env)
-    database_url: str = "postgresql+psycopg://smartcampus:smartcampus@localhost:5432/smartcampus"
+    database_url: str = "postgresql+psycopg://smartcampus:smartcampus@localhost:5433/smartcampus"
     db_pool_max_size: int = 10
     db_pool_timeout_seconds: float = 5.0
     jwt_secret: str = "change-me"
@@ -46,6 +46,20 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(default=60, gt=0)
     llm_max_tokens: int = Field(default=600, gt=0)
     llm_temperature: float = Field(default=0.2, ge=0, le=2)
+    # false : les messages en tunisien (arabizi ou caractères arabes) reçoivent une
+    # réponse en français, fiable avec les petits modèles. true : le modèle répond dans
+    # la langue de l'étudiant (à activer seulement si le modèle la maîtrise).
+    llm_reply_in_dialect: bool = False
+    # Durée pendant laquelle Ollama garde les modèles en mémoire après la dernière
+    # requête (« 30m », « 2h », « -1 » = toujours). Par défaut Ollama les libère après
+    # 5 minutes, et le message suivant attend le rechargement.
+    llm_keep_alive: str = "30m"
+    # Taille du contexte (en tokens) donnée à Ollama : consignes + extraits + historique
+    # doivent y tenir. Sans valeur explicite, Ollama peut tronquer le début du prompt.
+    llm_num_ctx: int = Field(default=8192, ge=2048)
+    # Charge les modèles dans Ollama au démarrage de l'API, en arrière-plan : le premier
+    # message du chatbot n'attend plus leur chargement.
+    llm_warmup_on_startup: bool = True
 
     # Retrieval-augmented generation
     rag_enabled: bool = False
@@ -53,6 +67,14 @@ class Settings(BaseSettings):
     rag_documents_dir: str = "data/knowledge_base"
     rag_top_k: int = Field(default=4, gt=0, le=20)
     rag_min_similarity: float = Field(default=0.25, ge=-1, le=1)
+    # Reformule le message (tunisien, arabizi, question de suivi) en requête française
+    # autonome avant la recherche ; la recherche combine message original et reformulation.
+    rag_query_rewrite: bool = True
+    # Nombre de passages voisins ajoutés de chaque côté d'un résultat (0 = aucun) :
+    # évite les listes coupées entre deux passages.
+    rag_neighbor_chunks: int = Field(default=1, ge=0, le=3)
+    # Modèle Ollama de la reformulation ; vide = même modèle que LLM_MODEL.
+    rag_rewrite_model: str = ""
 
     # Documents officiels
     documents_storage_dir: str = "data/official_documents"
