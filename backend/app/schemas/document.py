@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 DocumentType = Literal["brochure", "regulation", "curriculum", "admission_conditions", "equivalence_rules", "other"]
 DocumentStatus = Literal["draft", "active", "archived", "deleted"]
+IndexingStatus = Literal["queued", "running", "succeeded", "failed", "cancelled"]
 
 
 class DocumentUpdate(BaseModel):
@@ -57,6 +58,13 @@ class DocumentOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     deleted_at: datetime | None
+    # Dernière indexation pour l'assistant (table ingestion_job) : None si jamais demandée.
+    indexing_status: IndexingStatus | None = None
+    # Raison d'un échec, ou pages ignorées d'un PDF indexé en partie.
+    indexing_message: str | None = None
+    indexing_finished_at: datetime | None = None
+    # Renseigné seulement dans la réponse à l'import : le fichier est illisible ou incomplet.
+    extraction_warning: str | None = None
 
 
 class DocumentVersionOut(BaseModel):
@@ -71,3 +79,5 @@ class DocumentVersionOut(BaseModel):
     uploaded_by_id: UUID
     uploaded_at: datetime
     is_current: bool
+    # Renseigné seulement dans la réponse à l'import : le fichier est illisible ou incomplet.
+    extraction_warning: str | None = None

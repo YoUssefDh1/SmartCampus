@@ -24,7 +24,7 @@ REWRITE_MAX_TOKENS = 80
 
 REWRITE_PROMPT = """\
 You convert a prospective student's latest message into ONE search query for a
-French-language database of official IIT and ISB documents (programs, admission
+French-language database of official university documents (programs, admission
 requirements, fees, curricula, careers).
 
 The student may write in French, English, Tunisian Arabic in Arabic script,
@@ -35,7 +35,7 @@ Rules:
 - Write the query in French, as one complete standalone question.
 - Use the conversation to resolve references such as "it", "that program",
   "w el frais?" or "and the second one?".
-- Keep program names, school names (IIT, ISB), degrees and numbers as written.
+- Keep program names, school names and acronyms, degrees and numbers as written.
 - Never answer the question and never add facts.
 - If the message asks for no information (greeting, thanks, small talk),
   output exactly: NONE

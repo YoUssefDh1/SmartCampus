@@ -8,6 +8,9 @@ from pydantic import BaseModel, Field, field_validator
 class ChatRequest(BaseModel):
     session_id: str | None = Field(default=None, max_length=64)
     message: str = Field(min_length=1, max_length=4000)
+    # « Nouvelle conversation » : clôt la conversation active du visiteur et en ouvre une
+    # autre, au lieu de reprendre la dernière (comportement par défaut sans session_id).
+    new_conversation: bool = False
 
     @field_validator("message")
     @classmethod
@@ -31,6 +34,8 @@ class ChatResponse(BaseModel):
     language: str
     sources: list[ChatSource] = Field(default_factory=list)
     profile_updates: dict[str, Any] = Field(default_factory=dict)
+    # Messages que le visiteur peut encore envoyer dans sa session (quota invité).
+    messages_remaining: int | None = None
     next_action: Literal[
         "ask_question",
         "explain_program",

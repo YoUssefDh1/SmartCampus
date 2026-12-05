@@ -8,7 +8,7 @@ import pytest
 from docx import Document as WordDocument
 
 from app.core.config import get_settings
-from app.services import rag_service
+from app.services import indexing_service, rag_service
 from app.services import document_storage
 from tests.helpers import API, IIT, ISB, make_program
 
@@ -65,6 +65,9 @@ def test_document_upload_metadata_version_publish_download_and_soft_delete(clien
     assert document["status"] == "draft"
     assert document["original_filename"] == "handbook.pdf"
     assert document["current_version_number"] == 1
+    # The manager is told at once that the assistant will not be able to read this PDF.
+    assert "illisible" in document["extraction_warning"]
+    assert "handbook.pdf" in document["extraction_warning"]
     listed = client.get(
         f"{API}/documents",
         headers=context["headers"],
@@ -109,6 +112,7 @@ def test_document_upload_metadata_version_publish_download_and_soft_delete(clien
     version = version_response.json()
     assert version["version_number"] == 2
     assert version["is_current"] is False
+    assert version["extraction_warning"] is None
     still_published = client.get(f"{API}/documents/{document_id}", headers=context["headers"]).json()
     assert still_published["status"] == "active"
     assert still_published["current_version_id"] == first_version["id"]
@@ -290,3 +294,84 @@ def test_rag_returns_only_published_current_document_versions(
                 "DELETE FROM rag_chunks WHERE document_id = ANY(%s)",
                 (list(document_ids),),
             )
+
+
+def test_publishing_indexes_the_document_and_withdrawing_removes_it(client, document_context, monkeypatch):
+    """No manual re-ingestion: the assistant finds a version as soon as it is published."""
+    context = document_context
+    settings = get_settings().model_copy(update={
+        "rag_enabled": True,
+        "documents_storage_dir": str(context["storage"]),
+        "document_max_upload_bytes": 1_000_000,
+        "rag_top_k": 10,
+        "rag_min_similarity": -1,
+    })
+    for module in (document_storage, indexing_service, rag_service):
+        monkeypatch.setattr(module, "get_settings", lambda: settings)
+
+    async def fake_embeddings(texts, *, settings):
+        return [[1.0, *([0.0] * 767)] for _ in texts]
+
+    monkeypatch.setattr(rag_service, "embed_texts", fake_embeddings)
+
+    def search():
+        return asyncio.run(rag_service.retrieve("planetarium sentinel opening hours", settings=settings))
+
+    created = upload_document(client, context, filename="planetarium.txt",
+                              content=b"Planetarium sentinel opening hours: 9h to 17h.").json()
+    document_id = created["id"]
+    try:
+        assert created["extraction_warning"] is None
+        assert all(result.origin != "planetarium.txt" for result in search())
+
+        published = client.post(
+            f"{API}/documents/{document_id}/versions/{created['current_version_id']}/publish",
+            headers=context["headers"],
+        )
+        assert published.status_code == 200, published.text
+        assert any(result.origin == "planetarium.txt" for result in search())
+        details = client.get(f"{API}/documents/{document_id}", headers=context["headers"]).json()
+        assert details["indexing_status"] == "succeeded"
+        assert details["indexing_message"] is None
+
+        # A new version replaces the old passages instead of adding to them.
+        new_version = client.post(
+            f"{API}/documents/{document_id}/versions",
+            headers=context["headers"],
+            files={"file": ("planetarium-v2.txt", b"Planetarium sentinel opening hours: 10h to 18h.",
+                            "text/plain")},
+        ).json()
+        client.post(f"{API}/documents/{document_id}/versions/{new_version['id']}/publish",
+                    headers=context["headers"])
+        stored = context["db"].execute(
+            "SELECT DISTINCT document_version_id FROM rag_chunks WHERE document_id = %s", (document_id,)
+        ).fetchall()
+        assert [row[0] for row in stored] == [uuid.UUID(new_version["id"])]
+
+        assert client.delete(f"{API}/documents/{document_id}", headers=context["headers"]).status_code == 204
+        remaining = context["db"].execute(
+            "SELECT count(*) FROM rag_chunks WHERE document_id = %s", (document_id,)
+        ).fetchone()[0]
+        assert remaining == 0
+    finally:
+        context["db"].execute("DELETE FROM rag_chunks WHERE document_id = %s", (document_id,))
+
+
+def test_failed_indexing_is_visible_on_the_document(client, document_context, monkeypatch):
+    context = document_context
+    settings = get_settings().model_copy(update={
+        "rag_enabled": True, "documents_storage_dir": str(context["storage"]),
+    })
+    for module in (indexing_service, rag_service):
+        monkeypatch.setattr(module, "get_settings", lambda: settings)
+
+    created = upload_document(client, context).json()  # fake PDF: no readable text
+    published = client.post(
+        f"{API}/documents/{created['id']}/versions/{created['current_version_id']}/publish",
+        headers=context["headers"],
+    )
+
+    assert published.status_code == 200, published.text
+    details = client.get(f"{API}/documents/{created['id']}", headers=context["headers"]).json()
+    assert details["indexing_status"] == "failed"
+    assert details["indexing_message"].startswith("Document illisible")

@@ -11,8 +11,9 @@ Only ingest documents the team has verified as official and is permitted to use.
 Do not put candidate records or personal data here. Supported inputs are PDF,
 DOCX, Markdown, and UTF-8 text. DOCX heading styles and tables are retained
 when extractable. PDF pages must contain selectable text; if a page has none,
-ingestion reports its page number and stops so the file can be verified or
-processed with OCR.
+ingestion indexes the readable pages and lists the missing page numbers at the
+end so the file can be verified or processed with OCR. A file with no readable
+text at all is skipped and listed; it no longer stops the other documents.
 
 Run ingestion from the `backend` folder after starting PostgreSQL and Ollama:
 

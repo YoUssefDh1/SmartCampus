@@ -1,45 +1,79 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import ChatMarkdown from "./ChatMarkdown";
 import { authApi, chatApi } from "@/lib/api/services";
 import { ApiError } from "@/lib/api/errors";
 import { chatSessionStore } from "@/lib/api/chatSession";
 import { tokenStore } from "@/lib/api/token";
+import type { ChatSource } from "@/types/api";
 
 type MessageRole = "user" | "assistant" | "error";
 interface Msg {
   id: string;
   role: MessageRole;
   text: string;
+  sources?: ChatSource[];
   retryMessage?: string;
   retryHistory?: boolean;
 }
 
+// Limite du backend (MAX_MESSAGE_LENGTH).
+export const MAX_MESSAGE_LENGTH = 2000;
+const COUNTER_FROM = 1700;
+const LOW_REMAINING = 3;
+
 const WELCOME_MESSAGE =
-  "Bonjour ! Posez-moi vos questions sur les formations de l'IIT et de l'ISB (français, tunisien ou Arabizi).";
+  "Bonjour ! Je réponds à vos questions sur les formations des établissements : admission, frais, "
+  + "programmes, débouchés. Écrivez en français, en anglais, en tunisien ou en arabizi.";
+
+const STARTERS = [
+  "Quels sont les frais du génie informatique à l'IIT\u00a0?",
+  "Chnowa chourout el admission fel ISB\u00a0?",
+  "What languages do I need for the ISB MBA?",
+];
+
+function welcome(): Msg {
+  return { id: "welcome", role: "assistant", text: WELCOME_MESSAGE };
+}
 
 function isRetryable(error: unknown): boolean {
+  if (error instanceof ApiError && error.code === "GUEST_QUOTA_EXCEEDED") return false;
   return !(error instanceof ApiError) || error.status === 0 || error.status === 408
     || error.status === 429 || error.status >= 500;
+}
+
+function describe(error: unknown): string {
+  return error instanceof ApiError ? error.userMessage : "Une erreur est survenue. Réessayez.";
+}
+
+function sourceLabel(source: ChatSource): string {
+  return source.page ? `${source.title}, p. ${source.page}` : source.title;
 }
 
 export default function ChatBox({
   onClose,
   focusInput = false,
+  initialDraft = "",
 }: {
   onClose?: () => void;
   focusInput?: boolean;
+  initialDraft?: string;
 } = {}) {
-  const [messages, setMessages] = useState<Msg[]>([
-    { id: "welcome", role: "assistant", text: WELCOME_MESSAGE },
-  ]);
-  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState<Msg[]>([welcome()]);
+  const [input, setInput] = useState(initialDraft.slice(0, MAX_MESSAGE_LENGTH));
   const [sending, setSending] = useState(false);
   const [restoring, setRestoring] = useState(true);
+  const [remaining, setRemaining] = useState<number | null>(null);
+  const [quotaReached, setQuotaReached] = useState(false);
   const sessionId = useRef<string | undefined>(undefined);
   const messageEnd = useRef<HTMLDivElement>(null);
-  const inputElement = useRef<HTMLInputElement>(null);
+  const inputElement = useRef<HTMLTextAreaElement>(null);
   const messageCounter = useRef(0);
   const restoreAttempt = useRef(0);
+  // Vrai après « Nouvelle conversation » jusqu'au premier message envoyé : le backend
+  // ouvre alors une conversation vide au lieu de reprendre l'ancienne.
+  const startFresh = useRef(false);
 
   function createMessage(role: MessageRole, text: string, extra: Partial<Msg> = {}): Msg {
     messageCounter.current += 1;
@@ -74,25 +108,21 @@ export default function ChatBox({
       const restored = history.messages.flatMap((message): Msg[] =>
         message.role === "system"
           ? []
-          : [{ id: message.id, role: message.role, text: message.content }],
+          : [{ id: message.id, role: message.role, text: message.content, sources: message.sources ?? undefined }],
       );
-      setMessages(restored.length ? restored : [{ id: "welcome", role: "assistant", text: WELCOME_MESSAGE }]);
+      setMessages(restored.length ? restored : [welcome()]);
     } catch (error) {
       if (attempt !== restoreAttempt.current) return;
       if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
         // Session visiteur expirée ou conversation supprimée (ex. retour le lendemain) :
         // ce n'est pas une erreur pour le visiteur, on repart d'une conversation neuve.
-        // Le jeton invalide est déjà effacé par le client API ; le prochain message en crée un.
         tokenStore.clear();
         chatSessionStore.clear();
         sessionId.current = undefined;
-        setMessages([{ id: "welcome", role: "assistant", text: WELCOME_MESSAGE }]);
+        setMessages([welcome()]);
         return;
       }
-      const detail = error instanceof ApiError
-        ? `${error.userMessage} (${error.code})`
-        : "Erreur inconnue.";
-      const errorMessage = createMessage("error", `Impossible de restaurer la conversation. ${detail}`, {
+      const errorMessage = createMessage("error", `Impossible de restaurer la conversation. ${describe(error)}`, {
         retryHistory: isRetryable(error),
       });
       setMessages((current) => [...current, errorMessage]);
@@ -111,7 +141,7 @@ export default function ChatBox({
       && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const behavior = reduceMotion ? "auto" : "smooth";
     messageEnd.current?.scrollIntoView?.({ behavior, block: "end" });
-  }, [messages, sending, restoring]);
+  }, [messages, sending, restoring, quotaReached]);
 
   useEffect(() => {
     if (focusInput && !restoring && document.activeElement?.classList.contains("chat-close")) {
@@ -119,8 +149,16 @@ export default function ChatBox({
     }
   }, [focusInput, restoring]);
 
+  // La zone de saisie grandit avec le texte (jusqu'à la hauteur maximale fixée en CSS).
+  useEffect(() => {
+    const element = inputElement.current;
+    if (!element) return;
+    element.style.height = "auto";
+    element.style.height = `${element.scrollHeight}px`;
+  }, [input]);
+
   async function send(text = input.trim(), appendUserMessage = true) {
-    if (!text || sending || restoring) return;
+    if (!text || sending || restoring || quotaReached) return;
     setInput("");
     setSending(true);
     if (appendUserMessage) {
@@ -135,21 +173,30 @@ export default function ChatBox({
         chatSessionStore.clear();
         sessionId.current = undefined;
       }
-      const response = await chatApi.sendMessage({ session_id: sessionId.current, message: text });
+      const response = await chatApi.sendMessage({
+        session_id: sessionId.current,
+        message: text,
+        ...(startFresh.current ? { new_conversation: true } : {}),
+      });
+      startFresh.current = false;
       sessionId.current = response.session_id;
       chatSessionStore.set(response.session_id);
-      const assistantMessage = createMessage("assistant", response.reply);
+      if (typeof response.messages_remaining === "number") setRemaining(response.messages_remaining);
+      const assistantMessage = createMessage("assistant", response.reply, { sources: response.sources });
       setMessages((current) => [...current, assistantMessage]);
     } catch (error) {
-      const detail = error instanceof ApiError
-        ? `${error.userMessage} (${error.code})`
-        : "Erreur inconnue.";
-      const errorMessage = createMessage("error", detail, {
+      if (error instanceof ApiError && error.code === "GUEST_QUOTA_EXCEEDED") {
+        setQuotaReached(true);
+        setRemaining(0);
+        return;
+      }
+      const errorMessage = createMessage("error", describe(error), {
         retryMessage: isRetryable(error) ? text : undefined,
       });
       setMessages((current) => [...current, errorMessage]);
     } finally {
       setSending(false);
+      inputElement.current?.focus({ preventScroll: true });
     }
   }
 
@@ -159,14 +206,40 @@ export default function ChatBox({
     void send(message.retryMessage, false);
   }
 
+  function startNewConversation() {
+    restoreAttempt.current += 1;
+    startFresh.current = true;
+    chatSessionStore.clear();
+    sessionId.current = undefined;
+    setMessages([welcome()]);
+    setInput("");
+    setRestoring(false);
+    inputElement.current?.focus();
+  }
+
+  const hasConversation = messages.some((message) => message.role === "user");
+  const showStarters = !hasConversation && !restoring && !quotaReached;
+  const length = input.length;
+  const busy = sending || restoring;
+
   return (
     <div className="chat">
       <div className="chat-topbar">
         <div className="chat-topbar-copy">
           <strong>Assistant d&apos;orientation</strong>
-          <span>Formations de l&apos;IIT et de l&apos;ISB</span>
+          <span>
+            {remaining != null && !quotaReached
+              ? <span className={remaining <= LOW_REMAINING ? "chat-quota chat-quota-low" : "chat-quota"}>
+                  {remaining} message{remaining > 1 ? "s" : ""} restant{remaining > 1 ? "s" : ""}
+                </span>
+              : "Réponses fondées sur les documents officiels"}
+          </span>
         </div>
-        <span className="chat-topbar-label">SmartCampus</span>
+        {hasConversation && (
+          <button className="chat-new" type="button" onClick={startNewConversation} disabled={sending}>
+            Nouvelle conversation
+          </button>
+        )}
         {onClose && (
           <button className="chat-close" type="button" aria-label="Fermer l’assistant" onClick={onClose}>
             <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
@@ -184,7 +257,19 @@ export default function ChatBox({
       >
         {messages.map((message) => (
           <div className={`bubble bubble-${message.role}`} key={message.id} role={message.role === "error" ? "alert" : undefined}>
-            <div>{message.text}</div>
+            {message.role === "assistant"
+              ? <ChatMarkdown text={message.text} sourceCount={message.sources?.length ?? 0} />
+              : <div className="bubble-text" dir="auto">{message.text}</div>}
+            {message.role === "assistant" && message.sources && message.sources.length > 0 && (
+              <div className="bubble-sources">
+                <span className="bubble-sources-label">Sources</span>
+                <ol>
+                  {message.sources.map((source, index) => (
+                    <li key={`${source.source_id}-${index}`}>{sourceLabel(source)}</li>
+                  ))}
+                </ol>
+              </div>
+            )}
             {message.retryMessage && (
               <button className="btn btn-light btn-sm retry-button" onClick={() => retryMessage(message)}>
                 Réessayer
@@ -197,25 +282,54 @@ export default function ChatBox({
             )}
           </div>
         ))}
+        {showStarters && (
+          <div className="chat-starters" aria-label="Exemples de questions">
+            {STARTERS.map((question) => (
+              <button key={question} type="button" className="chat-starter" dir="auto" onClick={() => void send(question)}>
+                {question}
+              </button>
+            ))}
+          </div>
+        )}
+        {quotaReached && (
+          <div className="chat-quota-card" role="status">
+            <strong>Vous avez utilisé tous les messages gratuits de cette session.</strong>
+            <p>
+              Votre conversation reste affichée ici pendant 24 heures. Les fiches des formations
+              donnent les conditions d&apos;admission, les frais et les programmes officiels.
+            </p>
+            <Link href="/programs" className="btn btn-sm">Consulter les formations</Link>
+          </div>
+        )}
         {restoring && <div className="chat-status" role="status">Restauration de la conversation…</div>}
         {sending && <div className="chat-status" role="status">L&apos;assistant prépare une réponse…</div>}
         <div ref={messageEnd} />
       </div>
       <div className="chat-input">
-        <span className="voice-status" title="La saisie vocale sera disponible prochainement">
-          <span aria-hidden="true">🎤</span>
-          <span>Vocal bientôt</span>
-        </span>
-        <input
+        <textarea
           ref={inputElement}
+          rows={1}
+          dir="auto"
           value={input}
+          maxLength={MAX_MESSAGE_LENGTH}
           onChange={(event) => setInput(event.target.value)}
-          onKeyDown={(event) => event.key === "Enter" && void send()}
-          placeholder="Écrivez votre message…"
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              void send();
+            }
+          }}
+          placeholder={quotaReached ? "Limite de messages atteinte" : "Écrivez en français, en anglais, en tounsi ou en arabizi…"}
           aria-label="Message"
-          disabled={sending || restoring}
+          aria-describedby={length >= COUNTER_FROM ? "chat-length" : undefined}
+          disabled={quotaReached}
         />
-        <button className="btn" onClick={() => void send()} disabled={sending || restoring || !input.trim()}>
+        {length >= COUNTER_FROM && (
+          <span id="chat-length" className="chat-length" aria-live="polite">
+            {length} / {MAX_MESSAGE_LENGTH}
+          </span>
+        )}
+        <button className="btn" onClick={() => void send()} disabled={busy || quotaReached || !input.trim()}>
           Envoyer
         </button>
       </div>

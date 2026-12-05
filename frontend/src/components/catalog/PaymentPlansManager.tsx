@@ -33,7 +33,7 @@ export default function PaymentPlansManager() {
     if (await action.run(() => catalogApi.paymentPlans.setStatus(p.id, s))) reload();
   }
   async function remove(p: PaymentPlan) {
-    if (confirmDelete(`la modalité « ${p.name} »`) && await action.run(() => catalogApi.paymentPlans.remove(p.id))) reload();
+    if (await confirmDelete(`la modalité « ${p.name} »`) && await action.run(() => catalogApi.paymentPlans.remove(p.id))) reload();
   }
 
   return (

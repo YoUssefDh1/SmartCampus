@@ -8,7 +8,7 @@ const links = [
   { href: "/programs", label: "Formations" },
   { href: "/candidate", label: "Espace candidat" },
   { href: "/manager", label: "Espace responsable" },
-  { href: "/chat", label: "Chat" },
+  { href: "/chat", label: "Assistant" },
 ];
 
 export default function Navbar() {
@@ -52,9 +52,7 @@ export default function Navbar() {
                   <path d="M6.5 9.5h7M6.5 7h4" />
                 </svg>
               )}
-              {link.label}
-              {assistantLink && <span className="assistant-link-arrow" aria-hidden="true">↗</span>}
-            </Link>
+              {link.label}            </Link>
           );
         })}
       </nav>

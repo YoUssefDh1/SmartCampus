@@ -33,7 +33,7 @@ export default function TuitionManager() {
     if (await action.run(() => catalogApi.tuitionFees.setStatus(fee.id, s))) reload();
   }
   async function remove(fee: TuitionFee) {
-    if (confirmDelete("ce tarif") && await action.run(() => catalogApi.tuitionFees.remove(fee.id))) reload();
+    if (await confirmDelete("ce tarif") && await action.run(() => catalogApi.tuitionFees.remove(fee.id))) reload();
   }
 
   return (

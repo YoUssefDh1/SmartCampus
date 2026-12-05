@@ -27,7 +27,7 @@ export default function CurriculaManager() {
     [programId, year, active, page]);
 
   async function remove(c: Curriculum) {
-    if (confirmDelete(`le programme ${c.program_name} ${c.academic_year} v${c.version}`) &&
+    if (await confirmDelete(`le programme ${c.program_name} ${c.academic_year} v${c.version}`) &&
         await action.run(() => catalogApi.curricula.remove(c.id))) reload();
   }
 

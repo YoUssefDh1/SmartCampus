@@ -18,6 +18,13 @@ class Program(ProgramOut):
     tuition_currency: str | None = None
 
 
+class InstitutionPublic(BaseModel):
+    id: UUID
+    code: str
+    name: str
+    programs_count: int
+
+
 class SpecialtyPublic(BaseModel):
     id: UUID
     name: str

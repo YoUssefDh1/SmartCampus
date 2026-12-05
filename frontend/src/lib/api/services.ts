@@ -2,7 +2,7 @@
 import { CHAT_TIMEOUT_MS, request, type Query } from "./client";
 import type {
   AdmissionRequirement, AdmissionRequirementInput, ChatRequest, ChatResponse, Curriculum, CurriculumDetail,
-  ChatHistoryResponse, ChatSessionsResponse, CurriculumInput, CurriculumSubjectInput, HealthResponse, Institution,
+  ChatHistoryResponse, ChatSessionsResponse, CurriculumInput, CurriculumSubjectInput, HealthResponse, Institution, InstitutionPublic,
   Page, PaymentPlan, PaymentPlanInput, Program, ProgramCurriculum, ProgramDetail, ProgramInput, PublicationStatus,
   Specialty, SpecialtyInput, Subject, SubjectInput, TuitionFee, TuitionFeeInput,
 } from "@/types/api";
@@ -22,6 +22,7 @@ export interface ProgramQuery extends Query {
 export const programsApi = {
   list: (params?: ProgramQuery) => request<Page<Program>>("/programs", { query: params }),
   get: (id: string) => request<ProgramDetail>(`/programs/${id}`),
+  institutions: () => request<InstitutionPublic[]>("/programs/institutions"),
   curriculum: (id: string, academic_year?: string) =>
     request<ProgramCurriculum>(`/programs/${id}/curriculum`, { query: { academic_year } }),
 };

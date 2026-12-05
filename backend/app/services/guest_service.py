@@ -91,8 +91,11 @@ def count_user_messages(connection: psycopg.Connection, session_id: str,
     return connection.execute(sql, params).fetchone()["total"]
 
 
-def check_guest_message_allowed(connection: psycopg.Connection, session_id: str) -> None:
-    """Contrôle quota total + débit par minute avant d'accepter un message visiteur."""
+def check_guest_message_allowed(connection: psycopg.Connection, session_id: str) -> int:
+    """Contrôle quota total + débit par minute avant d'accepter un message visiteur.
+
+    Renvoie le nombre de messages qu'il restera au visiteur après celui-ci.
+    """
     settings = get_settings()
 
     since = datetime.now(timezone.utc) - timedelta(minutes=1)
@@ -107,8 +110,10 @@ def check_guest_message_allowed(connection: psycopg.Connection, session_id: str)
     if total >= settings.guest_max_messages:
         raise TooManyRequestsError(
             f"Quota de messages invité dépassé (limite : {settings.guest_max_messages} messages). "
-            "Veuillez créer un compte pour continuer."
+            "Veuillez créer un compte pour continuer.",
+            code="GUEST_QUOTA_EXCEEDED",
         )
+    return settings.guest_max_messages - total - 1
 
 
 def purge_expired_guest_conversations(connection: psycopg.Connection | None = None) -> int:

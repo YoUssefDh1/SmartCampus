@@ -13,7 +13,7 @@ import psycopg
 
 from app.core.errors import NotFoundError
 from app.schemas.common import Page
-from app.schemas.program import (CurriculumPublic, Program, ProgramAdmission, ProgramCurriculum, ProgramDetail,
+from app.schemas.program import (CurriculumPublic, InstitutionPublic, Program, ProgramAdmission, ProgramCurriculum, ProgramDetail,
                                  ProgramTuition, SpecialtyPublic)
 from app.services import catalog_service, tuition_admission_service
 from app.services.db_utils import fetch_page
@@ -23,6 +23,22 @@ PUBLIC_SELECT = catalog_service.PROGRAM_SELECT + """,
          WHERE v.program_id = p.id AND v.fee_type = 'tuition') AS tuition_from,
        (SELECT min(v.currency) FROM v_official_tuition_fee v
          WHERE v.program_id = p.id AND v.fee_type = 'tuition') AS tuition_currency"""
+
+
+def list_institutions(conn: psycopg.Connection) -> list[InstitutionPublic]:
+    """Établissements qui ont au moins une formation active, pour l'accueil et les filtres.
+
+    Ajouter un établissement (table institution) et ses formations suffit : rien n'est codé en dur.
+    """
+    rows = conn.execute(
+        """
+        SELECT i.id, i.code, i.name, count(p.id)::int AS programs_count
+        FROM institution i JOIN program p ON p.institution_id = i.id AND p.is_active
+        GROUP BY i.id, i.code, i.name
+        ORDER BY i.code
+        """
+    ).fetchall()
+    return [InstitutionPublic(**row) for row in rows]
 
 
 def list_programs(conn: psycopg.Connection, *, q: str | None = None, school: str | None = None,

@@ -77,6 +77,91 @@ it("finds the active backend conversation when no local conversation id is saved
   expect(api.history).toHaveBeenCalledWith("active-conversation");
 });
 
+const GUEST = {
+  access_token: "guest-token",
+  token_type: "bearer",
+  role: "guest",
+  session_id: "guest-1",
+  expires_at: "2026-11-27T00:00:00Z",
+};
+
+async function sendText(text: string) {
+  const input = screen.getByRole("textbox", { name: "Message" });
+  await waitFor(() => expect(screen.queryByText("Restauration de la conversation…")).toBeNull());
+  fireEvent.change(input, { target: { value: text } });
+  fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
+}
+
+it("renders answers as formatted text with their sources and the remaining guest messages", async () => {
+  api.guest.mockResolvedValue(GUEST);
+  api.sendMessage.mockResolvedValue({
+    session_id: "conversation-1",
+    reply: "Les frais sont :\n- **778 DT** par an [1]\n- [Site officiel](https://example.org/iit)",
+    language: "fr",
+    sources: [{ source_id: "s1", title: "Admission — Génie Informatique (IIT)", origin: "a.md", page: null }],
+    profile_updates: {},
+    messages_remaining: 2,
+    next_action: "ask_question",
+  });
+
+  render(<ChatBox />);
+  await sendText("Quels sont les frais ?");
+
+  expect(await screen.findByText("778 DT")).toBeTruthy();
+  expect(screen.getByText("778 DT").tagName).toBe("STRONG");
+  const link = screen.getByRole("link", { name: "Site officiel" });
+  expect(link.getAttribute("href")).toBe("https://example.org/iit");
+  expect(link.getAttribute("rel")).toContain("noopener");
+  expect(screen.queryByText(/\*\*/)).toBeNull();
+  expect(screen.getByText("Admission — Génie Informatique (IIT)")).toBeTruthy();
+  expect(screen.getByText("2 messages restants")).toBeTruthy();
+});
+
+it("ends the conversation with a clear card when the guest quota is used up", async () => {
+  api.guest.mockResolvedValue(GUEST);
+  api.sendMessage.mockRejectedValue(new ApiError(429, "GUEST_QUOTA_EXCEEDED", "Quota de messages invité dépassé"));
+
+  render(<ChatBox />);
+  await sendText("Encore une question");
+
+  expect(await screen.findByText("Vous avez utilisé tous les messages gratuits de cette session.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Consulter les formations" })).toBeTruthy();
+  expect(screen.getByRole("textbox", { name: "Message" }).hasAttribute("disabled")).toBe(true);
+});
+
+it("asks the backend for a fresh conversation after « Nouvelle conversation »", async () => {
+  api.guest.mockResolvedValue(GUEST);
+  const reply = (session: string, text: string) => ({
+    session_id: session, reply: text, language: "fr", sources: [], profile_updates: {}, next_action: "ask_question",
+  });
+  api.sendMessage
+    .mockResolvedValueOnce(reply("old", "Première réponse."))
+    .mockResolvedValueOnce(reply("new", "Réponse neuve."))
+    .mockResolvedValueOnce(reply("new", "Suite."));
+
+  render(<ChatBox />);
+  await sendText("Première question");
+  await screen.findByText("Première réponse.");
+
+  fireEvent.click(screen.getByRole("button", { name: "Nouvelle conversation" }));
+  expect(screen.queryByText("Première question")).toBeNull();
+  await sendText("Autre sujet");
+  await screen.findByText("Réponse neuve.");
+  await sendText("Et ensuite ?");
+  await screen.findByText("Suite.");
+
+  expect(api.sendMessage.mock.calls[1][0]).toEqual({ session_id: undefined, message: "Autre sujet", new_conversation: true });
+  expect(api.sendMessage.mock.calls[2][0]).toEqual({ session_id: "new", message: "Et ensuite ?" });
+  expect(screen.queryByText("Première question")).toBeNull();
+});
+
+it("offers starter questions in several languages before the first message", async () => {
+  render(<ChatBox />);
+  expect(await screen.findByRole("button", { name: /^Chnowa chourout el admission fel ISB\s\?$/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "What languages do I need for the ISB MBA?" })).toBeTruthy();
+});
+
 it("offers retry after a transient send failure without duplicating the user bubble", async () => {
   api.guest.mockResolvedValue({
     access_token: "guest-token",

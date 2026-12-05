@@ -37,7 +37,7 @@ export default function AdmissionManager() {
     if (await action.run(() => catalogApi.admissionRequirements.setStatus(r.id, s))) reload();
   }
   async function remove(r: AdmissionRequirement) {
-    if (confirmDelete("cette condition d'admission") && await action.run(() => catalogApi.admissionRequirements.remove(r.id))) reload();
+    if (await confirmDelete("cette condition d'admission") && await action.run(() => catalogApi.admissionRequirements.remove(r.id))) reload();
   }
 
   return (

@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Query
 from app.db.session import get_db
 from app.schemas.catalog import AcademicYear, Cycle
 from app.schemas.common import ErrorResponse, Page
-from app.schemas.program import Program, ProgramAdmission, ProgramCurriculum, ProgramDetail, ProgramTuition
+from app.schemas.program import InstitutionPublic, Program, ProgramAdmission, ProgramCurriculum, ProgramDetail, ProgramTuition
 from app.services import programs_service
 
 router = APIRouter(prefix="/programs", tags=["Catalogue"])
@@ -23,7 +23,7 @@ NOT_FOUND = {404: {"model": ErrorResponse, "description": "Formation introuvable
 @router.get("", response_model=Page[Program], summary="Liste des formations (recherche et filtres)")
 def list_programs(
     q: str | None = Query(None, description="Recherche dans le nom, le code, la description, les débouchés"),
-    school: str | None = Query(None, description="IIT ou ISB"),
+    school: str | None = Query(None, description="Code de l'établissement (voir /programs/institutions)"),
     level: str | None = Query(None, description="Préparatoire, Ingénierie, Licence, Master (ou code du cycle)"),
     cycle: Cycle | None = Query(None, description="Code du cycle"),
     language: str | None = Query(None, description="Langue d'enseignement : fr, en, ar"),
@@ -33,6 +33,13 @@ def list_programs(
 ):
     return programs_service.list_programs(conn, q=q, school=school, level=level, cycle=cycle, language=language,
                                           sort=sort, page=page, size=size)
+
+
+@router.get("/institutions", response_model=list[InstitutionPublic],
+            summary="Établissements proposant au moins une formation")
+def list_institutions(conn: psycopg.Connection = Depends(get_db)):
+    # Déclarée avant /{program_id} : sinon « institutions » serait lu comme un identifiant.
+    return programs_service.list_institutions(conn)
 
 
 @router.get("/{program_id}", response_model=ProgramDetail, responses=NOT_FOUND,

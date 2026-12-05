@@ -35,7 +35,7 @@ def _configure_chat(monkeypatch, history, settings=None):
     monkeypatch.setattr(
         chat_service.memory_service,
         "get_or_create_conversation",
-        lambda *_args: {"id": "conversation-id"},
+        lambda *_args, **_kwargs: {"id": "conversation-id"},
     )
     monkeypatch.setattr(chat_service.memory_service, "save_message", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(

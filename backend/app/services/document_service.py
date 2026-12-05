@@ -10,23 +10,40 @@ from app.core.security import Actor
 from app.schemas.common import Page
 from app.schemas.document import DocumentOut, DocumentStatus, DocumentType, DocumentUpdate, DocumentVersionOut
 from app.services.catalog_service import ensure_can_manage_program
+from app.services import indexing_service
 from app.services.db_utils import audit, translate_db_errors
 from app.services.document_storage import StoredUpload, remove_stored_file, resolve_stored_file, store_upload
+from app.services.rag_service import inspect_document
 
 logger = logging.getLogger(__name__)
+
+
+def _extraction_warning(upload: StoredUpload) -> str | None:
+    """Read the uploaded file the way the assistant will, so the manager learns at once
+    that a scanned or damaged document cannot be used (the upload itself is kept)."""
+    try:
+        path = resolve_stored_file(upload.storage_path)
+    except NotFoundError:
+        return None
+    return inspect_document(path, upload.original_filename)
 
 DOCUMENT_SELECT = """
 SELECT d.id, d.institution_id, i.code AS school, d.program_id, p.code AS program_code,
        p.name AS program_name, d.title, d.description, d.doc_type, d.status, d.original_filename,
        d.current_version_id, v.version_number AS current_version_number, v.mime_type AS current_mime_type,
        v.size_bytes AS current_size_bytes, v.checksum_sha256 AS current_checksum_sha256,
-       v.uploaded_at AS current_uploaded_at, d.created_by_id, d.created_at, d.updated_at, d.deleted_at
+       v.uploaded_at AS current_uploaded_at, d.created_by_id, d.created_at, d.updated_at, d.deleted_at,
+       j.status AS indexing_status, j.last_error AS indexing_message, j.finished_at AS indexing_finished_at
 """
 DOCUMENT_FROM = """
 FROM document_source d
 JOIN program p ON p.id = d.program_id
 JOIN institution i ON i.id = d.institution_id
 LEFT JOIN document_version v ON v.id = d.current_version_id
+LEFT JOIN LATERAL (
+    SELECT status, last_error, finished_at FROM ingestion_job
+     WHERE document_id = d.id ORDER BY created_at DESC LIMIT 1
+) j ON true
 """
 
 
@@ -187,7 +204,9 @@ def create_document(
     except Exception:
         _cleanup_upload(stored)
         raise
-    return _fetch_document(conn, document_id)
+    document = _fetch_document(conn, document_id)
+    document.extraction_warning = _extraction_warning(stored)
+    return document
 
 
 def update_document(
@@ -272,7 +291,9 @@ def add_version(
     except Exception:
         _cleanup_upload(stored)
         raise
-    return _fetch_version(conn, document_id, version_id)
+    version = _fetch_version(conn, document_id, version_id)
+    version.extraction_warning = _extraction_warning(stored)
+    return version
 
 
 def _fetch_version(conn: psycopg.Connection, document_id: UUID, version_id: UUID) -> DocumentVersionOut:
@@ -297,8 +318,11 @@ def publish_version(
     actor: Actor,
     document_id: UUID,
     version_id: UUID,
-) -> DocumentOut:
-    _require_user_id(actor)
+) -> tuple[DocumentOut, UUID | None]:
+    """Publish a version. Also returns the indexing job to run once the response is sent
+    (None when the assistant's search is disabled)."""
+    user_id = _require_user_id(actor)
+    job_id = None
     with conn.transaction():
         document = _document_row(conn, document_id, lock=True)
         _ensure_write_access(actor, document)
@@ -320,11 +344,19 @@ def publish_version(
         )
         audit(conn, actor, "document.version.publish", "document_source", document_id,
               {"version_id": version_id})
-    return _fetch_document(conn, document_id)
+        if indexing_service.indexing_enabled():
+            # Same transaction as the publication: no published version without its job.
+            job_id = indexing_service.enqueue(
+                conn, document_id, action="update" if document["status"] == "active" else "add",
+                version_id=version_id, requested_by_id=user_id,
+            )
+    return _fetch_document(conn, document_id), job_id
 
 
-def delete_document(conn: psycopg.Connection, actor: Actor, document_id: UUID) -> None:
-    _require_user_id(actor)
+def delete_document(conn: psycopg.Connection, actor: Actor, document_id: UUID) -> UUID | None:
+    """Withdraw a document. Returns the job that removes it from the assistant's index."""
+    user_id = _require_user_id(actor)
+    job_id = None
     with conn.transaction():
         document = _document_row(conn, document_id, lock=True)
         _ensure_write_access(actor, document)
@@ -336,6 +368,9 @@ def delete_document(conn: psycopg.Connection, actor: Actor, document_id: UUID) -
         )
         audit(conn, actor, "document.delete", "document_source", document_id,
               {"previous_status": document["status"]})
+        if indexing_service.indexing_enabled() and document["status"] == "active":
+            job_id = indexing_service.enqueue(conn, document_id, action="delete", requested_by_id=user_id)
+    return job_id
 
 
 def document_file(

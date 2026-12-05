@@ -24,7 +24,7 @@ export default function SubjectsManager() {
     () => catalogApi.subjects.list({ q, program_id: programId, page, size: SIZE }), [q, programId, page]);
 
   async function remove(s: Subject) {
-    if (confirmDelete(`la matière « ${s.name} »`) && await action.run(() => catalogApi.subjects.remove(s.id))) reload();
+    if (await confirmDelete(`la matière « ${s.name} »`) && await action.run(() => catalogApi.subjects.remove(s.id))) reload();
   }
 
   return (

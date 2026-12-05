@@ -25,7 +25,7 @@ beforeEach(() => {
 it("opens the chat widget and restores focus when it closes", () => {
   render(<FloatingChatWidget />);
 
-  const launcher = screen.getByRole("button", { name: "Ouvrir le chat d’orientation" });
+  const launcher = screen.getByRole("button", { name: "Ouvrir l’assistant d’orientation" });
   fireEvent.click(launcher);
 
   const panel = document.getElementById("smartcampus-chat-panel");
@@ -44,5 +44,5 @@ it("does not show the floating widget on the dedicated chat page", () => {
 
   render(<FloatingChatWidget />);
 
-  expect(screen.queryByRole("button", { name: "Ouvrir le chat d’orientation" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Ouvrir l’assistant d’orientation" })).toBeNull();
 });

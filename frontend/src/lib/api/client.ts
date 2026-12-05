@@ -1,7 +1,7 @@
 // Client HTTP unique vers le backend : base URL, jeton JWT, timeout, et conversion des erreurs en ApiError.
 import { devRoleStore } from "./devRole";
 import { ApiError } from "./errors";
-import { tokenStore } from "./token";
+import { tokenRole, tokenStore } from "./token";
 import type { ApiErrorBody } from "@/types/api";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
@@ -33,8 +33,11 @@ export async function request<T>(path: string, opts: Options = {}): Promise<T> {
   const isForm = typeof FormData !== "undefined" && opts.body instanceof FormData;
   if (opts.body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   const token = tokenStore.get();
-  if (token) headers.Authorization = `Bearer ${token}`;
-  else if (path.startsWith("/catalog")) headers["X-Dev-Role"] = devRoleStore.get(); // mode démo (voir devRole.ts)
+  // Le jeton visiteur du chat ne donne aucun droit sur la gestion du catalogue : il ne doit pas
+  // remplacer le rôle de démonstration (voir devRole.ts).
+  const catalogDemo = path.startsWith("/catalog") && (!token || tokenRole(token) === "guest");
+  if (catalogDemo) headers["X-Dev-Role"] = devRoleStore.get();
+  else if (token) headers.Authorization = `Bearer ${token}`;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? TIMEOUT_MS);

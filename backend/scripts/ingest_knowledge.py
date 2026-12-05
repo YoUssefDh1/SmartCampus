@@ -31,11 +31,16 @@ async def run(documents_dir: str | None, if_changed: bool) -> None:
         print("RAG index already up to date: ingestion skipped.")
         return
     try:
-        count = await ingest_documents(settings=settings)
+        result = await ingest_documents(settings=settings)
     except FileNotFoundError as exc:
         raise SystemExit(str(exc)) from exc
     await asyncio.to_thread(store_ingest_fingerprint, settings, fingerprint)
-    print(f"Ingested {count} chunks from {settings.rag_documents_dir}.")
+    print(f"Ingested {result.chunks} chunks from {settings.rag_documents_dir}.")
+    if result.problems:
+        # Unreadable documents are skipped instead of stopping the whole index.
+        print(f"{len(result.problems)} document(s) need attention:")
+        for problem in result.problems:
+            print(f"  - {problem}")
 
 
 if __name__ == "__main__":

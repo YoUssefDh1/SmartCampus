@@ -20,13 +20,22 @@ _CONVERSATION_COLUMNS = """
 
 
 def get_or_create_conversation(connection: psycopg.Connection, guest_session_id: str,
-                               conversation_id: str | None = None) -> dict:
+                               conversation_id: str | None = None, *,
+                               new_conversation: bool = False) -> dict:
     """Conversation active du visiteur.
 
     `conversation_id` n'est honoré que s'il appartient bien à cette session visiteur :
     l'ownership est filtré dans la requête, jamais déduit de la valeur fournie.
+    `new_conversation` clôt la conversation active et en démarre une vide : l'historique
+    précédent n'est plus envoyé au modèle ni restauré à l'écran.
     """
-    if conversation_id:
+    if new_conversation:
+        connection.execute(
+            "UPDATE conversation SET status = 'closed' WHERE guest_session_id = %s AND status = 'active'",
+            (guest_session_id,),
+        )
+        conversation_id = None
+    elif conversation_id:
         row = connection.execute(
             f"""
             SELECT {_CONVERSATION_COLUMNS} FROM conversation

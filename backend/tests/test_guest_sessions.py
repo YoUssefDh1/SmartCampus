@@ -175,6 +175,10 @@ def test_guest_message_quota_exceeded():
         with get_dict_connection() as connection, pytest.raises(TooManyRequestsError) as exc_info:
             check_guest_message_allowed(connection, session_id)
         assert "Quota de messages invité dépassé" in exc_info.value.message
+        # Code distinct du débit par minute : le frontend affiche une fin de conversation,
+        # pas « patientez » + Réessayer.
+        assert exc_info.value.code == "GUEST_QUOTA_EXCEEDED"
+        assert exc_info.value.status_code == 429
     finally:
         with get_connection() as connection:
             _cleanup(connection, session_id)
@@ -189,6 +193,7 @@ def test_guest_rate_limit_per_minute():
         with get_dict_connection() as connection, pytest.raises(TooManyRequestsError) as exc_info:
             check_guest_message_allowed(connection, session_id)
         assert "Débit de messages invité dépassé" in exc_info.value.message
+        assert exc_info.value.code == "TOO_MANY_REQUESTS"
     finally:
         with get_connection() as connection:
             _cleanup(connection, session_id)
@@ -199,7 +204,8 @@ def test_guest_under_quotas_is_allowed():
     with get_dict_connection() as connection:
         session_id = _insert_guest_session(connection, expires_in=timedelta(hours=1))
         _insert_user_messages(connection, session_id, 1)
-        check_guest_message_allowed(connection, session_id)  # ne doit pas lever
+        remaining = check_guest_message_allowed(connection, session_id)  # ne doit pas lever
+        assert remaining == settings.guest_max_messages - 2
         _cleanup(connection, session_id)
 
 

@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useId, useRef } from "react";
 
-export default function Modal({ title, onClose, children, wide = false }: {
+export default function Modal({ title, onClose, children, wide = false, closeOnBackdrop = true }: {
   title: string; onClose: () => void; children: React.ReactNode; wide?: boolean;
+  /** false pour les formulaires : un clic à côté ne doit pas effacer la saisie. */
+  closeOnBackdrop?: boolean;
 }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -26,6 +28,9 @@ export default function Modal({ title, onClose, children, wide = false }: {
     (getFocusable()[0] ?? dialog).focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
+      // Fenêtres superposées (confirmation au-dessus d'un formulaire) : seule la dernière réagit.
+      const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      if (dialogs[dialogs.length - 1] !== dialog) return;
       if (event.key === "Escape") {
         event.preventDefault();
         onCloseRef.current();
@@ -58,7 +63,7 @@ export default function Modal({ title, onClose, children, wide = false }: {
   }, []);
 
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="modal-backdrop" onMouseDown={(e) => closeOnBackdrop && e.target === e.currentTarget && onClose()}>
       <div
         ref={dialogRef}
         className={`modal ${wide ? "modal-wide" : ""}`}
@@ -69,7 +74,9 @@ export default function Modal({ title, onClose, children, wide = false }: {
       >
         <div className="modal-head">
           <h2 id={titleId}>{title}</h2>
-          <button className="btn btn-light btn-sm" onClick={onClose} aria-label="Fermer">✕</button>
+          <button className="btn btn-light btn-sm modal-close" onClick={onClose} aria-label="Fermer">
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="m5 5 10 10M15 5 5 15" /></svg>
+          </button>
         </div>
         <div className="modal-body">{children}</div>
       </div>

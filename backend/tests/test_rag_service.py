@@ -172,6 +172,64 @@ def test_unreadable_docx_reports_the_source_filename(tmp_path):
         rag_service._read_document(path)
 
 
+def _fake_pdf_reader(monkeypatch, *texts):
+    class FakePage:
+        def __init__(self, text):
+            self.text = text
+
+        def extract_text(self):
+            return self.text
+
+    class FakeReader:
+        pages = [FakePage(text) for text in texts]
+
+        def __init__(self, _path):
+            pass
+
+    monkeypatch.setattr(rag_service, "PdfReader", FakeReader)
+
+
+def test_unreadable_document_is_skipped_and_reported_without_blocking_the_others(tmp_path):
+    (tmp_path / "broken.docx").write_bytes(b"not a DOCX package")
+    (tmp_path / "official.txt").write_text("Official school content.", encoding="utf-8")
+    problems = []
+
+    chunks = rag_service._document_chunks(tmp_path, problems)
+
+    assert [chunk.source_path for chunk in chunks] == ["official.txt"]
+    assert len(problems) == 1
+    assert "broken.docx" in problems[0]
+
+
+def test_partly_scanned_pdf_keeps_its_readable_pages_and_reports_the_others(monkeypatch, tmp_path):
+    _fake_pdf_reader(monkeypatch, "Page lisible.", "")
+    (tmp_path / "partiel.pdf").write_bytes(b"%PDF-1.7")
+    problems = []
+
+    chunks = rag_service._document_chunks(tmp_path, problems)
+
+    assert [(chunk.page, chunk.content) for chunk in chunks] == [(1, "Page lisible.")]
+    assert len(problems) == 1 and "page(s) 2" in problems[0]
+
+
+def test_upload_inspection_explains_unreadable_and_incomplete_files(monkeypatch, tmp_path):
+    readable = tmp_path / "guide.txt"
+    readable.write_text("Conditions d'admission.", encoding="utf-8")
+    assert rag_service.inspect_document(readable, "guide.txt") is None
+
+    broken = tmp_path / "broken.docx"
+    broken.write_bytes(b"not a DOCX package")
+    assert "illisible" in rag_service.inspect_document(broken, "broken.docx")
+
+    _fake_pdf_reader(monkeypatch, "", "")
+    scanned = rag_service.inspect_document(tmp_path / "scan.pdf", "scan.pdf")
+    assert "Aucun texte" in scanned and "scan.pdf" in scanned
+
+    _fake_pdf_reader(monkeypatch, "Texte.", "", "")
+    partial = rag_service.inspect_document(tmp_path / "partiel.pdf", "partiel.pdf")
+    assert "les pages 2, 3" in partial
+
+
 def test_ingestion_stores_all_chunks_for_a_document_in_one_replace(monkeypatch, tmp_path):
     (tmp_path / "guide.txt").write_text("A" * 25_000, encoding="utf-8")
     stores = []
@@ -190,12 +248,14 @@ def test_ingestion_stores_all_chunks_for_a_document_in_one_replace(monkeypatch, 
     )
     monkeypatch.setattr(rag_service, "_store_document_chunks", fake_store)
     monkeypatch.setattr(rag_service, "embed_texts", fake_embed_texts)
-    monkeypatch.setattr(rag_service, "_published_document_chunks", lambda _settings: [])
+    monkeypatch.setattr(rag_service, "_published_document_chunks", lambda _settings, _problems: [])
 
-    count = asyncio.run(rag_service.ingest_documents(
+    result = asyncio.run(rag_service.ingest_documents(
         settings=Settings(rag_documents_dir=str(tmp_path))
     ))
+    count = result.chunks
 
+    assert result.problems == []
     assert count > rag_service.EMBEDDING_BATCH_SIZE
     assert len(stores) == 1
     assert stores[0][0] == "guide.txt"

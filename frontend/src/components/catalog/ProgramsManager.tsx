@@ -2,6 +2,7 @@
 // Formations : ajouter, consulter, modifier, supprimer, rechercher, filtrer + spécialités.
 import { useState } from "react";
 import ErrorBanner from "@/components/ErrorBanner";
+import SchoolFilter from "@/components/SchoolFilter";
 import Modal from "@/components/ui/Modal";
 import Pagination from "@/components/ui/Pagination";
 import { ActiveBadge } from "@/components/ui/StatusBadge";
@@ -35,7 +36,7 @@ export default function ProgramsManager() {
   const reset = (fn: (v: string) => void) => (v: string) => { fn(v); setPage(1); };
 
   async function remove(p: Program) {
-    if (confirmDelete(`la formation « ${p.name} » (spécialités, programmes, tarifs et conditions compris)`)) {
+    if (await confirmDelete(`la formation « ${p.name} » (spécialités, programmes, tarifs et conditions compris)`)) {
       if (await action.run(() => catalogApi.programs.remove(p.id))) refresh();
     }
   }
@@ -45,12 +46,7 @@ export default function ProgramsManager() {
       <div className="filters">
         <input className="search" type="search" placeholder="Rechercher (nom, code, diplôme, débouchés)…" value={text}
                onChange={(e) => { setText(e.target.value); setPage(1); }} />
-        {ctx.isAdmin && (
-          <select value={school} onChange={(e) => reset(setSchool)(e.target.value)} aria-label="École">
-            <option value="">Toutes les écoles</option>
-            {ctx.institutions.map((i) => <option key={i.id} value={i.code}>{i.code}</option>)}
-          </select>
-        )}
+        {ctx.isAdmin && <SchoolFilter value={school} onChange={reset(setSchool)} schools={ctx.institutions} />}
         <select value={cycle} onChange={(e) => reset(setCycle)(e.target.value)} aria-label="Niveau">
           <option value="">Tous les niveaux</option>
           {Object.entries(CYCLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -67,18 +63,18 @@ export default function ProgramsManager() {
 
       {(error || action.error) && <ErrorBanner error={(action.error ?? error)!} onRetry={error ? reload : undefined} />}
       <div className="table-wrap">
-        <table className="table">
-          <thead><tr><th>Formation</th><th>École</th><th>Niveau</th><th>Durée</th><th>Langues</th><th>Spécialités</th><th>État</th><th /></tr></thead>
+        <table className="table table-stack">
+          <thead><tr><th>Formation</th><th>École</th><th>Niveau</th><th>Durée</th><th>Langues</th><th>Spécialités</th><th>État</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {data?.items.map((p) => (
               <tr key={p.id}>
-                <td><strong>{p.name}</strong><div className="code">{p.code}</div></td>
-                <td>{p.school}</td>
-                <td>{p.level}</td>
-                <td>{p.duration_years ? `${p.duration_years} an${p.duration_years > 1 ? "s" : ""}` : "—"}</td>
-                <td>{p.teaching_languages.map((l) => l.toUpperCase()).join(", ") || "—"}</td>
-                <td><button className="btn btn-ghost btn-sm" onClick={() => setSpecialtiesOf(p)}>{p.specialties_count} · gérer</button></td>
-                <td><ActiveBadge active={p.is_active} /></td>
+                <td data-label="Formation"><strong>{p.name}</strong><div className="code">{p.code}</div></td>
+                <td data-label="École">{p.school}</td>
+                <td data-label="Niveau">{p.level}</td>
+                <td data-label="Durée">{p.duration_years ? `${p.duration_years} an${p.duration_years > 1 ? "s" : ""}` : "—"}</td>
+                <td data-label="Langues">{p.teaching_languages.map((l) => l.toUpperCase()).join(", ") || "—"}</td>
+                <td data-label="Spécialités"><button className="btn btn-ghost btn-sm" onClick={() => setSpecialtiesOf(p)}>{p.specialties_count} · gérer</button></td>
+                <td data-label="État"><ActiveBadge active={p.is_active} /></td>
                 <td className="actions">
                   {ctx.canWrite && <>
                     <button className="btn btn-ghost btn-sm" onClick={() => setEditing(p)}>Modifier</button>
@@ -89,8 +85,8 @@ export default function ProgramsManager() {
             ))}
           </tbody>
         </table>
-        {loading && <div className="empty">Chargement…</div>}
-        {data && data.items.length === 0 && <div className="empty">Aucune formation.</div>}
+        {loading && !data && <div className="empty">Chargement des formations…</div>}
+        {data && data.items.length === 0 && <div className="empty">Aucune formation ne correspond à ces critères.</div>}
       </div>
       {data && <Pagination page={page} size={SIZE} total={data.total} onChange={setPage} />}
 
@@ -187,7 +183,7 @@ function SpecialtiesModal({ program, onClose }: { program: Program; onClose: () 
     if (await action.run(() => catalogApi.specialties.update(s.id, { is_active: !s.is_active }))) reload();
   }
   async function remove(s: Specialty) {
-    if (confirmDelete(`la spécialité « ${s.name} »`) && await action.run(() => catalogApi.specialties.remove(s.id))) reload();
+    if (await confirmDelete(`la spécialité « ${s.name} »`) && await action.run(() => catalogApi.specialties.remove(s.id))) reload();
   }
 
   return (

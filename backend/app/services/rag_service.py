@@ -1,8 +1,9 @@
 import asyncio
 import hashlib
+import logging
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from uuid import UUID
 from zipfile import BadZipFile
@@ -16,9 +17,11 @@ from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
 from app.core.config import Settings, get_settings
-from app.core.errors import AIUnavailableError
+from app.core.errors import AIUnavailableError, NotFoundError
 from app.services.embedding_service import embed_texts
 from app.services.document_storage import resolve_stored_file
+
+logger = logging.getLogger(__name__)
 
 CHUNK_SIZE = 600
 CHUNK_OVERLAP = 90
@@ -69,6 +72,13 @@ class RetrievedChunk:
     source_path: str = ""
     page_key: int = 0
     chunk_index: int | None = None
+
+
+@dataclass
+class IngestResult:
+    chunks: int = 0
+    # Documents skipped or only partly read; the rest of the index is still built.
+    problems: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -205,6 +215,61 @@ def _knowledge_base_path(settings: Settings) -> Path:
 
 
 def _read_document(path: Path) -> list[tuple[int, str]]:
+    """Strict reading: any page without selectable text is an error."""
+    pages, empty_pages = _extract_document(path)
+    if empty_pages:
+        raise DocumentExtractionError(_incomplete_pdf_message(path.name, empty_pages))
+    return pages
+
+
+def _incomplete_pdf_message(filename: str, empty_pages: list[int]) -> str:
+    pages_text = ", ".join(map(str, empty_pages))
+    return (
+        f"PDF extraction may be incomplete for '{filename}': "
+        f"no selectable text on page(s) {pages_text}; pages may be blank or scanned."
+    )
+
+
+def _read_document_for_index(path: Path, label: str) -> tuple[list[tuple[int, str]], str | None]:
+    """Lenient reading used for indexing: readable pages of a partly scanned PDF are kept,
+    and the missing pages are reported instead of blocking the document."""
+    pages, empty_pages = _extract_document(path)
+    if not any(text.strip() for _page, text in pages):
+        raise DocumentExtractionError(f"No selectable text could be extracted from document: {label}")
+    warning = _incomplete_pdf_message(label, empty_pages) if empty_pages else None
+    return pages, warning
+
+
+def inspect_document(path: Path, filename: str) -> str | None:
+    """Check an uploaded file the way the indexer will read it.
+
+    Returns a message for the manager when the chatbot will not be able to use all or
+    part of the document, or None when the text is fully readable.
+    """
+    try:
+        pages, empty_pages = _extract_document(path)
+    except (DocumentExtractionError, UnicodeDecodeError, OSError):
+        return (
+            f"Le fichier « {filename} » est illisible : l'assistant ne pourra pas l'utiliser. "
+            "Vérifiez qu'il n'est pas endommagé, puis importez une nouvelle version."
+        )
+    if not any(text.strip() for _page, text in pages):
+        return (
+            f"Aucun texte n'a pu être extrait de « {filename} » (document scanné ou vide ?). "
+            "L'assistant ne pourra pas l'utiliser : importez une version avec du texte sélectionnable."
+        )
+    if empty_pages:
+        pages_text = ", ".join(map(str, empty_pages))
+        label = "la page" if len(empty_pages) == 1 else "les pages"
+        return (
+            f"Extraction incomplète pour « {filename} » : aucun texte sur {label} {pages_text} "
+            "(pages vides ou scannées). Le reste du document sera utilisé par l'assistant."
+        )
+    return None
+
+
+def _extract_document(path: Path) -> tuple[list[tuple[int, str]], list[int]]:
+    """Return the readable pages and the numbers of PDF pages without selectable text."""
     if path.suffix.lower() == ".pdf":
         try:
             pages = list(PdfReader(str(path)).pages)
@@ -225,14 +290,7 @@ def _read_document(path: Path) -> list[tuple[int, str]]:
             raise DocumentExtractionError(
                 f"Unable to read PDF '{path.name}': {exc}"
             ) from exc
-
-        if empty_pages:
-            pages_text = ", ".join(map(str, empty_pages))
-            raise DocumentExtractionError(
-                f"PDF extraction may be incomplete for '{path.name}': "
-                f"no selectable text on page(s) {pages_text}; pages may be blank or scanned."
-            )
-        return extracted
+        return extracted, empty_pages
 
     if path.suffix.lower() == ".docx":
         try:
@@ -265,12 +323,15 @@ def _read_document(path: Path) -> list[tuple[int, str]]:
 
         if not text.strip():
             raise DocumentExtractionError(f"No extractable text found in DOCX: {path.name}")
-        return [(0, text)]
+        return [(0, text)], []
 
-    return [(0, path.read_text(encoding="utf-8"))]
+    try:
+        return [(0, path.read_text(encoding="utf-8"))], []
+    except UnicodeDecodeError as exc:
+        raise DocumentExtractionError(f"Text file is not valid UTF-8: {path.name}") from exc
 
 
-def _document_chunks(root: Path) -> list[DocumentChunk]:
+def _document_chunks(root: Path, problems: list[str] | None = None) -> list[DocumentChunk]:
     files = sorted(
         path for path in root.rglob("*")
         if path.is_file()
@@ -284,68 +345,81 @@ def _document_chunks(root: Path) -> list[DocumentChunk]:
 
     chunks: list[DocumentChunk] = []
     for path in files:
-        source_path = path.relative_to(root).as_posix()
-        pages = _read_document(path)
-        context = _document_context(pages, path.stem)
-        file_chunks = []
-        for page, text in pages:
-            file_chunks.extend(
-                DocumentChunk(
-                    source_path=source_path,
-                    title=path.stem,
-                    page=page,
-                    chunk_index=index,
-                    content=content,
-                    context=context,
-                )
-                for index, content in enumerate(chunk_text(text))
-            )
-        if not file_chunks:
-            raise DocumentExtractionError(
-                f"No selectable text could be extracted from document: {path.name}"
-            )
-        chunks.extend(file_chunks)
+        try:
+            pages, warning = _read_document_for_index(path, path.name)
+        except DocumentExtractionError as exc:
+            _report_problem(problems, f"Skipped: {exc}")
+            continue
+        if warning:
+            _report_problem(problems, warning)
+        chunks.extend(_chunks_for_pages(
+            pages, source_path=path.relative_to(root).as_posix(), title=path.stem,
+        ))
     return chunks
 
 
-def _published_document_chunks(settings: Settings) -> list[DocumentChunk]:
-    with psycopg.connect(_database_url(settings)) as connection:
-        rows = connection.execute(
-            """
-            SELECT d.id, d.current_version_id, d.title, v.original_filename, v.storage_path
-            FROM document_source AS d
-            JOIN document_version AS v ON v.id = d.current_version_id
-            WHERE d.status = 'active'
-              AND d.deleted_at IS NULL
-            ORDER BY d.id
-            """
-        ).fetchall()
+def _report_problem(problems: list[str] | None, message: str) -> None:
+    logger.warning("RAG ingestion: %s", message)
+    if problems is not None:
+        problems.append(message)
 
+
+def _chunks_for_pages(
+    pages: list[tuple[int, str]],
+    *,
+    source_path: str,
+    title: str,
+    document_id: UUID | None = None,
+    document_version_id: UUID | None = None,
+) -> list[DocumentChunk]:
+    context = _document_context(pages, title)
+    return [
+        DocumentChunk(
+            source_path=source_path,
+            title=title,
+            page=page,
+            chunk_index=index,
+            content=content,
+            document_id=document_id,
+            document_version_id=document_version_id,
+            context=context,
+        )
+        for page, text in pages
+        for index, content in enumerate(chunk_text(text))
+    ]
+
+
+PUBLISHED_DOCUMENTS_SQL = """
+    SELECT d.id, d.current_version_id, d.title, v.original_filename, v.storage_path
+    FROM document_source AS d
+    JOIN document_version AS v ON v.id = d.current_version_id
+    WHERE d.status = 'active'
+      AND d.deleted_at IS NULL
+"""
+
+
+def _published_rows_chunks(rows, settings: Settings, problems: list[str] | None) -> list[DocumentChunk]:
     chunks: list[DocumentChunk] = []
     for document_id, version_id, title, filename, storage_path in rows:
-        path = resolve_stored_file(storage_path, settings=settings)
-        pages = _read_document(path)
-        context = _document_context(pages, title)
-        document_chunks = [
-            DocumentChunk(
-                source_path=storage_path,
-                title=title,
-                page=page,
-                chunk_index=index,
-                content=content,
-                document_id=document_id,
-                document_version_id=version_id,
-                context=context,
-            )
-            for page, text in pages
-            for index, content in enumerate(chunk_text(text))
-        ]
-        if not document_chunks:
-            raise DocumentExtractionError(
-                f"No selectable text could be extracted from document: {filename}"
-            )
-        chunks.extend(document_chunks)
+        try:
+            path = resolve_stored_file(storage_path, settings=settings)
+            pages, warning = _read_document_for_index(path, filename)
+        except (DocumentExtractionError, NotFoundError) as exc:
+            _report_problem(problems, f"Skipped '{title}' ({filename}): {exc}")
+            continue
+        if warning:
+            _report_problem(problems, warning)
+        chunks.extend(_chunks_for_pages(
+            pages, source_path=storage_path, title=title,
+            document_id=document_id, document_version_id=version_id,
+        ))
     return chunks
+
+
+def _published_document_chunks(settings: Settings, problems: list[str] | None = None) -> list[DocumentChunk]:
+    with psycopg.connect(_database_url(settings)) as connection:
+        rows = connection.execute(f"{PUBLISHED_DOCUMENTS_SQL} ORDER BY d.id").fetchall()
+    return _published_rows_chunks(rows, settings, problems)
 
 
 def _database_url(settings: Settings) -> str:
@@ -369,7 +443,8 @@ def _lexical_terms(text: str) -> set[str]:
 
 def _humanize_source_title(title: str) -> str:
     parts = title.casefold().split("-")
-    if len(parts) < 3 or parts[0] not in {"iit", "isb"}:
+    # Fichiers nommés « <établissement>-<formation>-<type>.md », quel que soit l'établissement.
+    if len(parts) < 3 or not parts[0].isalnum():
         return title
 
     source_type = _SOURCE_TYPE_LABELS.get(parts[-1])
@@ -515,10 +590,15 @@ def _store_document_chunks(
     chunks: list[DocumentChunk],
     embeddings: list[list[float]],
     settings: Settings,
+    *,
+    document_id: UUID | None = None,
 ) -> None:
     with psycopg.connect(_database_url(settings)) as connection:
         with connection.transaction():
             connection.execute("DELETE FROM rag_chunks WHERE source_path = %s", (source_path,))
+            if document_id is not None:
+                # Passages of the document's previous published version (other file path).
+                connection.execute("DELETE FROM rag_chunks WHERE document_id = %s", (document_id,))
             with connection.cursor() as cursor:
                 cursor.executemany(
                     """
@@ -547,31 +627,24 @@ def _store_document_chunks(
                 )
 
 
-async def ingest_documents(*, settings: Settings | None = None) -> int:
-    config = settings or get_settings()
-    root = _knowledge_base_path(config)
-    if not root.is_dir():
-        raise FileNotFoundError(f"Knowledge-base folder does not exist: {root}")
-    chunks = _document_chunks(root)
-    chunks.extend(await asyncio.to_thread(_published_document_chunks, config))
+class _Embedder:
+    """Embeds passages in batches and creates the vector table on the first batch."""
 
-    grouped: dict[str, list[DocumentChunk]] = {}
-    for chunk in chunks:
-        grouped.setdefault(chunk.source_path, []).append(chunk)
+    def __init__(self, config: Settings):
+        self.config = config
+        self.dimensions: int | None = None
 
-    stored_count = 0
-    embedding_dimensions: int | None = None
-    for source_path, document_chunks in grouped.items():
-        document_embeddings = []
-        for start in range(0, len(document_chunks), EMBEDDING_BATCH_SIZE):
-            batch = document_chunks[start:start + EMBEDDING_BATCH_SIZE]
+    async def embed(self, chunks: list[DocumentChunk]) -> list[list[float]]:
+        vectors: list[list[float]] = []
+        for start in range(0, len(chunks), EMBEDDING_BATCH_SIZE):
+            batch = chunks[start:start + EMBEDDING_BATCH_SIZE]
             embeddings = await embed_texts(
                 _embedding_inputs(
                     [chunk.embedding_text() for chunk in batch],
                     task="document",
-                    settings=config,
+                    settings=self.config,
                 ),
-                settings=config,
+                settings=self.config,
             )
             if len(embeddings) != len(batch):
                 raise AIUnavailableError("Le nombre de vecteurs ne correspond pas au nombre de passages.")
@@ -579,12 +652,36 @@ async def ingest_documents(*, settings: Settings | None = None) -> int:
             if len(batch_dimensions) != 1:
                 raise AIUnavailableError("Le modèle a renvoyé des vecteurs de dimensions différentes.")
             current_dimensions = batch_dimensions.pop()
-            if embedding_dimensions is None:
-                embedding_dimensions = current_dimensions
-                await asyncio.to_thread(_initialize_schema, config, embedding_dimensions)
-            elif current_dimensions != embedding_dimensions:
+            if self.dimensions is None:
+                self.dimensions = current_dimensions
+                await asyncio.to_thread(_initialize_schema, self.config, current_dimensions)
+            elif current_dimensions != self.dimensions:
                 raise AIUnavailableError("La dimension des vecteurs a changé pendant l'ingestion.")
-            document_embeddings.extend(embeddings)
+            vectors.extend(embeddings)
+        return vectors
+
+
+async def ingest_documents(*, settings: Settings | None = None) -> IngestResult:
+    """Rebuild the index from the knowledge-base folder and every published document.
+
+    An unreadable document is skipped and listed in `problems`: it no longer blocks
+    the indexing of the others.
+    """
+    config = settings or get_settings()
+    root = _knowledge_base_path(config)
+    if not root.is_dir():
+        raise FileNotFoundError(f"Knowledge-base folder does not exist: {root}")
+    result = IngestResult()
+    chunks = _document_chunks(root, result.problems)
+    chunks.extend(await asyncio.to_thread(_published_document_chunks, config, result.problems))
+
+    grouped: dict[str, list[DocumentChunk]] = {}
+    for chunk in chunks:
+        grouped.setdefault(chunk.source_path, []).append(chunk)
+
+    embedder = _Embedder(config)
+    for source_path, document_chunks in grouped.items():
+        document_embeddings = await embedder.embed(document_chunks)
         await asyncio.to_thread(
             _store_document_chunks,
             source_path,
@@ -592,8 +689,51 @@ async def ingest_documents(*, settings: Settings | None = None) -> int:
             document_embeddings,
             config,
         )
-        stored_count += len(document_chunks)
-    return stored_count
+        result.chunks += len(document_chunks)
+    return result
+
+
+async def index_document(document_id: UUID, *, settings: Settings | None = None) -> IngestResult:
+    """(Re)index one published document, replacing the passages of its previous version.
+
+    Called right after publication so the assistant can use the new version without a
+    full re-ingestion. A document that is no longer published is removed from the index.
+    Raises DocumentExtractionError when no text can be read from the file.
+    """
+    config = settings or get_settings()
+
+    def load_rows():
+        with psycopg.connect(_database_url(config)) as connection:
+            return connection.execute(
+                f"{PUBLISHED_DOCUMENTS_SQL} AND d.id = %s", (document_id,)
+            ).fetchall()
+
+    rows = await asyncio.to_thread(load_rows)
+    if not rows:
+        await asyncio.to_thread(remove_document_chunks, document_id, settings=config)
+        return IngestResult()
+
+    _id, version_id, title, filename, storage_path = rows[0]
+    path = resolve_stored_file(storage_path, settings=config)
+    pages, warning = await asyncio.to_thread(_read_document_for_index, path, filename)
+    result = IngestResult(problems=[warning] if warning else [])
+    chunks = _chunks_for_pages(
+        pages, source_path=storage_path, title=title,
+        document_id=document_id, document_version_id=version_id,
+    )
+    embeddings = await _Embedder(config).embed(chunks)
+    await asyncio.to_thread(
+        lambda: _store_document_chunks(storage_path, chunks, embeddings, config, document_id=document_id)
+    )
+    result.chunks = len(chunks)
+    return result
+
+
+def remove_document_chunks(document_id: UUID, *, settings: Settings | None = None) -> None:
+    config = settings or get_settings()
+    with psycopg.connect(_database_url(config)) as connection:
+        if connection.execute("SELECT to_regclass('public.rag_chunks') IS NOT NULL").fetchone()[0]:
+            connection.execute("DELETE FROM rag_chunks WHERE document_id = %s", (document_id,))
 
 
 # À incrémenter quand le découpage ou le texte envoyé au modèle d'embeddings change

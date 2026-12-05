@@ -17,7 +17,7 @@ export class ApiError extends Error {
   /** Message lisible par le candidat, selon le type d'erreur. */
   get userMessage(): string {
     switch (this.code) {
-      case "NETWORK_ERROR": return "Impossible de joindre le serveur. Vérifiez que le backend est lancé.";
+      case "NETWORK_ERROR": return "Connexion au service impossible. Vérifiez votre connexion internet, puis réessayez.";
       case "TIMEOUT": return "Le serveur met trop de temps à répondre. Réessayez.";
       case "UNAUTHORIZED": return "Votre session a expiré. Veuillez vous reconnecter.";
       case "FORBIDDEN": return "Vous n'avez pas accès à cette ressource.";
@@ -25,11 +25,13 @@ export class ApiError extends Error {
       case "VALIDATION_ERROR":
         return this.message && this.message !== "Données invalides." ? this.message : "Certaines données sont invalides.";
       case "CONFLICT": return this.message || "Cette opération entre en conflit avec des données existantes.";
-      case "DATABASE_UNAVAILABLE": return "La base de données est injoignable. Vérifiez que PostgreSQL est lancé.";
+      case "DATABASE_UNAVAILABLE": return "Le service est momentanément indisponible. Réessayez dans un instant.";
       case "NOT_IMPLEMENTED": return "Cette fonctionnalité n'est pas encore disponible.";
       case "AI_UNAVAILABLE": return "L'assistant est momentanément indisponible. Réessayez dans un instant.";
-      case "TOO_MANY_REQUESTS": return "Trop de messages envoyés. Patientez quelques secondes.";
-      default: return this.message || "Une erreur est survenue.";
+      case "TOO_MANY_REQUESTS": return "Vous envoyez des messages un peu vite. Patientez une minute, puis réessayez.";
+      case "GUEST_QUOTA_EXCEEDED":
+        return "Vous avez utilisé tous les messages gratuits de cette session.";
+      default: return this.message || "Une erreur est survenue. Réessayez.";
     }
   }
 

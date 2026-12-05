@@ -222,12 +222,12 @@ def _rag_directive(
     if not rag_enabled:
         return (
             "\nThe official-document retrieval system is disabled. Do not answer "
-            "IIT/ISB-specific factual questions as verified facts."
+            "school-specific factual questions as verified facts."
         )
     if not sources:
         return (
             "\nNo relevant official-document excerpts were found for this "
-            "question. Do not answer IIT/ISB-specific factual questions from "
+            "question. Do not answer school-specific factual questions from "
             "memory; explain that the school must confirm the information."
         )
     excerpts = "\n\n".join(
@@ -290,9 +290,10 @@ async def send_message(request: ChatRequest, guest_session_id: str) -> ChatRespo
     signals = memory_service.collect_profile_signals(request.message, detection.language)
 
     with get_dict_connection() as connection:
-        check_guest_message_allowed(connection, guest_session_id)
+        messages_remaining = check_guest_message_allowed(connection, guest_session_id)
         conversation = memory_service.get_or_create_conversation(
-            connection, guest_session_id, request.session_id
+            connection, guest_session_id, request.session_id,
+            new_conversation=request.new_conversation,
         )
         conversation_id = str(conversation["id"])
         memory_service.save_message(connection, conversation_id, "user", request.message,
@@ -347,4 +348,5 @@ async def send_message(request: ChatRequest, guest_session_id: str) -> ChatRespo
         language=detection.language,
         sources=sources_payload,
         profile_updates=profile_draft,
+        messages_remaining=messages_remaining,
     )

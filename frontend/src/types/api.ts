@@ -7,15 +7,18 @@ export interface Page<T> { items: T[]; total: number; page: number; size: number
 
 export interface HealthResponse { status: string; app: string; version: string; environment: string }
 
-export interface ChatRequest { session_id?: string; message: string }
+export interface ChatRequest { session_id?: string; message: string; new_conversation?: boolean }
 export interface ChatSource { source_id: string; title: string; origin: string; page?: number | null }
 export interface ChatResponse {
   session_id: string; reply: string; language: string; sources: ChatSource[];
   profile_updates: Record<string, unknown>;
+  messages_remaining?: number | null;
   next_action: "ask_question" | "explain_program" | "compare_programs" | "start_preregistration" | "handover_human";
 }
 export interface ChatSessionSummary { id: string; status: string }
-export interface ChatHistoryMessage { id: string; role: "user" | "assistant" | "system"; content: string }
+export interface ChatHistoryMessage {
+  id: string; role: "user" | "assistant" | "system"; content: string; sources?: ChatSource[] | null;
+}
 export interface ChatHistoryResponse { id: string; messages: ChatHistoryMessage[] }
 export interface ChatSessionsResponse { items: ChatSessionSummary[]; total: number }
 
@@ -32,6 +35,7 @@ export type FeeType = "application" | "registration" | "tuition" | "other";
 export type PaymentMethod = "cash" | "bank_transfer" | "check" | "card" | "online";
 
 export interface Institution { id: string; code: string; name: string }
+export interface InstitutionPublic extends Institution { programs_count: number }
 
 export interface Program {
   id: string; institution_id: string; school: string; institution_name: string;

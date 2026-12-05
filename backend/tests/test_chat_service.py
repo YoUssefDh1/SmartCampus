@@ -28,7 +28,7 @@ def test_chat_creates_session_and_carries_history(guest: GuestContext, monkeypat
     assert first_body["session_id"]
     assert first_body["sources"] == []
     assert calls[0][0]["role"] == "system"
-    assert "Do not invent official IIT/ISB" in calls[0][0]["content"]
+    assert "Do not invent official admission rules" in calls[0][0]["content"]
     assert first_body["language"] == "fr"
 
     second = client.post(

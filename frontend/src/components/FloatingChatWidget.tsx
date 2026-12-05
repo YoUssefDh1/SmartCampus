@@ -14,6 +14,8 @@ export default function FloatingChatWidget() {
   const panel = useRef<HTMLElement>(null);
   const wasOpen = useRef(false);
   const isChatPage = pathname === CHAT_ROUTE || pathname.startsWith(`${CHAT_ROUTE}/`);
+  // Les écrans de gestion du personnel n'ont pas besoin de l'assistant des candidats.
+  const isStaffPage = pathname === "/manager" || pathname.startsWith("/manager/");
 
   useEffect(() => {
     setIsOpen(false);
@@ -39,7 +41,7 @@ export default function FloatingChatWidget() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen]);
 
-  if (isChatPage) return null;
+  if (isChatPage || isStaffPage) return null;
 
   function toggleWidget() {
     if (!isOpen) setHasOpened(true);
@@ -62,7 +64,7 @@ export default function FloatingChatWidget() {
         ref={launcher}
         type="button"
         className="chat-widget-launcher"
-        aria-label={isOpen ? "Fermer le chat d’orientation" : "Ouvrir le chat d’orientation"}
+        aria-label={isOpen ? "Fermer l’assistant d’orientation" : "Ouvrir l’assistant d’orientation"}
         aria-controls="smartcampus-chat-panel"
         aria-expanded={isOpen}
         onClick={toggleWidget}
@@ -77,7 +79,7 @@ export default function FloatingChatWidget() {
             <path d="M6.5 9.5h7M6.5 7h4" />
           </svg>
         )}
-        <span>{isOpen ? "Fermer" : "Une question ?"}</span>
+        <span className="chat-widget-launcher-label">{isOpen ? "Fermer" : "Assistant"}</span>
       </button>
     </>
   );

@@ -58,6 +58,25 @@ def test_conversation_is_reused_and_last_message_at_updated(guest: GuestContext)
 
 
 @requires_db
+def test_new_conversation_closes_the_previous_one(guest: GuestContext):
+    with get_dict_connection() as connection:
+        first = memory_service.get_or_create_conversation(connection, guest.session_id)
+        memory_service.save_message(connection, str(first["id"]), "user", "Ancienne question", language="fr")
+
+        fresh = memory_service.get_or_create_conversation(
+            connection, guest.session_id, str(first["id"]), new_conversation=True
+        )
+        assert str(fresh["id"]) != str(first["id"])
+        assert memory_service.list_messages(connection, str(fresh["id"])) == []
+
+        # Sans identifiant, c'est désormais la nouvelle conversation qui est reprise.
+        resumed = memory_service.get_or_create_conversation(connection, guest.session_id)
+        assert str(resumed["id"]) == str(fresh["id"])
+        old = memory_service.get_conversation(connection, str(first["id"]))
+        assert old["status"] == "closed"
+
+
+@requires_db
 def test_foreign_conversation_id_is_ignored(guest: GuestContext, other_guest: GuestContext):
     foreign_id = _conversation_id(other_guest)
     own_id = _conversation_id(guest)

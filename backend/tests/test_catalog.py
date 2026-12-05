@@ -49,6 +49,18 @@ def test_public_list_search_and_filters(client, db):
     assert client.get(f"{API}/programs", params={"level": "inconnu"}).status_code == 422
 
 
+def test_public_institutions_come_from_the_database(client):
+    r = client.get(f"{API}/programs/institutions")
+    assert r.status_code == 200, r.text
+    schools = {school["code"]: school for school in r.json()}
+    # Rien n'est codé en dur : chaque établissement listé a des formations actives au catalogue.
+    assert schools, "le seed doit fournir au moins un établissement"
+    for school in schools.values():
+        assert school["programs_count"] >= 1
+        listed = client.get(f"{API}/programs", params={"school": school["code"], "size": 100}).json()
+        assert listed["total"] == school["programs_count"]
+
+
 def test_public_detail_contains_only_official_information(client):
     program = client.get(f"{API}/programs", params={"q": "ING-INFO"}).json()["items"][0]
     detail = client.get(f"{API}/programs/{program['id']}").json()

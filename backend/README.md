@@ -82,17 +82,28 @@ stockage commun; la base seule ne transporte pas les fichiers.
 En mode développement, les écritures exigent un compte du personnel existant :
 utilisez un jeton de connexion ou `X-Dev-Role` avec `X-Dev-User-Id`.
 
-Après publication d'une version, lancez `python -m scripts.ingest_knowledge`
-depuis `backend/` pour ajouter au RAG les versions actives des documents gérés
-par l'API ainsi que les sources vérifiées de `RAG_DOCUMENTS_DIR`. Les brouillons
+Quand `RAG_ENABLED=true`, publier une version l'indexe automatiquement juste
+après la réponse de l'API (tâche enregistrée dans `ingestion_job`), en
+remplaçant les passages de la version précédente ; retirer un document l'enlève
+de l'index. Le document renvoie `indexing_status` (`queued`, `running`,
+`succeeded`, `failed`) et `indexing_message` (raison d'un échec, ou pages
+ignorées d'un PDF scanné en partie). Si Ollama était arrêté pendant la
+publication, l'indexation échoue et sera refaite au prochain démarrage
+(`python -m scripts.ingest_knowledge --if-changed`), qui reconstruit aussi tout
+l'index à partir de `RAG_DOCUMENTS_DIR` et des versions publiées. Les brouillons
 ne sont pas indexés. La recherche vérifie aussi que chaque passage correspond
 toujours à la version active du document; un document retiré ou remplacé cesse
 donc d'être retourné même avant la prochaine ingestion. Les documents actifs
 sont accessibles à tous les utilisateurs du chatbot, y compris les invités :
 n'activez que des documents approuvés pour une diffusion publique.
 L'extraction DOCX conserve les paragraphes de titre Word et le contenu des
-tableaux. Pour les PDF, les pages sans texte sélectionnable provoquent un
-message indiquant les pages à vérifier (par exemple, pages scannées à OCRiser).
+tableaux. Chaque import est lu tout de suite comme le fera l'indexation : la
+réponse contient `extraction_warning` si le fichier est illisible, sans texte
+(scan) ou incomplet (pages sans texte sélectionnable, à OCRiser). L'import est
+conservé, mais l'assistant ne pourra pas utiliser les parties signalées. À
+l'ingestion, un document illisible est ignoré et listé à la fin au lieu
+d'arrêter l'indexation des autres ; les pages lisibles d'un PDF scanné en partie
+sont indexées.
 
 ## Évaluation comparative des modèles (SA-31–33)
 

@@ -4,7 +4,7 @@ from typing import Annotated
 from uuid import UUID
 
 import psycopg
-from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, Response, UploadFile
 from fastapi.responses import FileResponse
 
 from app.core.errors import UnprocessableError
@@ -13,6 +13,7 @@ from app.db.session import get_db
 from app.schemas.common import ErrorResponse, Page
 from app.schemas.document import DocumentOut, DocumentStatus, DocumentType, DocumentUpdate, DocumentVersionOut
 from app.services import document_service as svc
+from app.services import indexing_service
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -112,9 +113,13 @@ def add_version(
 
 @router.post("/{document_id}/versions/{version_id}/publish", response_model=DocumentOut, responses=ERRORS,
              summary="Publier une version et la rendre active")
-def publish_version(document_id: UUID, version_id: UUID, actor: Actor = Depends(writer),
-                    conn: psycopg.Connection = Depends(get_db)):
-    return svc.publish_version(conn, actor, document_id, version_id)
+def publish_version(document_id: UUID, version_id: UUID, background: BackgroundTasks,
+                    actor: Actor = Depends(writer), conn: psycopg.Connection = Depends(get_db)):
+    document, job_id = svc.publish_version(conn, actor, document_id, version_id)
+    if job_id:
+        # Indexation après l'envoi de la réponse ; suivi via indexing_status du document.
+        background.add_task(indexing_service.run_job, job_id)
+    return document
 
 
 @router.get("/{document_id}/download", responses=ERRORS, summary="Télécharger la version courante")
@@ -133,6 +138,11 @@ def download_version(document_id: UUID, version_id: UUID, actor: Actor = Depends
 
 @router.delete("/{document_id}", status_code=204, response_class=Response, responses=ERRORS,
                summary="Retirer un document (suppression logique, historique conservé)")
-def delete_document(document_id: UUID, actor: Actor = Depends(writer), conn: psycopg.Connection = Depends(get_db)):
-    svc.delete_document(conn, actor, document_id)
-    return Response(status_code=204)
+def delete_document(document_id: UUID, background: BackgroundTasks, actor: Actor = Depends(writer),
+                    conn: psycopg.Connection = Depends(get_db)):
+    job_id = svc.delete_document(conn, actor, document_id)
+    response = Response(status_code=204)
+    if job_id:
+        background.add_task(indexing_service.run_job, job_id)
+        response.background = background
+    return response

@@ -2,6 +2,7 @@
 // Briques communes des écrans de gestion du catalogue.
 import { createContext, useContext, useState } from "react";
 import ErrorBanner from "@/components/ErrorBanner";
+import { confirmAction, notify } from "@/components/ui/Feedback";
 import Modal from "@/components/ui/Modal";
 import { ApiError } from "@/lib/api/errors";
 import { academicYears, STATUSES, VISIBILITIES } from "@/lib/catalog";
@@ -37,13 +38,13 @@ export function Field({ label, hint, full, children }: {
   );
 }
 
-/** Exécute un appel API et garde l'erreur à afficher dans le formulaire. */
+/** Exécute un appel API, confirme sa réussite et garde l'erreur à afficher dans le formulaire. */
 export function useSubmit() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
-  async function run(fn: () => Promise<unknown>): Promise<boolean> {
+  async function run(fn: () => Promise<unknown>, successMessage = "Modifications enregistrées."): Promise<boolean> {
     setBusy(true); setError(null);
-    try { await fn(); return true; }
+    try { await fn(); notify(successMessage); return true; }
     catch (e) { setError(e instanceof ApiError ? e : new ApiError(0, "UNKNOWN", String(e))); return false; }
     finally { setBusy(false); }
   }
@@ -54,13 +55,24 @@ export function FormModal({ title, onClose, onSubmit, busy, error, wide, childre
   title: string; onClose: () => void; onSubmit: () => void; busy: boolean; error: ApiError | null;
   wide?: boolean; children: React.ReactNode; submitLabel?: string;
 }) {
+  // Un formulaire modifié ne se ferme pas sans confirmation (Échap, Annuler, croix).
+  const [dirty, setDirty] = useState(false);
+  async function close() {
+    if (dirty && !(await confirmAction({
+      title: "Abandonner les modifications ?",
+      message: "Les informations saisies dans ce formulaire n'ont pas été enregistrées.",
+      confirmLabel: "Abandonner",
+      danger: true,
+    }))) return;
+    onClose();
+  }
   return (
-    <Modal title={title} onClose={onClose} wide={wide}>
-      <form onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>
+    <Modal title={title} onClose={() => void close()} wide={wide} closeOnBackdrop={false}>
+      <form onSubmit={(e) => { e.preventDefault(); onSubmit(); }} onChange={() => setDirty(true)}>
         {error && <ErrorBanner error={error} />}
         <div className="form-grid">{children}</div>
         <div className="form-actions">
-          <button type="button" className="btn btn-light" onClick={onClose}>Annuler</button>
+          <button type="button" className="btn btn-light" onClick={() => void close()}>Annuler</button>
           <button type="submit" className="btn" disabled={busy}>{busy ? "Enregistrement…" : submitLabel}</button>
         </div>
       </form>
@@ -156,6 +168,12 @@ export function PublicationActions({ status, onChange, disabled }: {
 
 export const STATUS_OPTIONS = Object.entries(STATUSES);
 
-export function confirmDelete(what: string): boolean {
-  return window.confirm(`Supprimer ${what} ? Cette action est définitive.`);
+export function confirmDelete(what: string): Promise<boolean> {
+  return confirmAction({
+    title: "Supprimer définitivement ?",
+    message: `Supprimer ${what} ? Cette action est définitive et ne peut pas être annulée. `
+      + "Pour retirer une information du catalogue sans la perdre, archivez-la plutôt.",
+    confirmLabel: "Supprimer définitivement",
+    danger: true,
+  });
 }

@@ -1,10 +1,12 @@
 -- SmartCampus AI - minimal seed. Run AFTER schema.sql. Every value below is a DEFAULT TO CONFIRM.
 
--- Institutions: fill in the real names/addresses (I did not guess the long names).
+-- Institutions : noms officiels tels qu'ils figurent dans les documents de la base de connaissances.
+-- Nouvel établissement : ajouter une ligne ici ; l'accueil et les filtres le listent dès qu'il a une formation active.
 INSERT INTO institution (code, name) VALUES
-  ('IIT', 'IIT'),
-  ('ISB', 'ISB')
-ON CONFLICT (code) DO NOTHING;
+  ('IIT', 'Institut International de Technologie'),
+  ('ISB', 'International School of Business')
+-- Les bases déjà créées gardent un nom saisi à la main ; seul le nom provisoire (= code) est complété.
+ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name WHERE institution.name = institution.code;
 
 INSERT INTO system_setting (key, value, description) VALUES
   ('guest_token_ttl_hours',      '24',   'Lifetime of a guest session (SA-5 example: 24 h)'),
