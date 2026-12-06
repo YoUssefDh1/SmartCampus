@@ -15,9 +15,12 @@ export default function ManagerPage() {
           <div className="card-head"><h3>Décisions d'équivalence</h3><span className="tag">Nouveau</span></div>
           <p className="muted">Examiner les rapports de comparaison et valider ou refuser les équivalences proposées.</p>
         </Link>
+        <Link href="/manager/appointments" className="card link-card">
+          <div className="card-head"><h3>Gestion des rendez-vous</h3><span className="tag">Intervieweurs</span></div>
+          <p className="muted">Enregistrer vos créneaux, consulter les demandes et confirmer un entretien.</p>
+        </Link>
         <Section title="Candidats" text="Liste filtrable par école et statut. API : /candidates" />
         <Section title="Recommandations" text="Confirmer ou ajuster une orientation. API : /candidates/{id}/recommendation" />
-        <Section title="Entretiens" text="Synthèse du parcours, QCM, rendez-vous, résultat. API : /appointments" />
         <Section title="Tableau de bord" text="Conversations, préinscriptions, taux de transformation. API : /stats" />
         <Section title="Administration" text="Comptes, rôles, documents sources. API : /admin" />
       </div>

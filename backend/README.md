@@ -145,6 +145,57 @@ Dans l'interface, le candidat retrouve l'historique dans son espace et les
 responsables disposent de **Espace responsable > Décisions d'équivalence**.
 Les libellés de statut affichés sont « À examiner », « Validé » et « Refusé ».
 
+## Préinscription candidat (SA-74)
+
+Le candidat authentifié peut créer un brouillon incomplet avec
+`POST /api/v1/preregistrations` (un objet vide `{}` est autorisé), consulter ses
+brouillons avec `GET /api/v1/preregistrations/me/drafts`, puis en ouvrir un avec
+`GET /api/v1/preregistrations/drafts/{draft_id}`. `PATCH
+/api/v1/preregistrations/drafts/{draft_id}` sauvegarde les champs envoyés sans
+effacer les autres; envoyer `null` efface un champ optionnel. Les données
+d'identité (nom et email) viennent du compte candidat, qui ne peut consulter et
+modifier que ses propres brouillons.
+
+Les champs éditables sont `program_id`, `specialty_id`, `academic_year`,
+`phone`, `school_level` et `declared_average`. Pour soumettre, la formation,
+l'année académique, le téléphone et le niveau scolaire sont obligatoires; la
+spécialité et la moyenne déclarée restent optionnelles. L'API vérifie que la
+formation est active et que la spécialité appartient bien à cette formation.
+`POST /api/v1/preregistrations/drafts/{draft_id}/submit` exige
+`{"data_processing_consent": true}`; les champs manquants sont retournés dans
+`error.details`. La soumission crée le consentement `data_processing` (version
+de politique `v1`) et la préinscription finale dans une même transaction. Un
+brouillon soumis devient non modifiable. Les préinscriptions soumises sont
+consultables avec `GET /api/v1/preregistrations/me`.
+
+## Créneaux et rendez-vous (SA-75)
+
+Un intervieweur authentifié enregistre ses créneaux futurs avec
+`POST /api/v1/appointments/slots` (`starts_at`, `ends_at` avec fuseau horaire
+explicite, et `location_or_link` facultatif). Les créneaux qui se chevauchent
+pour un même intervieweur sont refusés. `GET /api/v1/appointments/slots`
+retourne au candidat uniquement les créneaux futurs libres; l'intervieweur voit
+ses propres créneaux et l'administrateur peut consulter l'ensemble.
+
+Le candidat consulte les rendez-vous de son dossier avec `GET
+/api/v1/appointments/slots`, puis réserve un créneau avec
+`POST /api/v1/appointments` en envoyant `{"preregistration_id":"…","slot_id":"…"}`.
+La réservation est initialement `proposed` et bloque déjà le créneau. Le candidat
+ou l'intervieweur associé confirme avec
+`PATCH /api/v1/appointments/{appointment_id}` et `{"status":"confirmed"}`.
+L'annulation via `{"status":"cancelled"}` libère le créneau; si aucun autre
+rendez-vous n'est en attente ou confirmé, le statut de la préinscription revient
+à celui qui précédait sa planification. Un rendez-vous peut aussi être déplacé
+avec `{"slot_id":"…"}`.
+
+Les contrôles de disponibilité sont faits dans une transaction avec verrouillage
+du créneau; les index uniques PostgreSQL bloquent également les réservations
+concurrentes. Ainsi, deux candidats ne peuvent pas obtenir le même créneau ni
+avoir chacun un rendez-vous actif pour la même préinscription. `GET
+/api/v1/appointments` liste les rendez-vous du candidat ou de l'intervieweur
+connecté (l'administrateur peut consulter tous les rendez-vous). Les tables
+`interview_slot` et `interview` sont déjà définies dans `schema.sql`.
+
 Quand `RAG_ENABLED=true`, publier une version l'indexe automatiquement juste
 après la réponse de l'API (tâche enregistrée dans `ingestion_job`), en
 remplaçant les passages de la version précédente ; retirer un document l'enlève

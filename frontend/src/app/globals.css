@@ -339,6 +339,44 @@ textarea { min-height:70px; resize:vertical; } input[type=checkbox] { width:16px
 .candidate-equivalence-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:14px; }
 .candidate-equivalence-form .btn { min-height:40px; }
 .candidate-equivalence-note { grid-column:1 / -1; margin:0; padding:10px 12px; border:1px solid var(--warn); border-radius:9px; color:var(--warn-text); background:var(--warn-soft); font-size:14px; }
+.candidate-preregistration { display:grid; gap:14px; }
+.candidate-preregistration > .page-intro { margin:8px 0 0; }
+.candidate-preregistration-card, .candidate-preregistration-list { display:grid; gap:14px; }
+.candidate-preregistration-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+.candidate-preregistration-heading h3, .candidate-preregistration-heading p { margin:0; }
+.candidate-preregistration-identity { display:flex; gap:10px 24px; flex-wrap:wrap; padding:10px 12px; border-radius:9px; background:var(--bg); }
+.candidate-preregistration-identity p { margin:0; overflow-wrap:anywhere; }
+.candidate-preregistration-form { display:grid; gap:14px; }
+.candidate-preregistration-form > h3, .candidate-preregistration-list h3 { margin:0; }
+.candidate-preregistration-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 14px; }
+.candidate-preregistration-fields select, .candidate-preregistration-fields input { width:100%; min-width:0; }
+.candidate-preregistration-consent { align-items:flex-start; }
+.candidate-preregistration-consent input { margin-top:3px; }
+.candidate-preregistration-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:9px; }
+.candidate-preregistration-list ul { display:grid; gap:10px; margin:0; padding:0; list-style:none; }
+.candidate-preregistration-list li { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:10px 0; border-top:1px solid var(--border); }
+.candidate-preregistration-message, .candidate-preregistration-error, .candidate-preregistration-note { margin:0; padding:10px 12px; border-radius:9px; font-size:14px; }
+.candidate-preregistration-message { color:var(--ok-text); background:var(--ok-soft); }
+.candidate-preregistration-error { color:var(--err-text); background:var(--err-soft); }
+.candidate-preregistration-note { color:var(--warn-text); background:var(--warn-soft); }
+.candidate-appointments, .interviewer-appointments { display:grid; gap:14px; }
+.candidate-appointments > .page-intro, .interviewer-appointments > .page-intro { margin:8px 0 0; }
+.candidate-appointments-booking, .candidate-appointments-list, .interviewer-slot-form-card, .interviewer-appointments-list { display:grid; gap:12px; }
+.candidate-appointments-booking h3, .candidate-appointments-list h3, .interviewer-slot-form-card h2, .interviewer-appointments-list h2 { margin:0; }
+.candidate-appointments-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) auto; align-items:end; gap:12px; }
+.candidate-appointments-list ul, .interviewer-appointments-list ul { display:grid; gap:10px; margin:0; padding:0; list-style:none; }
+.candidate-appointments-list li, .interviewer-appointments-list li { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:10px 0; border-top:1px solid var(--border); }
+.candidate-appointments-list li p, .interviewer-appointments-list li p { margin:4px 0; }
+.candidate-appointments-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+.candidate-appointment-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.interviewer-slot-form-card > p { margin:0; }
+.interviewer-slot-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:12px; }
+.interviewer-slot-form .field:nth-child(3) { grid-column:1 / -1; }
+.appointment-status { display:inline-flex; align-items:center; border-radius:999px; padding:4px 10px; font-size:12px; font-weight:600; }
+.appointment-status-proposed { color:var(--warn-text); background:var(--warn-soft); }
+.appointment-status-confirmed, .appointment-status-available { color:var(--ok-text); background:var(--ok-soft); }
+.appointment-status-cancelled, .appointment-status-completed, .appointment-status-no_show { color:var(--neutral-text); background:var(--neutral-soft); }
+.appointment-status-reserved { color:var(--info-text); background:var(--info-soft); }
 .candidate-equivalence-result { display:grid; gap:12px; }
 .candidate-equivalence-result h4 { margin:8px 0 0; }
 .candidate-equivalence-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
@@ -409,9 +447,10 @@ textarea { min-height:70px; resize:vertical; } input[type=checkbox] { width:16px
   .home-schools { grid-template-columns:1fr; }
   .program-price { text-align:left; }
   .search { min-width:100%; }
-  .candidate-auth-form, .candidate-upload-form, .candidate-metadata-grid, .candidate-description-fields, .candidate-equivalence-form, .equivalence-review-candidate { grid-template-columns:1fr; }
+  .candidate-auth-form, .candidate-upload-form, .candidate-metadata-grid, .candidate-description-fields, .candidate-equivalence-form, .candidate-preregistration-fields, .candidate-appointments-form, .interviewer-slot-form, .equivalence-review-candidate { grid-template-columns:1fr; }
   .candidate-file-info, .candidate-description-fields .field:nth-child(2), .candidate-description-fields .field:nth-child(3), .candidate-description-fields .field:last-child { grid-column:auto; }
   .candidate-document-heading, .candidate-equivalence-heading { align-items:flex-start; }
+  .interviewer-slot-form .field:nth-child(3) { grid-column:auto; }
   /* Tableaux : chaque ligne devient une fiche, chaque cellule porte son intitulé. */
   .table-stack thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
   .table-stack, .table-stack tbody, .table-stack tr, .table-stack td { display:block; width:100%; }

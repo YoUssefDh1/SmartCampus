@@ -2,12 +2,14 @@
 import { CHAT_TIMEOUT_MS, request, requestFile, type Query } from "./client";
 import type {
   AdmissionRequirement, AdmissionRequirementInput, AuthLoginResponse, AuthUser, CandidateDocument,
-  CandidateDocumentPage, CandidateDocumentType, ChatRequest, ChatResponse, ChatHistoryResponse,
-  ChatSessionsResponse, Curriculum, CurriculumDetail, CurriculumInput, CurriculumSubjectInput,
+  CandidateDocumentPage, CandidateDocumentType, Appointment, AppointmentInput, AppointmentPage,
+  AppointmentUpdateInput, ChatRequest, ChatResponse, ChatHistoryResponse, ChatSessionsResponse,
+  Curriculum, CurriculumDetail, CurriculumInput, CurriculumSubjectInput,
   EquivalenceComparisonRequest, EquivalenceReport, EquivalenceReportPage, EquivalenceReportStatus,
   HealthResponse, Institution, InstitutionPublic, Page,
-  PaymentPlan, PaymentPlanInput, Program, ProgramCurriculum, ProgramDetail, ProgramInput, PublicationStatus,
-  Specialty, SpecialtyInput, Subject, SubjectInput, TuitionFee, TuitionFeeInput,
+  InterviewSlot, InterviewSlotInput, PaymentPlan, PaymentPlanInput, Preregistration, PreregistrationDraft, PreregistrationDraftInput,
+  PreregistrationDraftPage, PreregistrationPage, Program, ProgramCurriculum, ProgramDetail, ProgramInput,
+  PublicationStatus, Specialty, SpecialtyInput, Subject, SubjectInput, TuitionFee, TuitionFeeInput,
 } from "@/types/api";
 
 export const healthApi = {
@@ -151,4 +153,38 @@ export const candidateEquivalenceApi = {
       method: "PATCH",
       body: { status, decision_comment: decision_comment.trim() || null },
     }),
+};
+
+export const candidatePreregistrationApi = {
+  createDraft: (body: PreregistrationDraftInput) =>
+    request<PreregistrationDraft>("/preregistrations", { method: "POST", body }),
+  listDrafts: (page = 1, size = 100) =>
+    request<PreregistrationDraftPage>("/preregistrations/me/drafts", { query: { page, size } }),
+  getDraft: (id: string) =>
+    request<PreregistrationDraft>(`/preregistrations/drafts/${encodeURIComponent(id)}`),
+  updateDraft: (id: string, body: PreregistrationDraftInput) =>
+    request<PreregistrationDraft>(`/preregistrations/drafts/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body,
+    }),
+  submitDraft: (id: string) =>
+    request<Preregistration>(`/preregistrations/drafts/${encodeURIComponent(id)}/submit`, {
+      method: "POST",
+      body: { data_processing_consent: true },
+    }),
+  listMine: (page = 1, size = 100) =>
+    request<PreregistrationPage>("/preregistrations/me", { query: { page, size } }),
+};
+
+export const appointmentsApi = {
+  createSlot: (body: InterviewSlotInput) =>
+    request<InterviewSlot>("/appointments/slots", { method: "POST", body }),
+  listSlots: (params?: { start_at?: string; end_at?: string; page?: number; size?: number }) =>
+    request<Page<InterviewSlot>>("/appointments/slots", { query: params }),
+  listMine: (page = 1, size = 100) =>
+    request<AppointmentPage>("/appointments", { query: { page, size } }),
+  book: (body: AppointmentInput) =>
+    request<Appointment>("/appointments", { method: "POST", body }),
+  update: (id: string, body: AppointmentUpdateInput) =>
+    request<Appointment>(`/appointments/${encodeURIComponent(id)}`, { method: "PATCH", body }),
 };
