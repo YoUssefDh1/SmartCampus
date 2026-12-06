@@ -82,6 +82,26 @@ stockage commun; la base seule ne transporte pas les fichiers.
 En mode développement, les écritures exigent un compte du personnel existant :
 utilisez un jeton de connexion ou `X-Dev-Role` avec `X-Dev-User-Id`.
 
+## Documents académiques des candidats
+
+Les candidats authentifiés déposent leurs relevés et descriptifs via
+`POST /api/v1/candidates/me/documents` (multipart : `doc_type` vaut `transcript`
+ou `subject_description`, et `file` est un PDF, JPEG ou PNG). Les fichiers sont
+privés et chaque requête est limitée au candidat du jeton. Les PDF contenant du
+texte sont extraits automatiquement. Pour les relevés, les matières, notes,
+crédits ECTS, coefficients, semestres et informations de dossier explicitement
+libellées sont récupérés lorsque leur présentation est reconnue. Pour les
+descriptifs, le texte brut et les champs libellés (intitulé, objectifs, contenu,
+volume horaire et crédits) sont retournés. Les lignes non reconnues sont
+signalées pour vérification manuelle. Il n'y a pas d'OCR : les scans et images
+doivent être vérifiés et corrigés par le candidat. Celui-ci consulte ses
+documents avec `GET /api/v1/candidates/me/documents`, puis corrige les données
+avec `PATCH /api/v1/candidates/me/documents/{id}/extraction` en envoyant
+`{"extracted_data": {...}}`. Le texte brut extrait reste disponible dans
+`extracted_text`; le fichier original peut être téléchargé via
+`GET /api/v1/candidates/me/documents/{id}/download`. La documentation complète
+de cette fonctionnalité figure dans le fichier racine `README70.md`.
+
 Quand `RAG_ENABLED=true`, publier une version l'indexe automatiquement juste
 après la réponse de l'API (tâche enregistrée dans `ingestion_job`), en
 remplaçant les passages de la version précédente ; retirer un document l'enlève

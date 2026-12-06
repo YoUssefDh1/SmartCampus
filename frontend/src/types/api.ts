@@ -7,6 +7,33 @@ export interface Page<T> { items: T[]; total: number; page: number; size: number
 
 export interface HealthResponse { status: string; app: string; version: string; environment: string }
 
+export interface AuthUser {
+  id: string;
+  email: string;
+  full_name: string;
+  role: string;
+  school_scope: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+export interface AuthLoginResponse { access_token: string; refresh_token: string; expires_in: number; user: AuthUser }
+
+export type CandidateDocumentType = "transcript" | "subject_description";
+export type CandidateDocumentExtractionStatus = "extracted" | "needs_review" | "failed";
+export interface CandidateDocument {
+  id: string;
+  doc_type: CandidateDocumentType;
+  original_filename: string;
+  mime_type: string;
+  size_bytes: number;
+  created_at: string;
+  extracted_text: string | null;
+  extracted_data: Record<string, unknown>;
+  extraction_status: CandidateDocumentExtractionStatus;
+  extraction_warning: string | null;
+}
+export type CandidateDocumentPage = Page<CandidateDocument>;
+
 export interface ChatRequest { session_id?: string; message: string; new_conversation?: boolean }
 export interface ChatSource { source_id: string; title: string; origin: string; page?: number | null }
 export interface ChatResponse {

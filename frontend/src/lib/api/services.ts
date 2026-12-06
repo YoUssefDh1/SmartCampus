@@ -1,9 +1,11 @@
 // Fonctions d'accès aux APIs, groupées par domaine (mêmes noms que le backend, SA-5).
-import { CHAT_TIMEOUT_MS, request, type Query } from "./client";
+import { CHAT_TIMEOUT_MS, request, requestFile, type Query } from "./client";
 import type {
-  AdmissionRequirement, AdmissionRequirementInput, ChatRequest, ChatResponse, Curriculum, CurriculumDetail,
-  ChatHistoryResponse, ChatSessionsResponse, CurriculumInput, CurriculumSubjectInput, HealthResponse, Institution, InstitutionPublic,
-  Page, PaymentPlan, PaymentPlanInput, Program, ProgramCurriculum, ProgramDetail, ProgramInput, PublicationStatus,
+  AdmissionRequirement, AdmissionRequirementInput, AuthLoginResponse, AuthUser, CandidateDocument,
+  CandidateDocumentPage, CandidateDocumentType, ChatRequest, ChatResponse, ChatHistoryResponse,
+  ChatSessionsResponse, Curriculum, CurriculumDetail, CurriculumInput, CurriculumSubjectInput,
+  HealthResponse, Institution, InstitutionPublic, Page,
+  PaymentPlan, PaymentPlanInput, Program, ProgramCurriculum, ProgramDetail, ProgramInput, PublicationStatus,
   Specialty, SpecialtyInput, Subject, SubjectInput, TuitionFee, TuitionFeeInput,
 } from "@/types/api";
 
@@ -107,6 +109,26 @@ export const authApi = {
     session_id: string;
     expires_at: string;
   }>("/auth/guest", { method: "POST" }),
+  register: (full_name: string, email: string, password: string) =>
+    request<AuthUser>("/auth/register", { method: "POST", body: { full_name, email, password } }),
   login: (email: string, password: string) =>
-    request<{ access_token: string }>("/auth/login", { method: "POST", body: { email, password } }),
+    request<AuthLoginResponse>("/auth/login", { method: "POST", body: { email, password } }),
+};
+
+export const candidateDocumentsApi = {
+  list: (page = 1, size = 100) =>
+    request<CandidateDocumentPage>("/candidates/me/documents", { query: { page, size } }),
+  upload: (docType: CandidateDocumentType, file: File) => {
+    const body = new FormData();
+    body.append("doc_type", docType);
+    body.append("file", file);
+    return request<CandidateDocument>("/candidates/me/documents", { method: "POST", body });
+  },
+  correct: (id: string, extracted_data: Record<string, unknown>) =>
+    request<CandidateDocument>(`/candidates/me/documents/${encodeURIComponent(id)}/extraction`, {
+      method: "PATCH",
+      body: { extracted_data },
+    }),
+  download: (id: string) =>
+    requestFile(`/candidates/me/documents/${encodeURIComponent(id)}/download`),
 };

@@ -71,3 +71,38 @@ export async function request<T>(path: string, opts: Options = {}): Promise<T> {
   }
   return data as T;
 }
+
+export async function requestFile(path: string): Promise<Blob> {
+  const url = new URL(API_URL + path);
+  const headers: Record<string, string> = { Accept: "*/*" };
+  const token = tokenStore.get();
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(url.toString(), { headers, signal: controller.signal });
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw new ApiError(0, "TIMEOUT", "Délai dépassé");
+    throw new ApiError(0, "NETWORK_ERROR", "Serveur injoignable");
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (!res.ok) {
+    let data: unknown = null;
+    try { data = await res.json(); } catch { /* corps vide ou non JSON */ }
+    const err = (data as ApiErrorBody | null)?.error;
+    const apiError = new ApiError(
+      res.status,
+      err?.code ?? "HTTP_ERROR",
+      err?.message ?? res.statusText,
+      err?.details ?? [],
+      err?.request_id ?? null,
+    );
+    if (res.status === 401) { tokenStore.clear(); onUnauthorized?.(); }
+    throw apiError;
+  }
+  return res.blob();
+}
