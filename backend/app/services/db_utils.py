@@ -28,6 +28,9 @@ CONSTRAINT_MESSAGES = {
     "tuition_fee_key": "Un tarif de ce type existe déjà pour cette formation, cette année et ce niveau. "
                        "Modifiez-le, ou archivez-le avant d'en créer un nouveau.",
     "payment_plan_name_key": "Une modalité de paiement porte déjà ce nom pour cette formation et cette année.",
+    "preregistration_live_key": "Une préinscription active existe déjà pour cette formation et cette année.",
+    "interview_one_open_per_dossier": "Cette préinscription possède déjà un rendez-vous en attente ou confirmé.",
+    "interview_slot_taken_key": "Ce créneau est déjà réservé.",
     "curriculum_specialty_id_program_id_fkey": "La spécialité choisie n'appartient pas à cette formation.",
     "admission_requirement_required_program_id_fkey": "La formation exigée n'existe pas.",
     "program_institution_id_fkey": "École introuvable.",
@@ -41,6 +44,7 @@ CONSTRAINT_MESSAGES = {
 # Table qui référence encore l'élément qu'on veut supprimer.
 REFERENCING_LABELS = {
     "preregistration": "des préinscriptions",
+    "preregistration_draft": "des brouillons de préinscription",
     "recommendation": "des recommandations d'orientation",
     "equivalence_request": "des demandes d'équivalence",
     "curriculum": "des programmes pédagogiques",
@@ -58,6 +62,12 @@ def translate_db_errors(deleting: bool = False) -> Iterator[None]:
         name = exc.diag.constraint_name
         raise ConflictError(CONSTRAINT_MESSAGES.get(name, "Un élément identique existe déjà."),
                             [{"constraint": name}]) from exc
+    except pg.ExclusionViolation as exc:
+        name = exc.diag.constraint_name
+        raise ConflictError(
+            "Ce créneau chevauche déjà une disponibilité de l'intervieweur.",
+            [{"constraint": name}],
+        ) from exc
     except (pg.ForeignKeyViolation, pg.RestrictViolation) as exc:  # RESTRICT lève RestrictViolation
         name = exc.diag.constraint_name
         if deleting or isinstance(exc, pg.RestrictViolation):

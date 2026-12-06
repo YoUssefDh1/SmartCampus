@@ -2,7 +2,8 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (admin, appointments, auth, candidates, candidate_documents, catalog,
-                                  catalog_pricing, chat, documents, health, preregistrations, programs, qcm, stats)
+                                  catalog_pricing, chat, documents, equivalence_comparisons, health,
+                                  preregistrations, programs, qcm, stats)
 from app.schemas.common import ErrorResponse
 
 COMMON_ERRORS = {
@@ -13,6 +14,7 @@ COMMON_ERRORS = {
 }
 
 api_router = APIRouter(responses=COMMON_ERRORS)
-for module in (health, auth, programs, catalog, catalog_pricing, candidates, candidate_documents, chat, documents,
-               preregistrations, qcm, appointments, stats, admin):
+for module in (health, auth, programs, catalog, catalog_pricing, candidates, candidate_documents,
+               equivalence_comparisons, chat, documents, preregistrations, qcm, appointments, stats, admin):
     api_router.include_router(module.router)
+api_router.include_router(equivalence_comparisons.review_router)

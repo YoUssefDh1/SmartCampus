@@ -167,9 +167,129 @@ export interface ProgramDetail extends Program {
   tuition_fees: TuitionFeePublic[];
   payment_plans: PaymentPlanPublic[];
 }
+export interface PreregistrationDraftInput {
+  program_id: string | null;
+  specialty_id: string | null;
+  academic_year: string | null;
+  phone: string | null;
+  school_level: string | null;
+  declared_average: number | null;
+}
+export interface PreregistrationDraft {
+  id: string;
+  candidate_id: string;
+  candidate_name: string;
+  candidate_email: string;
+  program_id: string | null;
+  program_code: string | null;
+  program_name: string | null;
+  specialty_id: string | null;
+  specialty_name: string | null;
+  academic_year: string | null;
+  phone: string | null;
+  school_level: string | null;
+  declared_average: number | string | null;
+  status: "draft" | "submitted";
+  preregistration_id: string | null;
+  created_at: string;
+  updated_at: string;
+  submitted_at: string | null;
+}
+export type PreregistrationDraftPage = Page<PreregistrationDraft>;
+export interface Preregistration {
+  id: string;
+  candidate_id: string;
+  candidate_name: string;
+  candidate_email: string;
+  program_id: string;
+  program_code: string;
+  program_name: string;
+  specialty_id: string | null;
+  specialty_name: string | null;
+  academic_year: string;
+  phone: string;
+  school_level: string;
+  declared_average: number | string | null;
+  status: string;
+  consent_id: string;
+  created_at: string;
+  updated_at: string;
+}
+export type PreregistrationPage = Page<Preregistration>;
+export interface InterviewSlotInput {
+  starts_at: string;
+  ends_at: string;
+  location_or_link: string | null;
+}
+export interface InterviewSlot {
+  id: string;
+  interviewer_id: string;
+  interviewer_name: string;
+  starts_at: string;
+  ends_at: string;
+  location_or_link: string | null;
+  is_available: boolean;
+  created_at: string;
+}
+export interface AppointmentInput { preregistration_id: string; slot_id: string }
+export interface AppointmentUpdateInput {
+  status?: "confirmed" | "cancelled";
+  slot_id?: string;
+}
+export interface Appointment {
+  id: string;
+  preregistration_id: string;
+  candidate_id: string;
+  candidate_name: string;
+  candidate_email: string;
+  program_id: string;
+  program_name: string;
+  slot_id: string;
+  interviewer_id: string;
+  interviewer_name: string;
+  starts_at: string;
+  ends_at: string;
+  location_or_link: string | null;
+  status: "proposed" | "confirmed" | "cancelled" | "completed" | "no_show";
+  confirmed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+export type AppointmentPage = Page<Appointment>;
 export interface ProgramCurriculum {
   program_id: string; program_name: string; school: string;
   curricula: (Omit<Curriculum, keyof ProgramRef | "is_active" | "subjects_count" | "created_at" | "updated_at"> & {
     subjects: CurriculumSubject[];
   })[];
 }
+
+export interface EquivalenceComparisonRequest { program_id: string; curriculum_id: string }
+export interface ComparisonDimensions {
+  name: number; content: number | null; competencies: number | null; credits: number | null; hours: number | null;
+}
+export interface MatchedSubject {
+  candidate_subject_name: string; official_subject_name: string; official_subject_code: string;
+  score_percent: number; dimensions: ComparisonDimensions;
+  candidate_credits: number | null; official_credits: number | null;
+  candidate_hours: number | null; official_hours: number | null;
+}
+export interface MissingOfficialSubject {
+  name: string; code: string; credits: number | null; hours: number | null; is_mandatory: boolean;
+}
+export interface EquivalenceComparison {
+  program_id: string; program_name: string; curriculum_id: string; specialty_name: string | null;
+  academic_year: string; curriculum_version: number; indicator_percent: number;
+  matching_threshold_percent: number; candidate_subjects_count: number; official_subjects_count: number;
+  matched_subjects_count: number; missing_subjects_count: number;
+  matched_subjects: MatchedSubject[]; missing_subjects: MissingOfficialSubject[];
+  unmatched_candidate_subjects: string[];
+  dimensions_used: Array<"name" | "content" | "competencies" | "credits" | "hours">;
+  warnings: string[]; method: string;
+}
+export type EquivalenceReportStatus = "to_review" | "validated" | "refused";
+export interface EquivalenceReport extends EquivalenceComparison {
+  id: string; candidate_id: string; candidate_name: string; candidate_email: string;
+  status: EquivalenceReportStatus; created_at: string; decided_at: string | null;
+  decision_comment: string | null; decided_by_name: string | null;
+}
+export type EquivalenceReportPage = Page<EquivalenceReport>;
