@@ -173,3 +173,34 @@ export interface ProgramCurriculum {
     subjects: CurriculumSubject[];
   })[];
 }
+
+export interface EquivalenceComparisonRequest { program_id: string; curriculum_id: string }
+export interface ComparisonDimensions {
+  name: number; content: number | null; competencies: number | null; credits: number | null; hours: number | null;
+}
+export interface MatchedSubject {
+  candidate_subject_name: string; official_subject_name: string; official_subject_code: string;
+  score_percent: number; dimensions: ComparisonDimensions;
+  candidate_credits: number | null; official_credits: number | null;
+  candidate_hours: number | null; official_hours: number | null;
+}
+export interface MissingOfficialSubject {
+  name: string; code: string; credits: number | null; hours: number | null; is_mandatory: boolean;
+}
+export interface EquivalenceComparison {
+  program_id: string; program_name: string; curriculum_id: string; specialty_name: string | null;
+  academic_year: string; curriculum_version: number; indicator_percent: number;
+  matching_threshold_percent: number; candidate_subjects_count: number; official_subjects_count: number;
+  matched_subjects_count: number; missing_subjects_count: number;
+  matched_subjects: MatchedSubject[]; missing_subjects: MissingOfficialSubject[];
+  unmatched_candidate_subjects: string[];
+  dimensions_used: Array<"name" | "content" | "competencies" | "credits" | "hours">;
+  warnings: string[]; method: string;
+}
+export type EquivalenceReportStatus = "to_review" | "validated" | "refused";
+export interface EquivalenceReport extends EquivalenceComparison {
+  id: string; candidate_id: string; candidate_name: string; candidate_email: string;
+  status: EquivalenceReportStatus; created_at: string; decided_at: string | null;
+  decision_comment: string | null; decided_by_name: string | null;
+}
+export type EquivalenceReportPage = Page<EquivalenceReport>;

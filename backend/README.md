@@ -102,6 +102,49 @@ avec `PATCH /api/v1/candidates/me/documents/{id}/extraction` en envoyant
 `GET /api/v1/candidates/me/documents/{id}/download`. La documentation complète
 de cette fonctionnalité figure dans le fichier racine `README70.md`.
 
+## Pré-analyse des équivalences (SA-71)
+
+Un candidat authentifié peut comparer son relevé au programme pédagogique actif
+d'une formation d'ingénieur avec `POST /api/v1/candidates/me/equivalence-comparisons`,
+en envoyant `program_id` et `curriculum_id`. L'API lit uniquement les relevés et descriptifs appartenant au
+candidat connecté; le programme et le curriculum doivent être actifs et
+correspondre à une formation du cycle ingénieur.
+
+La comparaison rapproche les matières une à une à partir des intitulés, contenus,
+compétences explicites, crédits et volumes horaires lorsqu'ils sont disponibles.
+Le score indicatif par matière pondère ces dimensions à 30 %, 25 %, 20 %, 15 %
+et 10 %; les poids des données absentes sont redistribués. Le rapprochement
+retient un score d'au moins 50 % avec un recouvrement lexical d'intitulé ou de
+contenu/compétences. Le taux global est pondéré par les crédits officiels; une
+matière sans crédits renseignés compte pour une unité. La réponse détaille les
+correspondances, les matières officielles manquantes, les matières candidat non
+rapprochées et les données officielles manquantes. Le calcul est déterministe,
+sans OCR ni décision automatique : il reste indicatif et doit être validé par un
+responsable.
+
+## Rapports et décision humaine (SA-72)
+
+Chaque `POST /api/v1/candidates/me/equivalence-comparisons` enregistre désormais
+un instantané immuable du résultat dans `equivalence_report`, rattaché au candidat,
+à la formation et à son programme pédagogique. Le rapport est créé avec le statut
+`to_review` (« à examiner »). Le candidat peut consulter ses rapports et leur
+statut via `GET /api/v1/candidates/me/equivalence-comparisons`, puis ouvrir un
+rapport avec `GET /api/v1/candidates/me/equivalence-comparisons/{report_id}`.
+
+Les responsables académiques consultent la file via
+`GET /api/v1/equivalence-reports` (filtre facultatif `status=to_review`,
+`validated` ou `refused`). Un responsable IIT/ISB ne voit et ne décide que pour
+les formations de son établissement; l'administrateur peut traiter toutes les
+écoles. `PATCH /api/v1/equivalence-reports/{report_id}/decision` accepte
+`{"status":"validated","decision_comment":"..."}` ou
+`{"status":"refused","decision_comment":"..."}`. Une décision finale ne peut
+pas être remplacée. Le décideur, la date et le commentaire sont conservés et
+l'action est ajoutée au journal d'audit.
+
+Dans l'interface, le candidat retrouve l'historique dans son espace et les
+responsables disposent de **Espace responsable > Décisions d'équivalence**.
+Les libellés de statut affichés sont « À examiner », « Validé » et « Refusé ».
+
 Quand `RAG_ENABLED=true`, publier une version l'indexe automatiquement juste
 après la réponse de l'API (tâche enregistrée dans `ingestion_job`), en
 remplaçant les passages de la version précédente ; retirer un document l'enlève

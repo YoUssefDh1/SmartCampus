@@ -4,6 +4,7 @@ import type {
   AdmissionRequirement, AdmissionRequirementInput, AuthLoginResponse, AuthUser, CandidateDocument,
   CandidateDocumentPage, CandidateDocumentType, ChatRequest, ChatResponse, ChatHistoryResponse,
   ChatSessionsResponse, Curriculum, CurriculumDetail, CurriculumInput, CurriculumSubjectInput,
+  EquivalenceComparisonRequest, EquivalenceReport, EquivalenceReportPage, EquivalenceReportStatus,
   HealthResponse, Institution, InstitutionPublic, Page,
   PaymentPlan, PaymentPlanInput, Program, ProgramCurriculum, ProgramDetail, ProgramInput, PublicationStatus,
   Specialty, SpecialtyInput, Subject, SubjectInput, TuitionFee, TuitionFeeInput,
@@ -134,4 +135,20 @@ export const candidateDocumentsApi = {
     }),
   download: (id: string) =>
     requestFile(`/candidates/me/documents/${encodeURIComponent(id)}/download`),
+};
+
+export const candidateEquivalenceApi = {
+  compare: (body: EquivalenceComparisonRequest) =>
+    request<EquivalenceReport>("/candidates/me/equivalence-comparisons", { method: "POST", body }),
+  listMine: (page = 1, size = 20) =>
+    request<EquivalenceReportPage>("/candidates/me/equivalence-comparisons", { query: { page, size } }),
+  getMine: (id: string) =>
+    request<EquivalenceReport>(`/candidates/me/equivalence-comparisons/${encodeURIComponent(id)}`),
+  listForReview: (status?: EquivalenceReportStatus, page = 1, size = 100) =>
+    request<EquivalenceReportPage>("/equivalence-reports", { query: { status, page, size } }),
+  decide: (id: string, status: "validated" | "refused", decision_comment: string) =>
+    request<EquivalenceReport>(`/equivalence-reports/${encodeURIComponent(id)}/decision`, {
+      method: "PATCH",
+      body: { status, decision_comment: decision_comment.trim() || null },
+    }),
 };
