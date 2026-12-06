@@ -215,9 +215,10 @@ def update_document(
     document_id: UUID,
     body: DocumentUpdate,
 ) -> DocumentOut:
-    _require_user_id(actor)
+    user_id = _require_user_id(actor)
     changes = body.changes()
     with conn.transaction():
+        indexing_service.set_actor(conn, user_id)
         document = _document_row(conn, document_id, lock=True)
         _ensure_write_access(actor, document)
         if document["status"] == "deleted":
@@ -239,6 +240,8 @@ def update_document(
                 [*updates.values(), document_id],
             )
         audit(conn, actor, "document.update", "document_source", document_id, changes)
+    if "title" in changes:
+        indexing_service.wake()  # a published document's title is part of its passages
     return _fetch_document(conn, document_id)
 
 
@@ -318,12 +321,12 @@ def publish_version(
     actor: Actor,
     document_id: UUID,
     version_id: UUID,
-) -> tuple[DocumentOut, UUID | None]:
-    """Publish a version. Also returns the indexing job to run once the response is sent
-    (None when the assistant's search is disabled)."""
+) -> DocumentOut:
+    """Publish a version. The trigger of migration 004 queues its indexing in the same
+    transaction; the worker is then woken up to process it."""
     user_id = _require_user_id(actor)
-    job_id = None
     with conn.transaction():
+        indexing_service.set_actor(conn, user_id)
         document = _document_row(conn, document_id, lock=True)
         _ensure_write_access(actor, document)
         if document["status"] == "deleted":
@@ -344,20 +347,15 @@ def publish_version(
         )
         audit(conn, actor, "document.version.publish", "document_source", document_id,
               {"version_id": version_id})
-        if indexing_service.indexing_enabled():
-            # Same transaction as the publication: no published version without its job.
-            job_id = indexing_service.enqueue(
-                conn, document_id, action="update" if document["status"] == "active" else "add",
-                version_id=version_id, requested_by_id=user_id,
-            )
-    return _fetch_document(conn, document_id), job_id
+    indexing_service.wake()
+    return _fetch_document(conn, document_id)
 
 
-def delete_document(conn: psycopg.Connection, actor: Actor, document_id: UUID) -> UUID | None:
-    """Withdraw a document. Returns the job that removes it from the assistant's index."""
+def delete_document(conn: psycopg.Connection, actor: Actor, document_id: UUID) -> None:
+    """Withdraw a document; the trigger queues the removal of its passages."""
     user_id = _require_user_id(actor)
-    job_id = None
     with conn.transaction():
+        indexing_service.set_actor(conn, user_id)
         document = _document_row(conn, document_id, lock=True)
         _ensure_write_access(actor, document)
         if document["status"] == "deleted":
@@ -368,9 +366,23 @@ def delete_document(conn: psycopg.Connection, actor: Actor, document_id: UUID) -
         )
         audit(conn, actor, "document.delete", "document_source", document_id,
               {"previous_status": document["status"]})
-        if indexing_service.indexing_enabled() and document["status"] == "active":
-            job_id = indexing_service.enqueue(conn, document_id, action="delete", requested_by_id=user_id)
-    return job_id
+    indexing_service.wake()
+
+
+def reindex_document(conn: psycopg.Connection, actor: Actor, document_id: UUID) -> dict:
+    """Manual relaunch, e.g. after a failed indexing or once Ollama is back."""
+    user_id = _require_user_id(actor)
+    document = _document_row(conn, document_id)
+    _ensure_write_access(actor, document)
+    job = indexing_service.request_reindex(conn, document_id, user_id)
+    indexing_service.wake()
+    return job
+
+
+def list_indexing_jobs(conn: psycopg.Connection, actor: Actor, document_id: UUID) -> list[dict]:
+    document = _document_row(conn, document_id)
+    _ensure_read_access(actor, document)
+    return indexing_service.list_jobs(conn, document_id)
 
 
 def document_file(

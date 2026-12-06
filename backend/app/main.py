@@ -10,6 +10,7 @@ from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.middleware import RequestIdMiddleware
 from app.db.session import close_pool
+from app.services.indexing_service import run_worker
 from app.services.model_warmup import warm_up_models
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -41,9 +42,21 @@ async def lifespan(_: FastAPI):
     if settings.llm_warmup_on_startup:
         # En arrière-plan : l'API répond tout de suite, les modèles se chargent en parallèle.
         warmup = asyncio.create_task(warm_up_models(settings))
+    stop_worker = asyncio.Event()
+    worker = None
+    if settings.rag_enabled and settings.rag_index_worker:
+        # Synchronise les documents publiés / modifiés / retirés avec la base vectorielle.
+        worker = asyncio.create_task(run_worker(stop_worker))
     yield
     if warmup is not None and not warmup.done():
         warmup.cancel()
+    if worker is not None:
+        stop_worker.set()
+        try:
+            # Un traitement en cours s'arrête ici ; il sera repris au prochain démarrage.
+            await asyncio.wait_for(worker, timeout=5)
+        except (asyncio.TimeoutError, asyncio.CancelledError):
+            worker.cancel()
     close_pool()
 
 
