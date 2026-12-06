@@ -82,40 +82,36 @@ stockage commun; la base seule ne transporte pas les fichiers.
 En mode développement, les écritures exigent un compte du personnel existant :
 utilisez un jeton de connexion ou `X-Dev-Role` avec `X-Dev-User-Id`.
 
-### Synchronisation avec la base vectorielle
+## Documents académiques des candidats
 
-1. **Enregistrement automatique.** Le trigger PostgreSQL
-   `trg_document_source_ingestion` (migration 004) ajoute une ligne dans
-   `ingestion_job` à chaque changement qui modifie ce que l'assistant peut
-   utiliser, dans la transaction du changement (API, SQL manuel ou script) :
-   `add` (document publié), `update` (nouvelle version publiée ou titre modifié),
-   `delete` (document retiré, archivé ou repassé en brouillon). Les lignes sont
-   conservées : c'est l'historique de synchronisation. Toutes les opérations, y
-   compris sur les brouillons, restent aussi tracées dans `audit_log`.
-2. **Traitement en arrière-plan.** Avec `RAG_ENABLED=true`, l'API lance un worker
-   qui traite la file dès qu'un changement arrive (sinon toutes les
-   `RAG_INDEX_POLL_SECONDS`) : extraction, découpage, embeddings, mise à jour de
-   `rag_chunks`. Chaque traitement passe par `queued` (en attente), `running`
-   (en cours, étape dans `current_step` : extract, chunk, embed, index, cleanup),
-   puis `succeeded` (terminé) ou `failed` (échoué, raison dans `last_error`).
-   Plusieurs processus peuvent tourner (`FOR UPDATE SKIP LOCKED`) ; un traitement
-   resté « en cours » après un arrêt du serveur est remis en attente après
-   `RAG_INDEX_STALE_SECONDS`.
-3. **Mise à jour, retrait, relance.** Un traitement remet l'index dans l'état
-   actuel du document : il remplace les passages de l'ancienne version dans une
-   seule transaction, ou les supprime si le document n'est plus publié. Le
-   relancer ne crée donc jamais de doublons. Une erreur passagère (Ollama arrêté)
-   est relancée automatiquement, avec un délai qui double
-   (`RAG_INDEX_RETRY_SECONDS`), jusqu'à 3 tentatives ; un fichier illisible échoue
-   tout de suite. Un responsable relance avec
-   `POST /api/v1/documents/{id}/reindex` (le traitement déjà en attente est
-   renvoyé au lieu d'en créer un second) et consulte l'historique avec
-   `GET /api/v1/documents/{id}/indexing-jobs`.
+Les candidats authentifiés déposent leurs relevés et descriptifs via
+`POST /api/v1/candidates/me/documents` (multipart : `doc_type` vaut `transcript`
+ou `subject_description`, et `file` est un PDF, JPEG ou PNG). Les fichiers sont
+privés et chaque requête est limitée au candidat du jeton. Les PDF contenant du
+texte sont extraits automatiquement. Pour les relevés, les matières, notes,
+crédits ECTS, coefficients, semestres et informations de dossier explicitement
+libellées sont récupérés lorsque leur présentation est reconnue. Pour les
+descriptifs, le texte brut et les champs libellés (intitulé, objectifs, contenu,
+volume horaire et crédits) sont retournés. Les lignes non reconnues sont
+signalées pour vérification manuelle. Il n'y a pas d'OCR : les scans et images
+doivent être vérifiés et corrigés par le candidat. Celui-ci consulte ses
+documents avec `GET /api/v1/candidates/me/documents`, puis corrige les données
+avec `PATCH /api/v1/candidates/me/documents/{id}/extraction` en envoyant
+`{"extracted_data": {...}}`. Le texte brut extrait reste disponible dans
+`extracted_text`; le fichier original peut être téléchargé via
+`GET /api/v1/candidates/me/documents/{id}/download`. La documentation complète
+de cette fonctionnalité figure dans le fichier racine `README70.md`.
 
-Le document renvoie aussi l'état de son dernier traitement : `indexing_status` et
-`indexing_message`. Au démarrage, `python -m scripts.ingest_knowledge
---if-changed` reconstruit tout l'index si les documents ont changé. Les
-brouillons ne sont pas indexés. La recherche vérifie aussi que chaque passage correspond
+Quand `RAG_ENABLED=true`, publier une version l'indexe automatiquement juste
+après la réponse de l'API (tâche enregistrée dans `ingestion_job`), en
+remplaçant les passages de la version précédente ; retirer un document l'enlève
+de l'index. Le document renvoie `indexing_status` (`queued`, `running`,
+`succeeded`, `failed`) et `indexing_message` (raison d'un échec, ou pages
+ignorées d'un PDF scanné en partie). Si Ollama était arrêté pendant la
+publication, l'indexation échoue et sera refaite au prochain démarrage
+(`python -m scripts.ingest_knowledge --if-changed`), qui reconstruit aussi tout
+l'index à partir de `RAG_DOCUMENTS_DIR` et des versions publiées. Les brouillons
+ne sont pas indexés. La recherche vérifie aussi que chaque passage correspond
 toujours à la version active du document; un document retiré ou remplacé cesse
 donc d'être retourné même avant la prochaine ingestion. Les documents actifs
 sont accessibles à tous les utilisateurs du chatbot, y compris les invités :
