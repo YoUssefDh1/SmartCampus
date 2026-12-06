@@ -138,7 +138,7 @@ def test_chat_creates_session_and_returns_reply(guest: GuestContext, monkeypatch
     assert body["language"] == "fr"
     assert body["sources"] == []
     assert calls[0][0]["role"] == "system"
-    assert "Do not invent official IIT/ISB" in calls[0][0]["content"]
+    assert "Do not invent official admission rules" in calls[0][0]["content"]
 
 
 @requires_db
@@ -259,7 +259,7 @@ def _configure_chat_no_rag(monkeypatch, history, language="fr"):
     monkeypatch.setattr(
         chat_service.memory_service,
         "get_or_create_conversation",
-        lambda *_args: {"id": "conversation-id"},
+        lambda *_args, **_kwargs: {"id": "conversation-id"},
     )
     monkeypatch.setattr(chat_service.memory_service, "save_message", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(
@@ -344,7 +344,7 @@ def test_factual_followup_without_retrieved_sources_still_calls_llm(monkeypatch)
     monkeypatch.setattr(
         chat_service.memory_service,
         "get_or_create_conversation",
-        lambda *_args: {"id": "conversation-id"},
+        lambda *_args, **_kwargs: {"id": "conversation-id"},
     )
     monkeypatch.setattr(chat_service.memory_service, "save_message", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(

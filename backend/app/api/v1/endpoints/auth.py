@@ -1,7 +1,7 @@
 """Routes « Auth » : session visiteur (SA-25), comptes (SA-28) et rattachement (SA-29)."""
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 
 from app.core.errors import ForbiddenError
 from app.core.security import (Actor, create_guest_access_token, decode_guest_token,
@@ -55,6 +55,15 @@ def post_refresh(request: RefreshRequest) -> TokenPairResponse:
         tokens = auth_service.refresh_tokens(connection, request.refresh_token)
     return TokenPairResponse(access_token=tokens.access_token, refresh_token=tokens.refresh_token,
                              expires_in=tokens.expires_in)
+
+
+@router.post("/logout", status_code=204, response_class=Response, summary="Déconnexion")
+def post_logout(request: RefreshRequest) -> Response:
+    """Révoque le jeton de renouvellement : la session ne peut plus être prolongée.
+    Le jeton d'accès en cours expire de lui-même (durée courte)."""
+    with get_dict_connection() as connection:
+        auth_service.logout(connection, request.refresh_token)
+    return Response(status_code=204)
 
 
 @router.get("/me", response_model=UserResponse, summary="Compte connecté")

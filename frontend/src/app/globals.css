@@ -74,6 +74,23 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline:3px solid
 .nav nav a.nav-link-assistant { margin-left:8px; padding:9px 14px; border-color:var(--blue); color:var(--button-text); background:var(--blue); font-weight:600; }
 .nav nav a.nav-link-assistant:hover { color:var(--button-text); background:var(--blue-hover); }
 .nav-link-assistant svg { width:16px; height:16px; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+/* Compte connecté : prénom + déconnexion, ou lien de connexion. */
+.nav-account { display:flex; align-items:center; gap:2px; margin-left:8px; padding-left:10px; border-left:1px solid var(--border); }
+.nav-user { max-width:14ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 8px; color:var(--text); font-size:14px; font-weight:600; }
+.nav-logout { min-height:40px; padding:8px 12px; border:1px solid transparent; border-radius:10px; background:none; color:var(--muted); font:inherit; font-size:14px; font-weight:500; cursor:pointer; transition:background .18s ease, color .18s ease; }
+.nav-logout:hover { color:var(--blue); background:var(--soft); }
+
+/* Connexion et inscription : un formulaire court, centré, sans distraction. */
+.auth-page { display:flex; justify-content:center; padding:clamp(8px, 4vw, 48px) 0; }
+.auth-panel { width:100%; max-width:420px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:clamp(22px, 4vw, 32px); box-shadow:var(--shadow-card); }
+.auth-panel h1 { font-size:clamp(24px, 3vw, 28px); }
+.auth-panel > p.muted { margin:0 0 20px; }
+.auth-panel .btn { margin-top:4px; }
+.auth-form { display:flex; flex-direction:column; gap:16px; }
+.auth-form input { width:100%; min-height:42px; }
+.auth-submit { width:100%; min-height:44px; }
+.auth-switch { margin:20px 0 0; padding-top:16px; border-top:1px solid var(--border); color:var(--muted); font-size:14px; }
+.auth-switch a { color:var(--blue); font-weight:600; }
 .nav-toggle { display:none; align-items:center; justify-content:center; gap:8px; padding:8px 11px; border:1px solid var(--border); border-radius:10px; color:var(--text); background:var(--card); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
 .menu-icon { display:flex; flex-direction:column; justify-content:center; gap:4px; width:15px; height:15px; }
 .menu-icon > span { width:15px; height:1.5px; border-radius:2px; background:currentColor; transition:transform .18s ease; }
@@ -341,6 +358,9 @@ textarea { min-height:70px; resize:vertical; } input[type=checkbox] { width:16px
   .nav nav.nav-open { display:flex; }
   .nav nav a { justify-content:flex-start; width:100%; padding:10px 12px; }
   .nav nav a.nav-link-assistant { justify-content:flex-start; margin:5px 0 0; }
+  .nav-account { margin:4px 0 0; padding:8px 0 0; border-left:0; border-top:1px solid var(--border); justify-content:space-between; }
+  .nav nav .nav-account a { width:auto; }
+  .nav-user { padding:0 12px; }
   .container { padding:16px 16px 96px; }
   .brand-wordmark { font-size:19px; }
   .form-grid { grid-template-columns:1fr; }

@@ -84,6 +84,14 @@ def login(connection: psycopg.Connection, request: LoginRequest) -> tuple[UserAc
     return user, _issue_tokens(connection, user)
 
 
+def logout(connection: psycopg.Connection, refresh_token: str) -> None:
+    """Revoke the session's refresh token. Idempotent and silent: an unknown, expired or
+    already revoked token gives the same answer, so the call reveals nothing."""
+    stored = user_service.fetch_refresh_token(connection, _token_hash(refresh_token))
+    if stored is not None and stored["revoked_at"] is None:
+        user_service.revoke_refresh_token(connection, str(stored["id"]))
+
+
 def refresh_tokens(connection: psycopg.Connection, refresh_token: str) -> IssuedTokens:
     stored = user_service.fetch_refresh_token(connection, _token_hash(refresh_token))
     if stored is None or stored["revoked_at"] is not None:

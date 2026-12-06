@@ -19,7 +19,11 @@ export class ApiError extends Error {
     switch (this.code) {
       case "NETWORK_ERROR": return "Connexion au service impossible. Vérifiez votre connexion internet, puis réessayez.";
       case "TIMEOUT": return "Le serveur met trop de temps à répondre. Réessayez.";
-      case "UNAUTHORIZED": return "Votre session a expiré. Veuillez vous reconnecter.";
+      case "UNAUTHORIZED":
+      case "INVALID_REFRESH_TOKEN": return "Votre session a expiré. Veuillez vous reconnecter.";
+      case "INVALID_CREDENTIALS": return "Adresse e-mail ou mot de passe incorrect.";
+      case "ACCOUNT_DISABLED": return "Ce compte a été désactivé. Contactez l'établissement.";
+      case "EMAIL_ALREADY_EXISTS": return "Un compte existe déjà avec cette adresse e-mail. Connectez-vous.";
       case "FORBIDDEN": return "Vous n'avez pas accès à cette ressource.";
       case "NOT_FOUND": return this.message || "Ressource introuvable.";
       case "VALIDATION_ERROR":

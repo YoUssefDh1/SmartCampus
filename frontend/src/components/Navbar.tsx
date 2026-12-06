@@ -1,19 +1,30 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { signOut } from "@/lib/auth/actions";
+import { useSession } from "@/lib/auth/useSession";
 
 const links = [
   { href: "/", label: "Accueil" },
   { href: "/programs", label: "Formations" },
   { href: "/candidate", label: "Espace candidat" },
   { href: "/manager", label: "Espace responsable" },
-  { href: "/chat", label: "Assistant" },
 ];
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
+  const session = useSession();
+  const firstName = session?.user.full_name.trim().split(/\s+/)[0] ?? "";
+  const authPage = pathname === "/login" || pathname === "/register";
+
+  function logOut() {
+    setMenuOpen(false);
+    signOut();
+    router.push("/");
+  }
 
   return (
     <header className="nav">
@@ -37,24 +48,47 @@ export default function Navbar() {
       <nav id="main-navigation" aria-label="Navigation principale" className={menuOpen ? "nav-open" : ""}>
         {links.map((link) => {
           const current = pathname === link.href || (link.href !== "/" && pathname.startsWith(`${link.href}/`));
-          const assistantLink = link.href === "/chat";
           return (
             <Link
               key={link.href}
               href={link.href}
-              className={`nav-link${current ? " nav-link-active" : ""}${assistantLink ? " nav-link-assistant" : ""}`}
+              className={`nav-link${current ? " nav-link-active" : ""}`}
               aria-current={current ? "page" : undefined}
               onClick={() => setMenuOpen(false)}
             >
-              {assistantLink && (
-                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
-                  <path d="M17 9.5a6.5 6.5 0 0 1-6.5 6.5H6l-3 1.7v-4.2A6.5 6.5 0 1 1 17 9.5Z" />
-                  <path d="M6.5 9.5h7M6.5 7h4" />
-                </svg>
-              )}
-              {link.label}            </Link>
+              {link.label}
+            </Link>
           );
         })}
+        <div className="nav-account">
+          {session ? (
+            <>
+              <span className="nav-user" title={session.user.email}>{firstName}</span>
+              <button className="nav-logout" type="button" onClick={logOut}>Se déconnecter</button>
+            </>
+          ) : (
+            <Link
+              href={authPage ? pathname : `/login${pathname === "/" ? "" : `?next=${encodeURIComponent(pathname)}`}`}
+              className={`nav-link${authPage ? " nav-link-active" : ""}`}
+              aria-current={authPage ? "page" : undefined}
+              onClick={() => setMenuOpen(false)}
+            >
+              Se connecter
+            </Link>
+          )}
+        </div>
+        <Link
+          href="/chat"
+          className={`nav-link nav-link-assistant${pathname === "/chat" ? " nav-link-active" : ""}`}
+          aria-current={pathname === "/chat" ? "page" : undefined}
+          onClick={() => setMenuOpen(false)}
+        >
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+            <path d="M17 9.5a6.5 6.5 0 0 1-6.5 6.5H6l-3 1.7v-4.2A6.5 6.5 0 1 1 17 9.5Z" />
+            <path d="M6.5 9.5h7M6.5 7h4" />
+          </svg>
+          Assistant
+        </Link>
       </nav>
     </header>
   );

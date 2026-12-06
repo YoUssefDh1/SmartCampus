@@ -1,9 +1,10 @@
+import RequireAccount from "@/components/auth/RequireAccount";
 import CandidateDocuments from "@/components/candidate/CandidateDocuments";
 import Section from "@/components/Section";
 
 export default function CandidatePage() {
   return (
-    <>
+    <RequireAccount roles={["candidate"]}>
       <CandidateDocuments />
       <div className="grid">
         <Section title="Mon dossier" text="Informations personnelles et scolaires. API : /candidates/me" />
@@ -12,6 +13,6 @@ export default function CandidatePage() {
         <Section title="Mon QCM" text="QCM personnalisé avant l'entretien. API : /qcm" />
         <Section title="Mon rendez-vous" text="Entretien, confirmations et rappels. API : /appointments" />
       </div>
-    </>
+    </RequireAccount>
   );
 }

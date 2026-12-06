@@ -113,6 +113,9 @@ export const authApi = {
     request<AuthUser>("/auth/register", { method: "POST", body: { full_name, email, password } }),
   login: (email: string, password: string) =>
     request<AuthLoginResponse>("/auth/login", { method: "POST", body: { email, password } }),
+  logout: (refresh_token: string) =>
+    request<void>("/auth/logout", { method: "POST", body: { refresh_token } }),
+  me: () => request<AuthUser>("/auth/me"),
 };
 
 export const candidateDocumentsApi = {

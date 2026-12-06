@@ -2,32 +2,19 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  login: vi.fn(),
-  register: vi.fn(),
   list: vi.fn(),
   upload: vi.fn(),
   correct: vi.fn(),
   download: vi.fn(),
-  setToken: vi.fn(),
-  clearToken: vi.fn(),
 }));
 
+// La connexion est faite par la page /login ; ce composant suppose un candidat connecté.
 vi.mock("@/lib/api/services", () => ({
-  authApi: { login: mocks.login, register: mocks.register },
   candidateDocumentsApi: {
     list: mocks.list,
     upload: mocks.upload,
     correct: mocks.correct,
     download: mocks.download,
-  },
-}));
-
-vi.mock("@/lib/api/token", () => ({
-  tokenRole: () => null,
-  tokenStore: {
-    get: () => null,
-    set: mocks.setToken,
-    clear: mocks.clearToken,
   },
 }));
 
@@ -38,7 +25,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it("logs in a candidate, uploads a transcript, and saves corrected grades", async () => {
+it("uploads a transcript and saves corrected grades", async () => {
   const uploaded = {
     id: "document-1",
     doc_type: "transcript" as const,
@@ -53,12 +40,6 @@ it("logs in a candidate, uploads a transcript, and saves corrected grades", asyn
     extraction_status: "extracted" as const,
     extraction_warning: null,
   };
-  mocks.login.mockResolvedValue({
-    access_token: "candidate-token",
-    refresh_token: "refresh-token",
-    expires_in: 1800,
-    user: { role: "candidate" },
-  });
   mocks.list.mockResolvedValue({ items: [], total: 0, page: 1, size: 100 });
   mocks.upload.mockResolvedValue(uploaded);
   mocks.correct.mockImplementation(async (_id: string, extracted_data: Record<string, unknown>) => ({
@@ -67,14 +48,8 @@ it("logs in a candidate, uploads a transcript, and saves corrected grades", asyn
   }));
 
   render(<CandidateDocuments />);
-  fireEvent.change(await screen.findByLabelText("Adresse e-mail"), {
-    target: { value: "candidate@example.test" },
-  });
-  fireEvent.change(screen.getByLabelText("Mot de passe"), { target: { value: "SecurePassword123!" } });
-  fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
-
-  await screen.findByLabelText("Fichier du document");
-  expect(mocks.setToken).toHaveBeenCalledWith("candidate-token");
+  await screen.findByText("Vous n’avez pas encore déposé de document.");
+  expect(screen.queryByLabelText("Mot de passe")).toBeNull();
 
   const file = new File(["%PDF-1.7"], "releve.pdf", { type: "application/pdf" });
   fireEvent.change(screen.getByLabelText("Fichier du document"), { target: { files: [file] } });

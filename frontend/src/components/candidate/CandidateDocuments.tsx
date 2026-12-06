@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { authApi, candidateDocumentsApi } from "@/lib/api/services";
+import { candidateDocumentsApi } from "@/lib/api/services";
 import { ApiError } from "@/lib/api/errors";
-import { tokenRole, tokenStore } from "@/lib/api/token";
 import type {
   CandidateDocument,
   CandidateDocumentType,
@@ -351,14 +350,8 @@ function DocumentEditor({
   );
 }
 
+// Rendu uniquement pour un candidat connecté (voir RequireAccount dans app/candidate/page.tsx).
 export default function CandidateDocuments() {
-  const [candidateToken, setCandidateToken] = useState<string | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [registerMode, setRegisterMode] = useState(false);
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [authBusy, setAuthBusy] = useState(false);
   const [documents, setDocuments] = useState<CandidateDocument[]>([]);
   const [totalDocuments, setTotalDocuments] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -370,14 +363,7 @@ export default function CandidateDocuments() {
   const [notice, setNotice] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const storedToken = tokenStore.get();
-    if (storedToken && tokenRole(storedToken) === "candidate") setCandidateToken(storedToken);
-    setAuthReady(true);
-  }, []);
-
   const loadDocuments = useCallback(async (page = 1, append = false) => {
-    if (!candidateToken) return;
     setLoading(true);
     setError(null);
     try {
@@ -385,42 +371,16 @@ export default function CandidateDocuments() {
       setDocuments((current) => append ? [...current, ...result.items] : result.items);
       setTotalDocuments(result.total);
     } catch (caught) {
-      const apiError = toApiError(caught);
-      setError(apiError);
-      if (apiError.status === 401) {
-        tokenStore.clear();
-        setCandidateToken(null);
-      }
+      // Session expirée : le client ferme la session et RequireAccount renvoie vers la connexion.
+      setError(toApiError(caught));
     } finally {
       setLoading(false);
     }
-  }, [candidateToken]);
+  }, []);
 
   useEffect(() => {
-    if (candidateToken) void loadDocuments();
-  }, [candidateToken, loadDocuments]);
-
-  async function submitAccess(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setAuthBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      if (registerMode) await authApi.register(fullName, email, password);
-      const result = await authApi.login(email, password);
-      if (result.user.role !== "candidate") {
-        throw new ApiError(403, "FORBIDDEN", "Connectez-vous avec un compte candidat.");
-      }
-      tokenStore.set(result.access_token);
-      setCandidateToken(result.access_token);
-      setPassword("");
-      setNotice("Connexion réussie.");
-    } catch (caught) {
-      setError(toApiError(caught));
-    } finally {
-      setAuthBusy(false);
-    }
-  }
+    void loadDocuments();
+  }, [loadDocuments]);
 
   async function uploadDocument(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -477,17 +437,6 @@ export default function CandidateDocuments() {
     }
   }
 
-  function signOut() {
-    tokenStore.clear();
-    setCandidateToken(null);
-    setDocuments([]);
-    setTotalDocuments(0);
-    setError(null);
-    setNotice("Vous êtes déconnecté.");
-  }
-
-  if (!authReady) return <p className="muted" role="status">Chargement de l’espace candidat…</p>;
-
   return (
     <section className="candidate-documents">
       <header className="page-intro">
@@ -495,155 +444,81 @@ export default function CandidateDocuments() {
         <p>Déposez vos relevés et descriptifs de matières, vérifiez l’extraction et corrigez les informations si besoin.</p>
       </header>
 
-      {error && <ErrorBanner error={error} onRetry={candidateToken ? () => void loadDocuments() : undefined} />}
+      {error && <ErrorBanner error={error} onRetry={() => void loadDocuments()} />}
       {notice && <p className="banner banner-ok" role="status">{notice}</p>}
 
-      {!candidateToken ? (
-        <section className="card candidate-access">
-          <div className="candidate-access-heading">
-            <div>
-              <h2>{registerMode ? "Créer un compte candidat" : "Connexion candidat"}</h2>
-              <p className="muted">Connectez-vous pour déposer et gérer vos documents académiques.</p>
-            </div>
-            <div className="segmented" aria-label="Mode d’accès">
-              <button
-                className="segmented-option"
-                type="button"
-                aria-pressed={!registerMode}
-                onClick={() => { setRegisterMode(false); setError(null); }}
-              >
-                Connexion
-              </button>
-              <button
-                className="segmented-option"
-                type="button"
-                aria-pressed={registerMode}
-                onClick={() => { setRegisterMode(true); setError(null); }}
-              >
-                Inscription
-              </button>
-            </div>
-          </div>
-          <form className="candidate-auth-form" onSubmit={submitAccess}>
-            {registerMode && (
-              <label className="field">
-                Nom complet
-                <input
-                  autoComplete="name"
-                  required
-                  minLength={3}
-                  value={fullName}
-                  onChange={(event) => setFullName(event.target.value)}
-                />
-              </label>
-            )}
-            <label className="field">
-              Adresse e-mail
-              <input
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </label>
-            <label className="field">
-              Mot de passe
-              <input
-                type="password"
-                autoComplete={registerMode ? "new-password" : "current-password"}
-                required
-                minLength={registerMode ? 8 : undefined}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </label>
-            <button className="btn" type="submit" disabled={authBusy}>
-              {authBusy ? "Veuillez patienter…" : registerMode ? "Créer mon compte" : "Se connecter"}
-            </button>
-          </form>
-        </section>
-      ) : (
-        <>
-          <div className="candidate-session-bar">
-            <span className="muted small">Session candidat active</span>
-            <button className="btn btn-light btn-sm" type="button" onClick={signOut}>Se déconnecter</button>
-          </div>
+      <section className="card candidate-upload">
+        <div>
+          <h2>Déposer un document</h2>
+          <p className="muted small">
+            Formats acceptés : PDF, JPEG et PNG. Les PDF scannés et les images ne sont pas lus automatiquement (pas d’OCR).
+          </p>
+        </div>
+        <form className="candidate-upload-form" onSubmit={uploadDocument}>
+          <label className="field">
+            Type de document
+            <select value={docType} onChange={(event) => setDocType(event.target.value as CandidateDocumentType)}>
+              <option value="transcript">Relevé de notes</option>
+              <option value="subject_description">Descriptif de matières</option>
+            </select>
+          </label>
+          <label className="field">
+            Fichier
+            <input
+              ref={fileInput}
+              aria-label="Fichier du document"
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+              required
+              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            />
+          </label>
+          {file && (
+            <p className="candidate-file-info muted small">
+              {file.name} · {(file.size / 1024 / 1024).toFixed(2)} Mio
+            </p>
+          )}
+          <button className="btn" type="submit" disabled={uploading || !file}>
+            {uploading ? "Dépôt en cours…" : "Déposer le document"}
+          </button>
+        </form>
+      </section>
 
-          <section className="card candidate-upload">
-            <div>
-              <h2>Déposer un document</h2>
-              <p className="muted small">
-                Formats acceptés : PDF, JPEG et PNG. Les PDF scannés et les images ne sont pas lus automatiquement (pas d’OCR).
-              </p>
-            </div>
-            <form className="candidate-upload-form" onSubmit={uploadDocument}>
-              <label className="field">
-                Type de document
-                <select value={docType} onChange={(event) => setDocType(event.target.value as CandidateDocumentType)}>
-                  <option value="transcript">Relevé de notes</option>
-                  <option value="subject_description">Descriptif de matières</option>
-                </select>
-              </label>
-              <label className="field">
-                Fichier
-                <input
-                  ref={fileInput}
-                  aria-label="Fichier du document"
-                  type="file"
-                  accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                  required
-                  onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-                />
-              </label>
-              {file && (
-                <p className="candidate-file-info muted small">
-                  {file.name} · {(file.size / 1024 / 1024).toFixed(2)} Mio
-                </p>
-              )}
-              <button className="btn" type="submit" disabled={uploading || !file}>
-                {uploading ? "Dépôt en cours…" : "Déposer le document"}
-              </button>
-            </form>
-          </section>
-
-          <section className="candidate-document-list">
-            <div className="candidate-list-heading">
-              <h2>Mes documents académiques</h2>
-              <button className="btn btn-light btn-sm" type="button" onClick={() => void loadDocuments()} disabled={loading}>
-                {loading ? "Actualisation…" : "Actualiser"}
-              </button>
-            </div>
-            {loading && documents.length === 0 ? (
-              <p className="muted" role="status">Chargement des documents…</p>
-            ) : documents.length === 0 ? (
-              <p className="card empty">Vous n’avez pas encore déposé de document.</p>
-            ) : (
-              <div className="candidate-document-stack">
-                {documents.map((document) => (
-                  <DocumentEditor
-                    key={document.id}
-                    document={document}
-                    saving={savingId === document.id}
-                    onCorrect={correctDocument}
-                    onDownload={downloadDocument}
-                  />
-                ))}
-              </div>
-            )}
-            {documents.length < totalDocuments && (
-              <button
-                className="btn btn-light"
-                type="button"
-                disabled={loading}
-                onClick={() => void loadDocuments(Math.floor(documents.length / 100) + 1, true)}
-              >
-                {loading ? "Chargement…" : "Charger plus de documents"}
-              </button>
-            )}
-          </section>
-        </>
-      )}
+      <section className="candidate-document-list">
+        <div className="candidate-list-heading">
+          <h2>Mes documents académiques</h2>
+          <button className="btn btn-light btn-sm" type="button" onClick={() => void loadDocuments()} disabled={loading}>
+            {loading ? "Actualisation…" : "Actualiser"}
+          </button>
+        </div>
+        {loading && documents.length === 0 ? (
+          <p className="muted" role="status">Chargement des documents…</p>
+        ) : documents.length === 0 ? (
+          <p className="card empty">Vous n’avez pas encore déposé de document.</p>
+        ) : (
+          <div className="candidate-document-stack">
+            {documents.map((document) => (
+              <DocumentEditor
+                key={document.id}
+                document={document}
+                saving={savingId === document.id}
+                onCorrect={correctDocument}
+                onDownload={downloadDocument}
+              />
+            ))}
+          </div>
+        )}
+        {documents.length < totalDocuments && (
+          <button
+            className="btn btn-light"
+            type="button"
+            disabled={loading}
+            onClick={() => void loadDocuments(Math.floor(documents.length / 100) + 1, true)}
+          >
+            {loading ? "Chargement…" : "Charger plus de documents"}
+          </button>
+        )}
+      </section>
     </section>
   );
 }
