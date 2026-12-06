@@ -75,6 +75,16 @@ class Settings(BaseSettings):
     rag_neighbor_chunks: int = Field(default=1, ge=0, le=3)
     # Modèle Ollama de la reformulation ; vide = même modèle que LLM_MODEL.
     rag_rewrite_model: str = ""
+    # Traitement en arrière-plan de la file ingestion_job (documents publiés, modifiés,
+    # retirés) par l'API. Actif seulement si RAG_ENABLED=true.
+    rag_index_worker: bool = True
+    # Le worker est réveillé à chaque changement ; sinon il vérifie la file à cet intervalle.
+    rag_index_poll_seconds: float = Field(default=15, gt=0)
+    # Un traitement « en cours » depuis plus longtemps (API arrêtée en plein travail)
+    # est remis en attente.
+    rag_index_stale_seconds: int = Field(default=900, ge=60)
+    # Délai avant la 1re relance automatique d'un échec (doublé à chaque tentative).
+    rag_index_retry_seconds: int = Field(default=30, ge=1)
 
     # Documents officiels
     documents_storage_dir: str = "data/official_documents"

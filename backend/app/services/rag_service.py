@@ -2,7 +2,7 @@ import asyncio
 import hashlib
 import logging
 import re
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from uuid import UUID
@@ -693,14 +693,25 @@ async def ingest_documents(*, settings: Settings | None = None) -> IngestResult:
     return result
 
 
-async def index_document(document_id: UUID, *, settings: Settings | None = None) -> IngestResult:
-    """(Re)index one published document, replacing the passages of its previous version.
+async def index_document(
+    document_id: UUID,
+    *,
+    settings: Settings | None = None,
+    on_step: Callable[[str], Awaitable[None]] | None = None,
+) -> IngestResult:
+    """Bring the index in line with the document's current state.
 
-    Called right after publication so the assistant can use the new version without a
-    full re-ingestion. A document that is no longer published is removed from the index.
+    A published document gets the passages of its current version, replacing those of
+    any previous version in one transaction (running it twice never duplicates them).
+    A document that is not published (draft, withdrawn, archived) loses its passages.
+    `on_step` is told each step: extract, chunk, embed, index, or cleanup.
     Raises DocumentExtractionError when no text can be read from the file.
     """
     config = settings or get_settings()
+
+    async def step(name: str) -> None:
+        if on_step is not None:
+            await on_step(name)
 
     def load_rows():
         with psycopg.connect(_database_url(config)) as connection:
@@ -710,18 +721,23 @@ async def index_document(document_id: UUID, *, settings: Settings | None = None)
 
     rows = await asyncio.to_thread(load_rows)
     if not rows:
+        await step("cleanup")
         await asyncio.to_thread(remove_document_chunks, document_id, settings=config)
         return IngestResult()
 
     _id, version_id, title, filename, storage_path = rows[0]
+    await step("extract")
     path = resolve_stored_file(storage_path, settings=config)
     pages, warning = await asyncio.to_thread(_read_document_for_index, path, filename)
     result = IngestResult(problems=[warning] if warning else [])
+    await step("chunk")
     chunks = _chunks_for_pages(
         pages, source_path=storage_path, title=title,
         document_id=document_id, document_version_id=version_id,
     )
+    await step("embed")
     embeddings = await _Embedder(config).embed(chunks)
+    await step("index")
     await asyncio.to_thread(
         lambda: _store_document_chunks(storage_path, chunks, embeddings, config, document_id=document_id)
     )

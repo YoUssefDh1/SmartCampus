@@ -296,43 +296,110 @@ def test_rag_returns_only_published_current_document_versions(
             )
 
 
-def test_publishing_indexes_the_document_and_withdrawing_removes_it(client, document_context, monkeypatch):
-    """No manual re-ingestion: the assistant finds a version as soon as it is published."""
-    context = document_context
+def _indexing_settings(context, monkeypatch, **overrides):
     settings = get_settings().model_copy(update={
         "rag_enabled": True,
         "documents_storage_dir": str(context["storage"]),
         "document_max_upload_bytes": 1_000_000,
         "rag_top_k": 10,
         "rag_min_similarity": -1,
+        **overrides,
     })
     for module in (document_storage, indexing_service, rag_service):
         monkeypatch.setattr(module, "get_settings", lambda: settings)
+    return settings
 
-    async def fake_embeddings(texts, *, settings):
+
+def _fake_embeddings(monkeypatch, fail_times=0):
+    calls = {"failures": 0}
+
+    async def fake(texts, *, settings):
+        if calls["failures"] < fail_times:
+            calls["failures"] += 1
+            raise rag_service.AIUnavailableError("Ollama indisponible")
         return [[1.0, *([0.0] * 767)] for _ in texts]
 
-    monkeypatch.setattr(rag_service, "embed_texts", fake_embeddings)
+    monkeypatch.setattr(rag_service, "embed_texts", fake)
+
+
+def _process(document_id):
+    """What the API's background worker does, limited to this test's document."""
+    return asyncio.run(indexing_service.process_pending(document_id=uuid.UUID(document_id)))
+
+
+def _jobs(context, document_id):
+    return context["db"].execute(
+        "SELECT action, status, current_step, attempt_count, last_error, passages_count "
+        "FROM ingestion_job WHERE document_id = %s ORDER BY created_at, id",
+        (document_id,),
+    ).fetchall()
+
+
+def test_every_change_to_a_published_document_is_recorded_for_synchronisation(client, document_context):
+    """The database records the change itself (trigger), whatever made it."""
+    context = document_context
+    created = upload_document(client, context, filename="notes.txt", content=b"Version une.").json()
+    document_id = created["id"]
+    assert _jobs(context, document_id) == []  # a draft is not visible to the assistant
+
+    client.post(f"{API}/documents/{document_id}/versions/{created['current_version_id']}/publish",
+                headers=context["headers"])
+    client.patch(f"{API}/documents/{document_id}", headers=context["headers"],
+                 json={"description": "Sans effet sur les passages"})
+    client.patch(f"{API}/documents/{document_id}", headers=context["headers"], json={"title": "Nouveau titre"})
+    # Even a change made outside the API is recorded.
+    context["db"].execute(
+        "UPDATE document_source SET status = 'deleted', deleted_at = now() WHERE id = %s", (document_id,)
+    )
+
+    assert [(job[0], job[1]) for job in _jobs(context, document_id)] == [
+        ("add", "queued"), ("update", "queued"), ("delete", "queued"),
+    ]
+    requested_by = context["db"].execute(
+        "SELECT requested_by_id FROM ingestion_job WHERE document_id = %s AND action = 'add'", (document_id,)
+    ).fetchone()[0]
+    assert str(requested_by) == context["headers"]["X-Dev-User-Id"]
+    history = client.get(f"{API}/documents/{document_id}/indexing-jobs", headers=context["headers"])
+    assert history.status_code == 200
+    assert [job["action"] for job in history.json()] == ["delete", "update", "add"]
+
+
+def test_background_processing_indexes_updates_and_removes_without_duplicates(
+    client, document_context, monkeypatch
+):
+    context = document_context
+    settings = _indexing_settings(context, monkeypatch)
+    _fake_embeddings(monkeypatch)
 
     def search():
         return asyncio.run(rag_service.retrieve("planetarium sentinel opening hours", settings=settings))
+
+    def passages():
+        return context["db"].execute(
+            "SELECT document_version_id, count(*) FROM rag_chunks WHERE document_id = %s GROUP BY 1",
+            (document_id,),
+        ).fetchall()
 
     created = upload_document(client, context, filename="planetarium.txt",
                               content=b"Planetarium sentinel opening hours: 9h to 17h.").json()
     document_id = created["id"]
     try:
         assert created["extraction_warning"] is None
-        assert all(result.origin != "planetarium.txt" for result in search())
+        client.post(f"{API}/documents/{document_id}/versions/{created['current_version_id']}/publish",
+                    headers=context["headers"])
+        assert client.get(f"{API}/documents/{document_id}",
+                          headers=context["headers"]).json()["indexing_status"] == "queued"
 
-        published = client.post(
-            f"{API}/documents/{document_id}/versions/{created['current_version_id']}/publish",
-            headers=context["headers"],
-        )
-        assert published.status_code == 200, published.text
+        assert _process(document_id) == 1
         assert any(result.origin == "planetarium.txt" for result in search())
         details = client.get(f"{API}/documents/{document_id}", headers=context["headers"]).json()
         assert details["indexing_status"] == "succeeded"
-        assert details["indexing_message"] is None
+        assert _jobs(context, document_id)[0][1:] == ("succeeded", None, 1, None, 1)
+
+        # A manual relaunch replaces the passages: no duplicates.
+        assert client.post(f"{API}/documents/{document_id}/reindex", headers=context["headers"]).status_code == 202
+        _process(document_id)
+        assert passages() == [(uuid.UUID(created["current_version_id"]), 1)]
 
         # A new version replaces the old passages instead of adding to them.
         new_version = client.post(
@@ -343,35 +410,76 @@ def test_publishing_indexes_the_document_and_withdrawing_removes_it(client, docu
         ).json()
         client.post(f"{API}/documents/{document_id}/versions/{new_version['id']}/publish",
                     headers=context["headers"])
-        stored = context["db"].execute(
-            "SELECT DISTINCT document_version_id FROM rag_chunks WHERE document_id = %s", (document_id,)
-        ).fetchall()
-        assert [row[0] for row in stored] == [uuid.UUID(new_version["id"])]
+        _process(document_id)
+        assert passages() == [(uuid.UUID(new_version["id"]), 1)]
 
         assert client.delete(f"{API}/documents/{document_id}", headers=context["headers"]).status_code == 204
-        remaining = context["db"].execute(
-            "SELECT count(*) FROM rag_chunks WHERE document_id = %s", (document_id,)
-        ).fetchone()[0]
-        assert remaining == 0
+        _process(document_id)
+        assert passages() == []
+        assert [(job[0], job[1]) for job in _jobs(context, document_id)] == [
+            ("add", "succeeded"), ("reindex", "succeeded"), ("update", "succeeded"), ("delete", "succeeded"),
+        ]
     finally:
         context["db"].execute("DELETE FROM rag_chunks WHERE document_id = %s", (document_id,))
 
 
-def test_failed_indexing_is_visible_on_the_document(client, document_context, monkeypatch):
+def test_transient_failure_is_retried_automatically(client, document_context, monkeypatch):
     context = document_context
-    settings = get_settings().model_copy(update={
-        "rag_enabled": True, "documents_storage_dir": str(context["storage"]),
-    })
-    for module in (indexing_service, rag_service):
-        monkeypatch.setattr(module, "get_settings", lambda: settings)
+    _indexing_settings(context, monkeypatch, rag_index_retry_seconds=1)
+    _fake_embeddings(monkeypatch, fail_times=1)
+    created = upload_document(client, context, filename="retry.txt", content=b"Retry sentinel text.").json()
+    document_id = created["id"]
+    try:
+        client.post(f"{API}/documents/{document_id}/versions/{created['current_version_id']}/publish",
+                    headers=context["headers"])
 
+        _process(document_id)
+        action, status, _step, attempts, error, _count = _jobs(context, document_id)[0]
+        assert (status, attempts) == ("queued", 1)
+        assert "Ollama indisponible" in error and "nouvelle tentative" in error
+
+        # The retry waits for its delay, then succeeds.
+        context["db"].execute("UPDATE ingestion_job SET run_after = now() WHERE document_id = %s", (document_id,))
+        _process(document_id)
+        assert _jobs(context, document_id)[0][1:4] == ("succeeded", None, 2)
+    finally:
+        context["db"].execute("DELETE FROM rag_chunks WHERE document_id = %s", (document_id,))
+
+
+def test_unreadable_document_fails_without_retry_and_can_be_relaunched(client, document_context, monkeypatch):
+    context = document_context
+    _indexing_settings(context, monkeypatch)
     created = upload_document(client, context).json()  # fake PDF: no readable text
-    published = client.post(
-        f"{API}/documents/{created['id']}/versions/{created['current_version_id']}/publish",
-        headers=context["headers"],
-    )
+    document_id = created["id"]
+    client.post(f"{API}/documents/{document_id}/versions/{created['current_version_id']}/publish",
+                headers=context["headers"])
 
-    assert published.status_code == 200, published.text
-    details = client.get(f"{API}/documents/{created['id']}", headers=context["headers"]).json()
+    _process(document_id)
+
+    details = client.get(f"{API}/documents/{document_id}", headers=context["headers"]).json()
     assert details["indexing_status"] == "failed"
     assert details["indexing_message"].startswith("Document illisible")
+    assert _jobs(context, document_id)[0][3] == 1  # no automatic retry for an unreadable file
+
+    first = client.post(f"{API}/documents/{document_id}/reindex", headers=context["headers"])
+    second = client.post(f"{API}/documents/{document_id}/reindex", headers=context["headers"])
+    assert first.status_code == second.status_code == 202
+    assert first.json()["id"] == second.json()["id"]  # one waiting relaunch, not two
+    assert first.json()["status"] == "queued"
+    assert client.post(f"{API}/documents/{document_id}/reindex",
+                       headers={"X-Dev-Role": "direction"}).status_code == 403
+
+
+def test_interrupted_job_is_put_back_in_the_queue(client, document_context):
+    context = document_context
+    created = upload_document(client, context, filename="stuck.txt", content=b"Stuck.").json()
+    client.post(f"{API}/documents/{created['id']}/versions/{created['current_version_id']}/publish",
+                headers=context["headers"])
+    context["db"].execute(
+        "UPDATE ingestion_job SET status = 'running', attempt_count = 1, "
+        "locked_at = now() - interval '1 day' WHERE document_id = %s",
+        (created["id"],),
+    )
+
+    assert indexing_service.recover_stale_jobs() >= 1
+    assert _jobs(context, created["id"])[0][1] == "queued"

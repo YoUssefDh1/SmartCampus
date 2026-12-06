@@ -81,3 +81,27 @@ class DocumentVersionOut(BaseModel):
     is_current: bool
     # Renseigné seulement dans la réponse à l'import : le fichier est illisible ou incomplet.
     extraction_warning: str | None = None
+
+
+class IngestionJobOut(BaseModel):
+    """Un traitement de synchronisation avec la base vectorielle (table ingestion_job)."""
+
+    id: UUID
+    document_id: UUID
+    version_id: UUID | None
+    # add / update / delete : enregistrés automatiquement ; reindex : relance manuelle.
+    action: Literal["add", "update", "delete", "reindex"]
+    # queued = en attente, running = en cours, succeeded = terminé, failed = échoué,
+    # cancelled = couvert par un traitement plus récent du même document.
+    status: IndexingStatus
+    current_step: Literal["extract", "chunk", "embed", "index", "cleanup"] | None
+    attempt_count: int
+    max_attempts: int
+    run_after: datetime
+    embedding_model: str | None
+    passages_count: int | None
+    last_error: str | None
+    requested_by_id: UUID | None
+    created_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
