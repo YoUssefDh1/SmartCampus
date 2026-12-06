@@ -1,0 +1,331 @@
+"""Tests SA-62 : identification du besoin, sélection et appel des outils de l'agent.
+
+- Règles (sans base ni Ollama) : besoin reconnu en français, anglais, tunisien et
+  arabizi ; formation reconnue dans le message ou dans l'historique.
+- Choix par le LLM : son JSON est vérifié avant toute exécution.
+- Outils réels sur la base de démonstration (seed.sql) et parcours complet du chat.
+"""
+import asyncio
+from uuid import UUID, uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.agents import tool_selection, tools
+from app.agents.tool_selection import (NEED_ADMISSION, NEED_COMPARE, NEED_CURRICULUM, NEED_DETAILS,
+                                       NEED_FEES, NEED_HANDOVER, NEED_PREREGISTRATION, NEED_SEARCH, decide,
+                                       detect_need, match_programs, parse_selection, worth_asking_llm)
+from app.agents.tool_selection import select_with_llm as real_select_with_llm
+from app.agents.tools import CatalogProgram, ToolCall, ToolContext
+from app.core.config import Settings
+from app.db.session import get_dict_connection
+from app.main import app
+from app.services import chat_service, llm_service, tool_agent_service
+from tests.conftest import GuestContext, requires_db
+
+client = TestClient(app, raise_server_exceptions=False)
+
+ING_INFO = CatalogProgram(UUID(int=1), "ING-INFO", "Cycle ingénieur en génie informatique", "IIT")
+PREPA = CatalogProgram(UUID(int=2), "PREPA-INT", "Cycle préparatoire intégré", "IIT")
+LIC_GEST = CatalogProgram(UUID(int=3), "LIC-GEST", "Licence en sciences de gestion", "ISB")
+MP_FIN = CatalogProgram(UUID(int=4), "MP-FIN", "Master professionnel en finance", "ISB")
+CATALOG = [ING_INFO, PREPA, LIC_GEST, MP_FIN]
+
+
+# --------------------------------------------------------------------------- besoin
+
+@pytest.mark.parametrize("message, need", [
+    ("Quels sont les frais du génie informatique ?", NEED_FEES),
+    ("How much does the master in finance cost?", NEED_FEES),
+    ("9adech yetkallef el master finance?", NEED_FEES),
+    ("قداش معاليم الماستر؟", NEED_FEES),
+    ("Quels sont les frais d'inscription ?", NEED_FEES),
+    ("Quelles sont les conditions d'admission ?", NEED_ADMISSION),
+    ("chneya les chourout bech nod5ol?", NEED_ADMISSION),
+    ("Quelles matières en première année ?", NEED_CURRICULUM),
+    ("Je veux m'inscrire en licence", NEED_PREREGISTRATION),
+    ("Quels sont les débouchés de cette formation ?", NEED_DETAILS),
+    ("Quelles formations proposez-vous ?", NEED_SEARCH),
+    ("Je veux étudier l'informatique", NEED_SEARCH),
+    ("Je veux parler à un conseiller", NEED_HANDOVER),
+    ("n7eb nahki m3a insan", NEED_HANDOVER),
+    ("Quelle différence entre la prépa et la licence ?", NEED_COMPARE),
+])
+def test_need_is_detected_in_every_language(message, need):
+    assert detect_need(message) == need
+
+
+def test_no_need_for_a_greeting():
+    assert detect_need("Bonjour") is None
+    assert not worth_asking_llm("Bonjour")
+    assert not worth_asking_llm("aslema ya3tik saha")
+    assert worth_asking_llm("Je ne sais pas quoi faire après mon bac")
+
+
+# --------------------------------------------------------------------------- formation
+
+def test_program_is_matched_by_name_school_alias_and_code():
+    assert match_programs(["9adech el master finance fel ISB"], CATALOG) == [MP_FIN]
+    assert match_programs(["Quels sont les frais du génie informatique à l'IIT ?"], CATALOG) == [ING_INFO]
+    assert match_programs(["c'est combien la prépa ?"], CATALOG) == [PREPA]
+    assert match_programs(["Infos sur ING-INFO"], CATALOG)[0] == ING_INFO
+
+
+def test_program_of_another_school_or_unknown_is_not_matched():
+    assert match_programs(["L'informatique à l'ISB"], CATALOG) == []
+    assert match_programs(["Le génie civil"], CATALOG) == []
+
+
+# --------------------------------------------------------------------------- décision par règles
+
+def test_fees_question_calls_the_tuition_tool():
+    decision = decide("Quels sont les frais du génie informatique ?", None, [], CATALOG)
+    assert decision.call == ToolCall("frais_scolarite", {"program_id": str(ING_INFO.id)})
+
+
+def test_followup_takes_the_program_from_the_history():
+    history = [
+        {"role": "user", "content": "Parle-moi du master en finance"},
+        {"role": "assistant", "content": "C'est un master de deux ans."},
+        {"role": "user", "content": "et les frais ?"},
+    ]
+    decision = decide("et les frais ?", None, history, CATALOG)
+    assert decision.call == ToolCall("frais_scolarite", {"program_id": str(MP_FIN.id)})
+
+
+def test_rewritten_query_is_used_to_find_the_program():
+    decision = decide("w el frais mte3ha?", "Quels sont les frais du master en finance ?", [], CATALOG)
+    assert decision.call.name == "frais_scolarite"
+    assert decision.call.arguments == {"program_id": str(MP_FIN.id)}
+
+
+def test_question_without_program_asks_which_one():
+    decision = decide("Quelles sont les conditions ?", None, [], CATALOG)
+    assert decision.call is None
+    assert decision.next_action == "ask_question"
+    assert "which program" in decision.hint
+
+
+def test_two_programs_are_compared():
+    decision = decide("Comparer la licence en gestion et le master finance", None, [], CATALOG)
+    assert decision.call.name == "comparer_formations"
+    assert set(decision.call.arguments["program_ids"]) == {str(LIC_GEST.id), str(MP_FIN.id)}
+
+
+def test_preregistration_gives_conditions_and_next_action():
+    decision = decide("Je veux m'inscrire au master en finance", None, [], CATALOG)
+    assert decision.call == ToolCall("conditions_admission", {"program_id": str(MP_FIN.id)})
+    assert decision.next_action == "start_preregistration"
+
+
+def test_search_uses_the_student_interest_and_school():
+    decision = decide("Je veux étudier l'informatique à l'IIT", None, [], CATALOG)
+    assert decision.call == ToolCall("rechercher_formations", {"query": "informatique", "school": "IIT"})
+
+
+def test_handover_and_greeting():
+    assert decide("Je veux parler à un conseiller", None, [], CATALOG).call.name == "relais_humain"
+    assert decide("Bonjour", None, [], CATALOG).call is None
+
+
+# --------------------------------------------------------------------------- choix par le LLM
+
+def test_llm_choice_is_checked_before_use():
+    assert parse_selection('{"tool": "frais_scolarite", "program_code": "mp-fin"}', CATALOG) == \
+        ToolCall("frais_scolarite", {"program_id": str(MP_FIN.id)}, "llm")
+    assert parse_selection('Voici : {"tool": "relais_humain"}', CATALOG) == ToolCall("relais_humain", {}, "llm")
+    assert parse_selection('{"tool": "none"}', CATALOG) is None
+    assert parse_selection('{"tool": "supprimer_base"}', CATALOG) is None          # outil inconnu
+    assert parse_selection('{"tool": "frais_scolarite", "program_code": "XX"}', CATALOG) is None
+    assert parse_selection('{"tool": "comparer_formations", "program_codes": ["MP-FIN"]}', CATALOG) is None
+    assert parse_selection("je ne sais pas", CATALOG) is None
+
+
+def test_llm_selection_sends_tools_and_catalog(monkeypatch):
+    seen = {}
+
+    async def fake_generate_reply(messages, **kwargs):
+        seen["prompt"], seen["kwargs"] = messages[0]["content"], kwargs
+        return '{"tool": "fiche_formation", "program_code": "PREPA-INT"}'
+
+    monkeypatch.setattr(llm_service, "generate_reply", fake_generate_reply)
+    call = asyncio.run(real_select_with_llm("Je sais pas quoi faire après le bac", CATALOG, settings=Settings()))
+    assert call == ToolCall("fiche_formation", {"program_id": str(PREPA.id)}, "llm")
+    assert "frais_scolarite" in seen["prompt"] and "PREPA-INT" in seen["prompt"]
+    assert seen["kwargs"]["temperature"] == 0
+
+
+# --------------------------------------------------------------------------- outils réels (base de démo)
+
+def _real_program(code: str) -> CatalogProgram:
+    with get_dict_connection() as conn:
+        catalog = tool_agent_service.load_catalog(conn)
+    return next(program for program in catalog if program.code == code)
+
+
+def _run(call: ToolCall) -> tools.ToolResult:
+    with get_dict_connection() as conn:
+        return tools.execute(call, conn, ToolContext(conversation_id=None, message="test"))
+
+
+@requires_db
+def test_tuition_tool_returns_official_amounts():
+    result = _run(ToolCall("frais_scolarite", {"program_id": str(_real_program("ING-INFO").id)}))
+    assert result.next_action == "explain_program"
+    assert "Frais de scolarité (2026-2027) : 7 800 TND" in result.text
+
+
+@requires_db
+def test_admission_curriculum_and_sheet_tools():
+    program_id = str(_real_program("ING-INFO").id)
+    assert "Conditions officielles" in _run(ToolCall("conditions_admission", {"program_id": program_id})).text
+    assert "Année 1" in _run(ToolCall("programme_etudes", {"program_id": program_id})).text
+    sheet = _run(ToolCall("fiche_formation", {"program_id": program_id})).text
+    assert "Cycle ingénieur en génie informatique" in sheet and "IIT" in sheet
+
+
+@requires_db
+def test_search_tool_falls_back_to_the_whole_catalog():
+    found = _run(ToolCall("rechercher_formations", {"query": "informatique", "school": None})).text
+    assert "ING-INFO" in found
+    fallback = _run(ToolCall("rechercher_formations", {"query": "civil", "school": None})).text
+    assert "Aucune formation du catalogue ne correspond à « civil »" in fallback
+    assert "MP-FIN" in fallback
+
+
+@requires_db
+def test_compare_tool_lists_both_programs():
+    ids = [str(_real_program("LIC-GEST").id), str(_real_program("MP-FIN").id)]
+    result = _run(ToolCall("comparer_formations", {"program_ids": ids}))
+    assert result.next_action == "compare_programs"
+    assert "Licence en sciences de gestion" in result.text and "Master professionnel en finance" in result.text
+
+
+def test_unknown_tool_is_refused():
+    with pytest.raises(tools.ToolError):
+        tools.execute(ToolCall("supprimer_base"), conn=None, context=ToolContext(None, "x"))
+
+
+# --------------------------------------------------------------------------- parcours complet du chat
+
+def _capture_llm(monkeypatch, settings: Settings | None = None) -> list:
+    calls = []
+
+    async def fake_generate_reply(messages):
+        calls.append(messages)
+        return "Réponse test."
+
+    monkeypatch.setattr(chat_service, "generate_reply", fake_generate_reply)
+    monkeypatch.setattr(chat_service, "get_settings", lambda: settings or Settings(rag_enabled=False))
+    return calls
+
+
+@requires_db
+def test_chat_calls_the_tuition_tool_and_traces_it(guest: GuestContext, monkeypatch):
+    calls = _capture_llm(monkeypatch)
+    response = client.post("/api/v1/chat/message", headers=guest.headers,
+                           json={"message": "Quels sont les frais du génie informatique à l'IIT ?"})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["tools_used"] == ["frais_scolarite"]
+    assert body["next_action"] == "explain_program"
+    assert body["sources"] == []  # les sources restent celles du RAG
+    system_prompt = calls[0][0]["content"]
+    assert '<tool_result name="frais_scolarite">' in system_prompt
+    assert "7 800 TND" in system_prompt
+    with get_dict_connection() as conn:
+        run = conn.execute("SELECT status, tool_calls FROM agent_run WHERE conversation_id = %s",
+                           (body["session_id"],)).fetchone()
+        message = conn.execute("SELECT next_action, agent_run_id FROM message WHERE conversation_id = %s "
+                               "AND role = 'assistant'", (body["session_id"],)).fetchone()
+    assert run["status"] == "success" and run["tool_calls"][0]["tool"] == "frais_scolarite"
+    assert message["next_action"] == "explain_program" and message["agent_run_id"] is not None
+
+
+@requires_db
+def test_chat_opens_one_handover_per_conversation(guest: GuestContext, monkeypatch):
+    _capture_llm(monkeypatch)
+    first = client.post("/api/v1/chat/message", headers=guest.headers,
+                        json={"message": "Je veux parler à un conseiller"}).json()
+    assert first["pending_action"]["tool"] == "relais_humain"  # SA-63 : confirmation d'abord
+    confirmed = client.post("/api/v1/chat/message", headers=guest.headers,
+                            json={"session_id": first["session_id"], "message": "oui"}).json()
+    assert confirmed["next_action"] == "handover_human"
+    assert confirmed["tools_used"] == ["relais_humain"]
+    client.post("/api/v1/chat/message", headers=guest.headers,
+                json={"session_id": first["session_id"], "message": "Je veux parler à un conseiller"})
+    with get_dict_connection() as conn:
+        rows = conn.execute("SELECT reason, status FROM handover WHERE conversation_id = %s",
+                            (first["session_id"],)).fetchall()
+    assert rows == [{"reason": "user_request", "status": "open"}]
+
+
+@requires_db
+def test_chat_uses_the_llm_choice_when_rules_find_nothing(guest: GuestContext, monkeypatch):
+    calls = _capture_llm(monkeypatch)
+    prepa = _real_program("PREPA-INT")
+
+    async def choose(message, catalog, *, settings):
+        assert prepa in catalog
+        return ToolCall("fiche_formation", {"program_id": str(prepa.id)}, "llm")
+
+    monkeypatch.setattr(tool_selection, "select_with_llm", choose)
+    body = client.post("/api/v1/chat/message", headers=guest.headers,
+                       json={"message": "Je ne sais pas quoi faire après mon bac"}).json()
+    assert body["tools_used"] == ["fiche_formation"]
+    assert "Cycle préparatoire intégré" in calls[0][0]["content"]
+
+
+@requires_db
+def test_chat_works_as_before_when_tools_are_disabled(guest: GuestContext, monkeypatch):
+    calls = _capture_llm(monkeypatch, Settings(rag_enabled=False, agent_tools_enabled=False))
+    body = client.post("/api/v1/chat/message", headers=guest.headers,
+                       json={"message": "Quels sont les frais du génie informatique ?"}).json()
+    assert body["tools_used"] == [] and body["next_action"] == "ask_question"
+    assert "<tool_result" not in calls[0][0]["content"]
+
+
+@requires_db
+def test_a_broken_tool_never_breaks_the_chat(guest: GuestContext, monkeypatch):
+    calls = _capture_llm(monkeypatch)
+
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("panne simulée")
+
+    monkeypatch.setattr(tools, "execute", broken)
+    response = client.post("/api/v1/chat/message", headers=guest.headers,
+                           json={"message": "Quels sont les frais du génie informatique ?"})
+    assert response.status_code == 200, response.text
+    assert response.json()["reply"] == "Réponse test."
+    assert response.json()["tools_used"] == []
+    assert "<tool_result" not in calls[0][0]["content"]
+
+
+def test_tool_names_copied_by_the_model_are_removed_from_the_reply():
+    reply = "Les frais sont de 7 800 TND pour 2026-2027. [frais_scolarite]"
+    assert tool_agent_service.strip_tool_mentions(reply) == "Les frais sont de 7 800 TND pour 2026-2027."
+    assert tool_agent_service.strip_tool_mentions("Voir `fiche_formation` ici.") == "Voir ici."
+    assert tool_agent_service.strip_tool_mentions("Selon le guide [1], c'est ouvert.") == \
+        "Selon le guide [1], c'est ouvert."  # les citations des documents restent
+
+
+@requires_db
+def test_chat_reply_never_shows_the_tool_name(guest: GuestContext, monkeypatch):
+    async def copies_the_tool_name(messages):
+        return "Les frais sont de 7 800 TND. [frais_scolarite]"
+
+    monkeypatch.setattr(chat_service, "generate_reply", copies_the_tool_name)
+    monkeypatch.setattr(chat_service, "get_settings", lambda: Settings(rag_enabled=False))
+    body = client.post("/api/v1/chat/message", headers=guest.headers,
+                       json={"message": "Quels sont les frais du génie informatique ?"}).json()
+    assert body["reply"] == "Les frais sont de 7 800 TND."
+
+
+def test_run_tool_step_without_database_returns_an_empty_step():
+    from contextlib import nullcontext
+
+    step = asyncio.run(tool_agent_service.run_tool_step(
+        message="Quels sont les frais ?", search_query=None, history=[], conversation_id=str(uuid4()),
+        settings=Settings(), connect=lambda: nullcontext(object()),
+    ))
+    assert step == tool_agent_service.ToolStep()

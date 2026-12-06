@@ -1,0 +1,324 @@
+"""Identification du besoin du candidat et choix de l'outil (SA-62).
+
+1. Règles d'abord (sans LLM, donc rapides et testables) : mots-clés en français,
+   anglais, tunisien et arabizi pour reconnaître le besoin, puis les noms des
+   formations du catalogue pour savoir de quelle formation il parle.
+2. Si les règles ne reconnaissent rien, le LLM peut choisir l'outil : il répond en
+   JSON, et ce JSON est vérifié (outil connu, code de formation existant) avant
+   toute exécution.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import re
+import unicodedata
+from dataclasses import dataclass
+
+from app.agents.profile import extract_profile_signals
+from app.agents.tools import PROGRAM_TOOLS, TOOLS, CatalogProgram, ToolCall
+from app.core.config import Settings
+from app.core.errors import AIUnavailableError
+from app.services import llm_service
+
+logger = logging.getLogger(__name__)
+
+NEED_HANDOVER = "handover"
+NEED_COMPARE = "compare"
+NEED_FEES = "fees"
+NEED_ADMISSION = "admission"
+NEED_CURRICULUM = "curriculum"
+NEED_PREREGISTRATION = "preregistration"
+NEED_DETAILS = "details"
+NEED_SEARCH = "search"
+
+# Ordre = priorité : « frais d'inscription » est une question de frais, pas une inscription.
+NEED_RULES: tuple[tuple[str, re.Pattern], ...] = tuple((need, re.compile(pattern)) for need, pattern in (
+    (NEED_HANDOVER,
+     r"\b(?:conseill(?:er|ere)|humain|personne reelle|vraie personne|"
+     r"parler (?:a|avec) (?:quelqu un|une personne|un responsable|un conseiller|l administration)|"
+     r"reclamation|plainte|advisor|human|real person|talk to (?:someone|a person)|"
+     r"speak (?:to|with) (?:someone|a person)|nahki m3a|nehki m3a|n7eb nahki|nheb nahki|"
+     r"مستشار|نحكي مع|انسان)\b"),
+    (NEED_COMPARE,
+     r"\b(?:compar\w*|differences?|versus|vs|lequel choisir|laquelle choisir|which is better|"
+     r"farq|الفرق|نقارن)\b"),
+    (NEED_FEES,
+     r"\b(?:frais|prix|cout\w*|tarifs?|payer|paiements?|mensualites?|tranches?|fees?|costs?|"
+     r"prices?|tuition|how much|9adech|9addech|qadech|kadech|chhal|flous|"
+     r"قداش|بقداش|معاليم|فلوس|الثمن)\b"),
+    (NEED_ADMISSION,
+     r"\b(?:admission\w*|admis|admissible|conditions?|prerequis|pre requis|criteres?|acces|"
+     r"eligib\w*|requirements?|chourout|chrout|nod5ol|nodkhol|nedkhol|شروط|القبول|ندخل)\b"),
+    (NEED_CURRICULUM,
+     r"\b(?:matieres?|modules?|cours|curriculum|plan d etudes?|programme d etudes?|"
+     r"programme des cours|programme pedagogique|subjects?|courses?|ects|credits?|semestres?|"
+     r"na9raw|nakraw|المواد|نقراو)\b"),
+    (NEED_PREREGISTRATION,
+     r"\b(?:pre ?inscri\w*|inscri\w*|candidater|candidature|postuler|register|registration|"
+     r"apply|enrol\w*|nsajel|nsajjel|نسجل|التسجيل)\b"),
+    (NEED_DETAILS,
+     r"\b(?:debouches?|metiers?|carrieres?|emplois?|duree|combien d annees|"
+     r"langues? d enseignement|specialites?|parcours|career\w*|jobs?|tell me about|"
+     r"nekhdem|nakhdem|khedma|نخدم|خدمة)\b"),
+    (NEED_SEARCH,
+     r"\b(?:formations?|filieres?|etudier|orientation|que choisir|quoi etudier|programs?|"
+     r"degrees?|study|na9ra|nakra|نقرا|اختصاص\w*)\b"),
+))
+
+TOOL_FOR_NEED = {
+    NEED_FEES: "frais_scolarite",
+    NEED_ADMISSION: "conditions_admission",
+    NEED_CURRICULUM: "programme_etudes",
+    NEED_DETAILS: "fiche_formation",
+}
+NEEDS_PROGRAM = {NEED_FEES, NEED_ADMISSION, NEED_CURRICULUM, NEED_DETAILS, NEED_PREREGISTRATION, NEED_COMPARE}
+
+# Mots trop courants dans les noms de formations pour en désigner une seule.
+STOP_WORDS = {"en", "de", "des", "du", "la", "le", "les", "l", "d", "et", "a", "au", "aux", "the", "in", "of"}
+GENERIC_WORDS = {"cycle", "licence", "license", "master", "mastere", "ingenieur", "genie", "sciences",
+                 "science", "professionnel", "professionnelle", "national", "nationale", "integre",
+                 "integree", "diplome", "bachelor", "formation"}
+ALIASES = {"info": "informatique", "informatiques": "informatique", "prepa": "preparatoire",
+           "preparatoires": "preparatoire", "management": "gestion", "finances": "finance"}
+INTEREST_QUERIES = {"Informatique": "informatique", "Gestion": "gestion",
+                    "Génie Civil": "civil", "Génie Industriel": "industriel"}
+
+GREETING = re.compile(r"\b(?:bonjour|bonsoir|salut|merci|hello|hi|thanks|thank you|aslema|ahla|"
+                      r"ya3tik saha|y3aychek|عسلامة|السلام|شكرا|يعطيك الصحة)\b")
+HISTORY_USER_MESSAGES = 3
+SELECTION_MAX_TOKENS = 80
+
+CLARIFY_HINT = (
+    "\nThe student asked about a specific program detail without naming the program. If the "
+    "excerpts and the conversation do not make clear which program is meant, ask the student "
+    "which program and school they mean."
+)
+PREREGISTRATION_HINT = (
+    "\nThe student wants to apply or pre-register. Never claim that an application was "
+    "submitted. Explain that the next step is to create a SmartCampus account on the "
+    "registration page, and that a school representative reviews every application. Do not "
+    "invent dates, documents or deadlines."
+)
+
+SELECTION_PROMPT = """\
+You are the tool selector of SmartCampus, a university orientation assistant.
+Choose the ONE tool that best helps answer the student's latest message, or "none".
+The student may write in French, English, Tunisian Arabic or Arabizi.
+
+Tools:
+@@TOOLS@@
+
+Programs in the official catalog (code: name, school):
+@@PROGRAMS@@
+
+Rules:
+- Use a program code only if the student clearly refers to that program.
+- Greetings, thanks, small talk and questions these tools cannot answer: "none".
+- Answer with ONE line of JSON and nothing else, for example:
+{"tool": "frais_scolarite", "program_code": "ING-INFO"}
+{"tool": "rechercher_formations", "query": "informatique", "school": null}
+{"tool": "none"}
+"""
+
+
+@dataclass
+class Decision:
+    need: str | None = None
+    call: ToolCall | None = None
+    next_action: str | None = None  # imposé par le besoin ; sinon celui de l'outil
+    hint: str = ""
+
+
+# --------------------------------------------------------------------------- texte
+
+def normalize(text: str) -> str:
+    """Minuscules, sans accents ni apostrophes : « Génie l'IIT » -> « genie l iit »."""
+    text = unicodedata.normalize("NFKD", text.casefold())
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    return re.sub(r"[’'`´\-_/]", " ", text)
+
+
+def _words(text: str) -> set[str]:
+    return {ALIASES.get(word, word) for word in re.findall(r"\w+", normalize(text))}
+
+
+def detect_need(text: str | None) -> str | None:
+    if not text:
+        return None
+    normalized = normalize(text)
+    for need, pattern in NEED_RULES:
+        if pattern.search(normalized):
+            return need
+    return None
+
+
+def worth_asking_llm(message: str) -> bool:
+    """Pas d'appel LLM pour une salutation ou un message de deux mots."""
+    words = re.findall(r"\w+", message)
+    if len(words) < 3:
+        return False
+    return not (GREETING.search(normalize(message)) and len(words) <= 5)
+
+
+# --------------------------------------------------------------------------- formations
+
+def mentioned_schools(text: str, catalog: list[CatalogProgram]) -> list[str]:
+    words = _words(text)
+    return sorted({p.school for p in catalog if p.school.casefold() in words})
+
+
+def scored_matches(texts: list[str | None], catalog: list[CatalogProgram]) -> list[tuple[int, CatalogProgram]]:
+    """Formations du catalogue citées dans le texte, de la plus probable à la moins probable."""
+    joined = " ".join(text for text in texts if text)
+    if not joined.strip():
+        return []
+    words = _words(joined)
+    normalized = normalize(joined)
+    schools = set(school.casefold() for school in mentioned_schools(joined, catalog))
+    scored = []
+    for program in catalog:
+        if schools and program.school.casefold() not in schools:
+            continue  # l'étudiant parle d'une autre école
+        name_words = _words(program.name) - STOP_WORDS
+        strong_hits = (name_words - GENERIC_WORDS) & words
+        code_hit = re.search(rf"\b{re.escape(normalize(program.code))}\b", normalized) is not None
+        if not strong_hits and not code_hit:
+            continue
+        score = 2 * len(strong_hits) + len(name_words & GENERIC_WORDS & words) + (5 if code_hit else 0)
+        scored.append((score, program))
+    scored.sort(key=lambda item: item[0], reverse=True)
+    return scored
+
+
+def match_programs(texts: list[str | None], catalog: list[CatalogProgram]) -> list[CatalogProgram]:
+    return [program for _, program in scored_matches(texts, catalog)]
+
+
+def _history_matches(message: str, history: list[dict],
+                     catalog: list[CatalogProgram]) -> list[tuple[int, CatalogProgram]]:
+    """Question de suivi (« et les frais ? ») : la formation est dans les messages précédents."""
+    previous = list(history)
+    if previous and previous[-1].get("role") == "user" and previous[-1].get("content") == message:
+        previous = previous[:-1]
+    user_messages = [row for row in reversed(previous) if row.get("role") == "user"][:HISTORY_USER_MESSAGES]
+    for row in user_messages:
+        found = scored_matches([str(row.get("content", ""))], catalog)
+        if found:
+            return found
+    last_assistant = next((row for row in reversed(previous) if row.get("role") == "assistant"), None)
+    if last_assistant:
+        found = scored_matches([str(last_assistant.get("content", ""))], catalog)
+        if len(found) == 1:
+            return found
+    return []
+
+
+def _search_arguments(texts: list[str | None], catalog: list[CatalogProgram]) -> dict:
+    joined = " ".join(text for text in texts if text)
+    interests = extract_profile_signals(joined)["interests"]
+    query = next((INTEREST_QUERIES[i] for i in interests if i in INTEREST_QUERIES), None)
+    schools = mentioned_schools(joined, catalog)
+    return {"query": query, "school": schools[0] if len(schools) == 1 else None}
+
+
+# --------------------------------------------------------------------------- décision par règles
+
+def decide(message: str, search_query: str | None, history: list[dict],
+           catalog: list[CatalogProgram]) -> Decision:
+    texts = [message, search_query]
+    need = detect_need(message) or detect_need(search_query)
+    matches = scored_matches(texts, catalog)
+    if need in NEEDS_PROGRAM and not matches:
+        matches = _history_matches(message, history, catalog)
+    programs = [program for _, program in matches]
+    # Plusieurs formations à égalité : la question les concerne toutes.
+    tied = [program for score, program in matches if matches and score == matches[0][0]]
+
+    if need == NEED_HANDOVER:
+        return Decision(need, ToolCall("relais_humain"))
+
+    if need == NEED_COMPARE or (need in TOOL_FOR_NEED and len(tied) > 1):
+        candidates = programs if need == NEED_COMPARE else tied
+        if len(candidates) >= 2:
+            ids = [str(p.id) for p in candidates[:3]]
+            return Decision(need, ToolCall("comparer_formations", {"program_ids": ids}))
+        if candidates:
+            return Decision(need, ToolCall("fiche_formation", {"program_id": str(candidates[0].id)}))
+        return Decision(need, ToolCall("rechercher_formations", _search_arguments(texts, catalog)))
+
+    if need in TOOL_FOR_NEED:
+        if programs:
+            return Decision(need, ToolCall(TOOL_FOR_NEED[need], {"program_id": str(programs[0].id)}))
+        return Decision(need, None, next_action="ask_question", hint=CLARIFY_HINT)
+
+    if need == NEED_PREREGISTRATION:
+        call = (ToolCall("conditions_admission", {"program_id": str(programs[0].id)})
+                if programs else None)
+        return Decision(need, call, next_action="start_preregistration", hint=PREREGISTRATION_HINT)
+
+    if need == NEED_SEARCH:
+        return Decision(need, ToolCall("rechercher_formations", _search_arguments(texts, catalog)))
+
+    if programs:
+        # Aucun besoin précis, mais une formation est citée : on donne sa fiche.
+        return Decision(None, ToolCall("fiche_formation", {"program_id": str(programs[0].id)}))
+    return Decision()
+
+
+# --------------------------------------------------------------------------- choix par le LLM
+
+def parse_selection(raw: str, catalog: list[CatalogProgram]) -> ToolCall | None:
+    """Vérifie le JSON du LLM : outil connu, codes de formation existants. Sinon, aucun outil."""
+    match = re.search(r"\{.*?\}", raw or "", re.S)
+    if not match:
+        return None
+    try:
+        data = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    name = str(data.get("tool") or "none").strip()
+    if name not in TOOLS:
+        return None
+    by_code = {program.code.casefold(): program for program in catalog}
+
+    if name in PROGRAM_TOOLS:
+        program = by_code.get(str(data.get("program_code") or "").strip().casefold())
+        return ToolCall(name, {"program_id": str(program.id)}, "llm") if program else None
+    if name == "comparer_formations":
+        codes = data.get("program_codes")
+        if not isinstance(codes, list):
+            return None
+        programs = list(dict.fromkeys(by_code[c.strip().casefold()] for c in codes
+                                      if isinstance(c, str) and c.strip().casefold() in by_code))
+        if len(programs) < 2:
+            return None
+        return ToolCall(name, {"program_ids": [str(p.id) for p in programs[:3]]}, "llm")
+    if name == "rechercher_formations":
+        query = data.get("query")
+        school = data.get("school")
+        schools = {program.school.casefold(): program.school for program in catalog}
+        return ToolCall(name, {
+            "query": query.strip()[:100] if isinstance(query, str) and query.strip() else None,
+            "school": schools.get(school.strip().casefold()) if isinstance(school, str) else None,
+        }, "llm")
+    return ToolCall(name, {}, "llm")
+
+
+async def select_with_llm(message: str, catalog: list[CatalogProgram], *,
+                          settings: Settings) -> ToolCall | None:
+    tools_text = "\n".join(f"- {tool.name} : {tool.description} Format : {tool.arguments}"
+                           for tool in TOOLS.values())
+    programs_text = "\n".join(f"- {p.code} : {p.name} ({p.school})" for p in catalog) or "(aucune)"
+    prompt = SELECTION_PROMPT.replace("@@TOOLS@@", tools_text).replace("@@PROGRAMS@@", programs_text)
+    messages = [{"role": "system", "content": prompt}, {"role": "user", "content": message}]
+    try:
+        raw = await llm_service.generate_reply(
+            messages, settings=settings, temperature=0, max_tokens=SELECTION_MAX_TOKENS
+        )
+    except AIUnavailableError:
+        logger.warning("Choix d'outil par le LLM impossible : on continue sans outil.")
+        return None
+    return parse_selection(raw, catalog)
