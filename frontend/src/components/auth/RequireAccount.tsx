@@ -29,7 +29,9 @@ export default function RequireAccount({ roles, children }: { roles: string[]; c
         <div className="auth-panel">
           <h1>Espace réservé</h1>
           <p className="muted">
-            Cet espace est réservé aux comptes candidats. Vous êtes connecté avec un compte du personnel.
+            {roles.includes("candidate")
+              ? "Cet espace est réservé aux comptes candidats. Vous êtes connecté avec un compte du personnel."
+              : "Votre compte n'a pas accès à cet espace. Connectez-vous avec un compte autorisé."}
           </p>
           <Link className="btn" href={homeFor(session.user.role)}>Aller à mon espace</Link>
         </div>
