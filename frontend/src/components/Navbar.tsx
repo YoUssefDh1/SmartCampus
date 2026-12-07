@@ -10,14 +10,16 @@ import { SCHOOLS } from "@/lib/schools";
 
 interface NavItem { href: string; label: string }
 
+const HOME: NavItem = { href: "/", label: "Accueil" };
+
 /** Les liens dépendent de qui regarde : un visiteur ne voit pas l'espace du personnel,
- * un responsable ne voit que ses outils. */
+ * un responsable ne voit que ses outils. L'accueil reste accessible à tous, connectés compris. */
 function linksFor(role: string | null): NavItem[] {
-  if (!role) return [{ href: "/", label: "Accueil" }, { href: "/programs", label: "Formations" }];
-  if (role === "candidate") return [{ href: "/programs", label: "Formations" }, { href: "/candidate", label: "Mon dossier" }];
+  if (!role) return [HOME, { href: "/programs", label: "Formations" }];
+  if (role === "candidate") return [HOME, { href: "/programs", label: "Formations" }, { href: "/candidate", label: "Mon dossier" }];
   const tools = toolsFor(role).map((tool) => ({ href: tool.href, label: tool.label }));
   // Un seul outil : l'accueil de l'espace y renvoie directement, inutile de l'afficher.
-  return tools.length === 1 ? tools : [{ href: "/manager", label: "Espace responsable" }, ...tools];
+  return [HOME, ...(tools.length === 1 ? tools : [{ href: "/manager", label: "Espace responsable" }, ...tools])];
 }
 
 export default function Navbar() {
@@ -47,7 +49,7 @@ export default function Navbar() {
 
   return (
     <header className="nav">
-      <Link href={session ? homeFor(session.user.role) : "/"} className="brand" aria-label="SmartCampus, IIT et ISB, accueil">
+      <Link href="/" className="brand" aria-label="SmartCampus, IIT et ISB : retour à l'accueil">
         <span className="brand-wordmark">Smart<span>Campus</span></span>
         <span className="brand-schools" aria-hidden="true">
           {SCHOOLS.map((school) => (
@@ -82,6 +84,11 @@ export default function Navbar() {
               aria-current={current ? "page" : undefined}
               onClick={close}
             >
+              {link.href === "/" && (
+                <svg className="nav-home-icon" aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                  <path d="M3.5 9 10 3.5 16.5 9M5.5 7.5v8.5h3.25v-4.5h2.5V16h3.25V7.5" />
+                </svg>
+              )}
               {link.label}
             </Link>
           );
