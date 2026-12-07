@@ -41,6 +41,18 @@ def no_query_rewrite(monkeypatch):
     monkeypatch.setattr(chat_service, "rewrite_search_query", keep_original)
 
 
+@pytest.fixture(autouse=True)
+def no_llm_tool_selection(monkeypatch):
+    """Le choix d'outil par le LLM (SA-62) appelle Ollama : désactivé par défaut dans les tests.
+    Un test qui veut le vérifier remplace `tool_selection.select_with_llm` lui-même."""
+    from app.agents import tool_selection
+
+    async def no_tool(*_args, **_kwargs):
+        return None
+
+    monkeypatch.setattr(tool_selection, "select_with_llm", no_tool)
+
+
 @pytest.fixture(scope="session")
 def client():
     with TestClient(app, raise_server_exceptions=False) as c:

@@ -86,6 +86,17 @@ class Settings(BaseSettings):
     # Délai avant la 1re relance automatique d'un échec (doublé à chaque tentative).
     rag_index_retry_seconds: int = Field(default=30, ge=1)
 
+    # Agent : sélection et appel des outils métier (SA-62). Les règles choisissent l'outil
+    # (catalogue officiel, relais humain) ; false = chat RAG seul, comme avant.
+    agent_tools_enabled: bool = True
+    # Si les règles ne reconnaissent pas le besoin, le LLM choisit l'outil (un appel de plus).
+    agent_tool_llm_fallback: bool = True
+    # Sécurité des actions (SA-63) : budget d'appels d'outils par session visiteur sur une
+    # fenêtre de temps, et délai pour confirmer une action qui modifie des données.
+    agent_tool_calls_per_window: int = Field(default=15, gt=0)
+    agent_tool_window_minutes: int = Field(default=10, gt=0)
+    agent_confirmation_ttl_minutes: int = Field(default=10, gt=0)
+
     # Documents officiels
     documents_storage_dir: str = "data/official_documents"
     document_max_upload_bytes: int = Field(default=10 * 1024 * 1024, gt=0)

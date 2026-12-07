@@ -13,7 +13,7 @@ from app.agents.query_rewriter import rewrite_search_query
 from app.core.config import Settings, get_settings
 from app.db.session import get_dict_connection
 from app.schemas.chat import ChatRequest, ChatResponse
-from app.services import memory_service
+from app.services import memory_service, tool_agent_service
 from app.services.guest_service import check_guest_message_allowed
 from app.services.llm_service import generate_reply
 from app.services.rag_service import RetrievedChunk, retrieve
@@ -316,6 +316,15 @@ async def send_message(request: ChatRequest, guest_session_id: str) -> ChatRespo
         queries = [request.message, search_query] if search_query else request.message
         sources = await retrieve(queries, settings=settings)
 
+    # SA-62 : l'agent identifie le besoin, choisit un outil métier et l'exécute.
+    tool_step = tool_agent_service.ToolStep()
+    if reply is None and not history_recall:
+        tool_step = await tool_agent_service.run_tool_step(
+            message=request.message, search_query=search_query, history=history,
+            conversation_id=conversation_id, settings=settings, connect=get_dict_connection,
+            guest_session_id=guest_session_id, language=detection.language,
+        )
+
     if reply is None:
         # La consigne de langue vient en dernier : les petits modèles suivent surtout la
         # fin du prompt, et les extraits (en français) placés avant l'emporteraient sinon.
@@ -326,12 +335,18 @@ async def send_message(request: ChatRequest, guest_session_id: str) -> ChatRespo
                              settings.rag_enabled,
                              history_recall=history_recall,
                          )
+                         + tool_step.directive
                          + _profile_directive(profile_draft)
                          + _language_directive(
                              detection, reply_in_dialect=settings.llm_reply_in_dialect
                          ))
         messages = [{"role": "system", "content": system_prompt}, *llm_history]
-        reply = _clean_reply(await generate_reply(messages), sources)
+        reply = tool_agent_service.strip_tool_mentions(
+            _clean_reply(await generate_reply(messages), sources)
+        )
+        if tool_step.confirmation_question:
+            # SA-63 : la question de confirmation est écrite par le Backend, pas par le modèle.
+            reply = f"{reply}\n\n{tool_step.confirmation_question}"
 
     sources_payload = [
         {"source_id": source.source_id, "title": source.title,
@@ -339,8 +354,10 @@ async def send_message(request: ChatRequest, guest_session_id: str) -> ChatRespo
         for source in sources
     ]
     with get_dict_connection() as connection:
-        memory_service.save_message(connection, conversation_id, "assistant", reply,
-                                    language=chat_language, sources=sources_payload)
+        saved = memory_service.save_message(connection, conversation_id, "assistant", reply,
+                                            language=chat_language, sources=sources_payload,
+                                            next_action=tool_step.next_action)
+        tool_agent_service.link_agent_run(connection, saved, tool_step.agent_run_id)
 
     return ChatResponse(
         session_id=conversation_id,
@@ -349,4 +366,7 @@ async def send_message(request: ChatRequest, guest_session_id: str) -> ChatRespo
         sources=sources_payload,
         profile_updates=profile_draft,
         messages_remaining=messages_remaining,
+        next_action=tool_step.next_action,
+        tools_used=tool_step.tools_used,
+        pending_action=tool_step.pending_action,
     )

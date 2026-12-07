@@ -28,6 +28,15 @@ class ChatSource(BaseModel):
     page: int | None = None
 
 
+class PendingAction(BaseModel):
+    """Action proposée par l'agent qui attend le « oui » explicite de l'étudiant (SA-63)."""
+
+    id: str
+    tool: str
+    summary: str
+    expires_at: datetime
+
+
 class ChatResponse(BaseModel):
     session_id: str
     reply: str
@@ -43,6 +52,10 @@ class ChatResponse(BaseModel):
         "start_preregistration",
         "handover_human",
     ] = "ask_question"
+    # Outils métier appelés par l'agent pour préparer cette réponse (SA-62).
+    tools_used: list[str] = Field(default_factory=list)
+    # Action en attente de confirmation (« oui » / « non ») : rien n'est encore modifié (SA-63).
+    pending_action: PendingAction | None = None
 
 
 class ChatMessageItem(BaseModel):
