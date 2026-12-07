@@ -12,6 +12,13 @@ describe("landingFor", () => {
     expect(landingFor("interviewer", "/candidate?program=abc#preinscription")).toBe("/manager");
   });
 
+  it("ignores a staff tool the role does not have", () => {
+    expect(landingFor("interviewer", "/manager/catalog")).toBe("/manager");
+    expect(landingFor("advisor", "/manager/equivalence-reports")).toBe("/manager");
+    expect(landingFor("interviewer", "/manager/appointments")).toBe("/manager/appointments");
+    expect(landingFor("admin", "/manager/catalog")).toBe("/manager/catalog");
+  });
+
   it("ignores a staff page requested before a candidate login", () => {
     expect(landingFor("candidate", "/manager/preregistrations?dossier=1")).toBe("/candidate");
   });

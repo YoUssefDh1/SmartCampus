@@ -1,6 +1,7 @@
 // Session du compte connecté (candidat, responsable, admin…).
 // Volontairement séparée du jeton visiteur du chat (token.ts) : le chat ne fonctionne
 // qu'avec une session visiteur, se connecter ne doit donc pas la remplacer.
+import { toolsFor } from "@/lib/auth/roles";
 import type { AuthUser } from "@/types/api";
 
 export interface AuthSession {
@@ -69,19 +70,26 @@ export function homeFor(role: string): string {
   return STAFF_ROLES.has(role) ? "/manager" : "/candidate";
 }
 
+/** Le rôle peut-il ouvrir cette page réservée ? Les pages publiques sont toujours ouvertes. */
+function canOpen(role: string, path: string): boolean {
+  const within = (base: string) => path === base || path.startsWith(`${base}/`);
+  if (within("/candidate")) return !STAFF_ROLES.has(role);
+  if (within("/manager")) {
+    if (!STAFF_ROLES.has(role)) return false;
+    // L'accueil de l'espace est ouvert à tout le personnel ; chaque outil, aux seuls rôles qui l'ont.
+    return path === "/manager" || toolsFor(role).some((tool) => within(tool.href));
+  }
+  return true;
+}
+
 /**
  * Où envoyer un compte après connexion : l'adresse demandée si son rôle peut l'ouvrir, sinon son
- * propre espace. Un responsable arrivé avec ?next=/candidate (lien d'un candidat, session précédente)
- * ne tombe pas sur « Espace réservé ».
+ * propre espace. Un compte arrivé avec un ?next= qui ne le concerne pas (lien d'une autre session,
+ * outil d'un autre rôle) ne tombe pas sur « Espace réservé ».
  */
 export function landingFor(role: string, next: string | null): string {
-  const home = homeFor(role);
-  if (!next) return home;
-  const path = next.split(/[?#]/)[0];
-  const candidateArea = path === "/candidate" || path.startsWith("/candidate/");
-  const staffArea = path === "/manager" || path.startsWith("/manager/");
-  if ((candidateArea || staffArea) && !path.startsWith(home)) return home;
-  return next;
+  if (!next) return homeFor(role);
+  return canOpen(role, next.split(/[?#]/)[0]) ? next : homeFor(role);
 }
 
 /** Destination de retour après connexion : uniquement un chemin interne (pas de //, pas de schéma). */

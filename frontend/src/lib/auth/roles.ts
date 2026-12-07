@@ -37,7 +37,7 @@ export const STAFF_TOOLS: StaffTool[] = [
   },
   {
     href: "/manager/equivalence-reports", label: "Pré-analyses", title: "Pré-analyses d'équivalence",
-    description: "Examiner les pré-analyses jointes par les candidats et valider ou refuser chacune.",
+    description: "Examiner les pré-analyses jointes par les candidats et indiquer si chacune est retenue.",
     roles: ["admin", "iit_manager", "isb_manager"],
   },
   {
