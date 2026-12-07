@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+import { landingFor } from "@/lib/auth/session";
+
+describe("landingFor", () => {
+  it("sends each role to its own space when nothing was requested", () => {
+    expect(landingFor("candidate", null)).toBe("/candidate");
+    expect(landingFor("iit_manager", null)).toBe("/manager");
+  });
+
+  it("ignores a candidate page requested before a staff login", () => {
+    expect(landingFor("iit_manager", "/candidate#entretien")).toBe("/manager");
+    expect(landingFor("interviewer", "/candidate?program=abc#preinscription")).toBe("/manager");
+  });
+
+  it("ignores a staff page requested before a candidate login", () => {
+    expect(landingFor("candidate", "/manager/preregistrations?dossier=1")).toBe("/candidate");
+  });
+
+  it("keeps a destination the role can open", () => {
+    expect(landingFor("candidate", "/candidate#documents")).toBe("/candidate#documents");
+    expect(landingFor("iit_manager", "/manager/preregistrations?dossier=1")).toBe("/manager/preregistrations?dossier=1");
+    expect(landingFor("iit_manager", "/programs/abc")).toBe("/programs/abc");
+  });
+});

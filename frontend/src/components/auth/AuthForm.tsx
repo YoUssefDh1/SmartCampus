@@ -6,7 +6,7 @@ import ErrorBanner from "@/components/ErrorBanner";
 import { ApiError } from "@/lib/api/errors";
 import { signIn, signUp } from "@/lib/auth/actions";
 import { authApi } from "@/lib/api/services";
-import { homeFor, safeNext, sessionStore } from "@/lib/auth/session";
+import { landingFor, safeNext, sessionStore } from "@/lib/auth/session";
 
 // Même règle que le backend (PASSWORD_MIN_LENGTH).
 export const PASSWORD_MIN_LENGTH = 8;
@@ -85,7 +85,7 @@ export default function AuthForm({ mode, next: requestedNext }: { mode: Mode; ne
   // Déjà connecté : inutile d'afficher le formulaire.
   useEffect(() => {
     const session = sessionStore.get();
-    if (session) router.replace(next ?? homeFor(session.user.role));
+    if (session) router.replace(landingFor(session.user.role, next));
   }, [next, router]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -106,7 +106,7 @@ export default function AuthForm({ mode, next: requestedNext }: { mode: Mode; ne
     setError(null);
     try {
       const user = register ? await signUp(fullName, email, password) : await signIn(email, password);
-      router.replace(next ?? homeFor(user.role));
+      router.replace(landingFor(user.role, next));
     } catch (caught) {
       setError(caught instanceof ApiError ? caught : new ApiError(0, "UNKNOWN", "Une erreur est survenue. Réessayez."));
       setPassword("");

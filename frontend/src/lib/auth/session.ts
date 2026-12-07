@@ -69,6 +69,21 @@ export function homeFor(role: string): string {
   return STAFF_ROLES.has(role) ? "/manager" : "/candidate";
 }
 
+/**
+ * Où envoyer un compte après connexion : l'adresse demandée si son rôle peut l'ouvrir, sinon son
+ * propre espace. Un responsable arrivé avec ?next=/candidate (lien d'un candidat, session précédente)
+ * ne tombe pas sur « Espace réservé ».
+ */
+export function landingFor(role: string, next: string | null): string {
+  const home = homeFor(role);
+  if (!next) return home;
+  const path = next.split(/[?#]/)[0];
+  const candidateArea = path === "/candidate" || path.startsWith("/candidate/");
+  const staffArea = path === "/manager" || path.startsWith("/manager/");
+  if ((candidateArea || staffArea) && !path.startsWith(home)) return home;
+  return next;
+}
+
 /** Destination de retour après connexion : uniquement un chemin interne (pas de //, pas de schéma). */
 export function safeNext(next: string | null | undefined): string | null {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return null;
