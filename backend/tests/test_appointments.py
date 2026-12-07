@@ -208,3 +208,80 @@ def test_slot_requires_timezone_and_positive_duration(client, interviewer_accoun
         422,
         "VALIDATION_ERROR",
     )
+
+
+def test_interviewer_edits_and_deletes_a_free_slot_but_not_a_booked_one(
+    client, candidate, interviewer_account
+):
+    headers = interviewer_headers(interviewer_account)
+    start = datetime.now(timezone.utc) + timedelta(days=4)
+    slot = create_slot(client, interviewer_account, start).json()
+
+    moved = client.patch(
+        f"{API}/appointments/slots/{slot['id']}",
+        headers=headers,
+        json={
+            "starts_at": (start + timedelta(hours=2)).isoformat(),
+            "ends_at": (start + timedelta(hours=3)).isoformat(),
+            "location_or_link": "Salle 5",
+        },
+    )
+    assert moved.status_code == 200, moved.text
+    assert moved.json()["location_or_link"] == "Salle 5"
+    assert_error(
+        client.patch(f"{API}/appointments/slots/{slot['id']}", headers=candidate["headers"],
+                     json={"location_or_link": "Salle 6"}),
+        403, "FORBIDDEN",
+    )
+
+    program = make_program(client, cycle="engineering")
+    preregistration_id = submit_preregistration(client, candidate["headers"], program["id"])
+    booked = client.post(f"{API}/appointments", headers=candidate["headers"],
+                         json={"preregistration_id": preregistration_id, "slot_id": slot["id"]})
+    assert booked.status_code == 201, booked.text
+    assert_error(client.delete(f"{API}/appointments/slots/{slot['id']}", headers=headers), 409, "CONFLICT")
+
+    free = create_slot(client, interviewer_account, start + timedelta(days=1)).json()
+    deleted = client.delete(f"{API}/appointments/slots/{free['id']}", headers=headers)
+    assert deleted.status_code == 204, deleted.text
+
+
+def test_interviewer_cancels_with_a_reason_and_records_the_outcome(
+    client, candidate, interviewer_account, db
+):
+    headers = interviewer_headers(interviewer_account)
+    program = make_program(client, cycle="engineering")
+    preregistration_id = submit_preregistration(client, candidate["headers"], program["id"])
+    start = datetime.now(timezone.utc) + timedelta(days=5)
+    slot = create_slot(client, interviewer_account, start).json()
+    appointment = client.post(f"{API}/appointments", headers=candidate["headers"],
+                              json={"preregistration_id": preregistration_id, "slot_id": slot["id"]}).json()
+
+    dossier = client.get(f"{API}/appointments/{appointment['id']}/dossier", headers=headers)
+    assert dossier.status_code == 200, dossier.text
+    assert dossier.json()["school_level"] == "Cycle préparatoire"
+    assert_error(client.get(f"{API}/appointments/{appointment['id']}/dossier", headers=candidate["headers"]),
+                 403, "FORBIDDEN")
+
+    assert_error(client.patch(f"{API}/appointments/{appointment['id']}", headers=headers,
+                              json={"status": "confirmed", "reason": "x"}), 422, "VALIDATION_ERROR")
+    cancelled = client.patch(f"{API}/appointments/{appointment['id']}", headers=headers,
+                             json={"status": "cancelled", "reason": "Indisponible ce jour-là."})
+    assert cancelled.status_code == 200, cancelled.text
+    assert cancelled.json()["cancellation_reason"] == "Indisponible ce jour-là."
+
+    second_slot = create_slot(client, interviewer_account, start + timedelta(days=1)).json()
+    second = client.post(f"{API}/appointments", headers=candidate["headers"],
+                         json={"preregistration_id": preregistration_id, "slot_id": second_slot["id"]}).json()
+    client.patch(f"{API}/appointments/{second['id']}", headers=candidate["headers"], json={"status": "confirmed"})
+    assert_error(client.patch(f"{API}/appointments/{second['id']}", headers=headers, json={"status": "completed"}),
+                 409, "CONFLICT")
+
+    # L'entretien a eu lieu : on recule le créneau dans le passé.
+    db.execute("UPDATE interview_slot SET starts_at = now() - interval '2 hours', "
+               "ends_at = now() - interval '1 hour' WHERE id = %s", (second_slot["id"],))
+    assert_error(client.patch(f"{API}/appointments/{second['id']}", headers=candidate["headers"],
+                              json={"status": "completed"}), 403, "FORBIDDEN")
+    done = client.patch(f"{API}/appointments/{second['id']}", headers=headers, json={"status": "no_show"})
+    assert done.status_code == 200, done.text
+    assert done.json()["status"] == "no_show"

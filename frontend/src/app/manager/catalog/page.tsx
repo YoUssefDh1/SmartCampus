@@ -1,6 +1,8 @@
 "use client";
 // Espace responsable > Catalogue : formations & programmes (SA-20) et tarifs / admission (SA-21).
-import Link from "next/link";
+// Réservé aux comptes du personnel : le rôle vient de la session connectée, jamais d'un choix local.
+import RequireAccount from "@/components/auth/RequireAccount";
+import BackLink from "@/components/manager/BackLink";
 import { useCallback, useEffect, useState } from "react";
 import AdmissionManager from "@/components/catalog/AdmissionManager";
 import CurriculaManager from "@/components/catalog/CurriculaManager";
@@ -10,10 +12,9 @@ import { CatalogContext, type CatalogCtx } from "@/components/catalog/shared";
 import SubjectsManager from "@/components/catalog/SubjectsManager";
 import TuitionManager from "@/components/catalog/TuitionManager";
 import ErrorBanner from "@/components/ErrorBanner";
-import { DEV_ROLES, devRoleStore, type DevRole } from "@/lib/api/devRole";
 import { ApiError } from "@/lib/api/errors";
 import { catalogApi } from "@/lib/api/services";
-import { tokenRole, tokenStore } from "@/lib/api/token";
+import { useSession } from "@/lib/auth/useSession";
 import FeedbackHost from "@/components/ui/Feedback";
 import type { Institution, Program } from "@/types/api";
 
@@ -27,24 +28,24 @@ const TABS = [
 ] as const;
 
 const WRITE_ROLES = ["admin", "iit_manager", "isb_manager"];
-
-/** Rôle du jeton JWT s'il existe (SA-28), sinon rôle de démo. */
-function readRole(): { role: string; fromToken: boolean } {
-  const role = tokenRole(tokenStore.get());
-  // Jeton visiteur (le chat en crée un) : il ne donne aucun droit ici, on reste en mode démo.
-  if (role && role !== "guest") return { role, fromToken: true };
-  return { role: devRoleStore.get(), fromToken: false };
-}
+const READ_ROLES = [...WRITE_ROLES, "direction"];
 
 export default function CatalogAdminPage() {
-  const [who, setWho] = useState<{ role: string; fromToken: boolean } | null>(null);
+  return (
+    <RequireAccount roles={READ_ROLES}>
+      <CatalogAdmin />
+    </RequireAccount>
+  );
+}
+
+function CatalogAdmin() {
+  const role = useSession()?.user.role ?? "";
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("programs");
   const [institutions, setInstitutions] = useState<Institution[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [error, setError] = useState<ApiError | null>(null);
 
   useEffect(() => {
-    setWho(readRole());
     const syncTab = () => {
       const hash = window.location.hash.slice(1);
       if (TABS.some((t) => t.id === hash)) setTab(hash as (typeof TABS)[number]["id"]);
@@ -61,15 +62,13 @@ export default function CatalogAdminPage() {
   }, []);
 
   useEffect(() => {
-    if (!who) return;
+    if (!role) return;
     catalogApi.institutions().then(setInstitutions).catch(() => setInstitutions([]));
     reloadPrograms();
-  }, [who, reloadPrograms]);
-
-  if (!who) return <p className="muted">Chargement…</p>;
+  }, [role, reloadPrograms]);
 
   const ctx: CatalogCtx = {
-    role: who.role, canWrite: WRITE_ROLES.includes(who.role), isAdmin: ["admin", "direction"].includes(who.role),
+    role, canWrite: WRITE_ROLES.includes(role), isAdmin: ["admin", "direction"].includes(role),
     institutions, programs, reloadPrograms,
   };
   const Active = TABS.find((t) => t.id === tab)!.Component;
@@ -89,35 +88,19 @@ export default function CatalogAdminPage() {
     selectTab(TABS[(target + TABS.length) % TABS.length].id, true);
   }
 
-  function changeRole(role: DevRole) {
-    devRoleStore.set(role);
-    setWho({ role, fromToken: false });
-  }
-
   return (
     <CatalogContext.Provider value={ctx}>
-      <Link href="/manager" className="back">← Espace responsable</Link>
+      <BackLink />
       <div className="spread" style={{ marginTop: 8 }}>
         <div>
           <h1>Catalogue des formations</h1>
           <p className="muted" style={{ margin: 0 }}>
             Formations, programmes, matières, conditions d&apos;admission, tarifs et modalités de paiement.
-            Seules les informations <strong>publiées et valides</strong> sont vues par les candidats et l&apos;agent IA.
+            Seules les informations <strong>publiées et valides</strong> sont vues par les candidats et l&apos;assistant.
           </p>
         </div>
       </div>
 
-      {!who.fromToken && (
-        <div className="devbar">
-          <span className="tag">Mode démo</span>
-          <label className="row">Connecté en tant que
-            <select value={who.role} onChange={(e) => changeRole(e.target.value as DevRole)}>
-              {DEV_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-            </select>
-          </label>
-          <span className="muted small">Rôle simulé pour la démonstration, en attendant la connexion des responsables.</span>
-        </div>
-      )}
       {!ctx.canWrite && <div className="banner">Consultation seule : votre rôle ne permet pas de modifier le catalogue.</div>}
       {error && <ErrorBanner error={error} onRetry={reloadPrograms} />}
 
@@ -131,7 +114,7 @@ export default function CatalogAdminPage() {
         ))}
       </div>
       {/* key : tout recharger quand le rôle change */}
-      <div key={`${who.role}-${tab}`} id="catalog-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}><Active /></div>
+      <div key={`${role}-${tab}`} id="catalog-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}><Active /></div>
       <FeedbackHost />
     </CatalogContext.Provider>
   );

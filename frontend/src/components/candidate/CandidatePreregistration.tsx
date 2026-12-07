@@ -17,7 +17,9 @@ import type {
   ProgramDetail,
 } from "@/types/api";
 import ErrorBanner from "@/components/ErrorBanner";
-import { FEE_TYPES, LANGUAGES, money } from "@/lib/catalog";
+import Modal from "@/components/ui/Modal";
+import { FEE_TYPES, LANGUAGES, currentAcademicYear, money } from "@/lib/catalog";
+import { notifyDossierChanged, openDossierStep } from "@/lib/candidate/dossierEvents";
 
 type DraftForm = {
   program_id: string;
@@ -28,14 +30,40 @@ type DraftForm = {
   declared_average: string;
 };
 
+/** Rentrée en cours et suivante : une préinscription ne vise jamais une année déjà passée. */
+function yearChoices(now = new Date()): string[] {
+  const start = Number(currentAcademicYear(now).slice(0, 4));
+  return [0, 1].map((offset) => `${start + offset}-${start + offset + 1}`);
+}
+
 const EMPTY_FORM: DraftForm = {
   program_id: "",
   specialty_id: "",
-  academic_year: "",
+  academic_year: yearChoices()[0],
   phone: "",
   school_level: "",
   declared_average: "",
 };
+
+type FieldName = "program_id" | "phone" | "school_level" | "declared_average" | "consent";
+
+/** Erreurs affichées sous chaque champ, dans l'ordre du formulaire. */
+function validate(form: DraftForm, consent: boolean): Partial<Record<FieldName, string>> {
+  const errors: Partial<Record<FieldName, string>> = {};
+  if (!form.program_id) errors.program_id = "Choisissez la formation demandée.";
+  const digits = form.phone.replace(/\D/g, "");
+  if (!form.phone.trim()) errors.phone = "Indiquez un numéro pour que l'établissement puisse vous joindre.";
+  else if (digits.length < 8) errors.phone = "Ce numéro semble incomplet (8 chiffres au moins).";
+  if (!form.school_level.trim()) errors.school_level = "Indiquez votre niveau actuel, par exemple « Licence 3 ».";
+  if (form.declared_average) {
+    const average = Number(form.declared_average);
+    if (Number.isNaN(average) || average < 0 || average > 20) errors.declared_average = "La moyenne doit être comprise entre 0 et 20.";
+  }
+  if (!consent) errors.consent = "Cochez cette case pour pouvoir envoyer votre demande.";
+  return errors;
+}
+
+const FIELD_ORDER: FieldName[] = ["program_id", "phone", "school_level", "declared_average", "consent"];
 
 function toApiError(error: unknown): ApiError {
   return error instanceof ApiError
@@ -110,6 +138,9 @@ export default function CandidatePreregistration() {
   const [error, setError] = useState<ApiError | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [reviewing, setReviewing] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldName, string>>>({});
+  const [sent, setSent] = useState<Preregistration | null>(null);
   // Une liste par établissement : avec une vingtaine de formations, le choix reste lisible.
   const programsBySchool = useMemo(() => {
     const groups = new Map<string, Program[]>();
@@ -178,6 +209,8 @@ export default function CandidatePreregistration() {
     setError(null);
     setLocalError(null);
     setMessage(null);
+    setSent(null);
+    setFieldErrors({});
   }
 
   function editDraft(draft: PreregistrationDraft) {
@@ -187,6 +220,8 @@ export default function CandidatePreregistration() {
     setError(null);
     setLocalError(null);
     setMessage(null);
+    setSent(null);
+    setFieldErrors({});
   }
 
   async function persistDraft(showMessage: boolean): Promise<PreregistrationDraft | null> {
@@ -214,16 +249,24 @@ export default function CandidatePreregistration() {
     await persistDraft(true);
   }
 
-  async function submitApplication(event: FormEvent<HTMLFormElement>) {
+  /** Première étape : le formulaire est valide, on montre un récapitulatif avant l'envoi définitif. */
+  function reviewApplication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLocalError(null);
     setMessage(null);
-    if (!formElement.current?.reportValidity()) return;
-    if (!consent) {
-      setLocalError("Veuillez accepter le traitement des données pour soumettre la demande.");
+    const errors = validate(form, consent);
+    setFieldErrors(errors);
+    const first = FIELD_ORDER.find((name) => errors[name]);
+    if (first) {
+      setLocalError("Certains champs sont à compléter : ils sont signalés ci-dessous.");
+      document.getElementById(`prereg-${first}`)?.focus();
       return;
     }
+    setReviewing(true);
+  }
 
+  async function submitApplication() {
+    setReviewing(false);
     const saved = await persistDraft(false);
     if (!saved) return;
     setSubmitting(true);
@@ -234,7 +277,8 @@ export default function CandidatePreregistration() {
       setDraftId(null);
       setForm({ ...EMPTY_FORM });
       setConsent(false);
-      setMessage("Votre préinscription a été soumise.");
+      setSent(submitted);
+      notifyDossierChanged();
     } catch (caught) {
       setError(toApiError(caught));
     } finally {
@@ -246,16 +290,36 @@ export default function CandidatePreregistration() {
   const selectedProgram = programs.find((program) => program.id === form.program_id);
   const detail = programDetail?.id === form.program_id ? programDetail : null;
   const specialties = detail?.specialties ?? [];
+  const specialtyName = specialties.find((item) => item.id === form.specialty_id)?.name
+    ?? (form.specialty_id ? selectedDraft?.specialty_name : null);
+  const years = yearChoices();
 
   return (
     <section id="candidate-preregistration" className="candidate-preregistration">
       <div className="page-intro">
         <h2>Ma préinscription</h2>
         <p>
-          Enregistrez vos informations et la formation choisie. Vous pouvez sauvegarder
-          un brouillon incomplet et le soumettre lorsque les champs obligatoires sont remplis.
+          Choisissez votre formation et complétez vos coordonnées. Vous pouvez enregistrer un
+          brouillon à tout moment et l&apos;envoyer quand les champs marqués * sont remplis.
         </p>
       </div>
+
+      {sent && (
+        <section className="card prereg-sent" role="status">
+          <h3>Votre demande est envoyée</h3>
+          <p>
+            Préinscription en <strong>{sent.program_name}</strong> pour {sent.academic_year},
+            envoyée le {formatDate(sent.created_at)}. L&apos;établissement l&apos;étudiera et vous
+            contactera par email.
+          </p>
+          <p>Prochaine étape : réservez votre entretien d&apos;admission.</p>
+          <div className="candidate-preregistration-actions prereg-sent-actions">
+            <button className="btn" type="button" onClick={() => openDossierStep("entretien")}>
+              Réserver mon entretien
+            </button>
+          </div>
+        </section>
+      )}
 
       {error && <ErrorBanner error={error} />}
       {message && <p className="candidate-preregistration-message" role="status">{message}</p>}
@@ -283,7 +347,8 @@ export default function CandidatePreregistration() {
             <form
               ref={formElement}
               className="candidate-preregistration-form"
-              onSubmit={(event) => void submitApplication(event)}
+              onSubmit={reviewApplication}
+              noValidate
             >
               <h3>Formation et coordonnées</h3>
               <div className="candidate-preregistration-fields">
@@ -291,13 +356,15 @@ export default function CandidatePreregistration() {
                   Formation choisie *
                   <select
                     required
+                    id="prereg-program_id"
+                    aria-invalid={fieldErrors.program_id ? true : undefined}
+                    aria-describedby={fieldErrors.program_id ? "prereg-program_id-error" : undefined}
                     value={form.program_id}
                     disabled={loadingPrograms || programs.length === 0}
-                    onChange={(event) => setForm((current) => ({
-                      ...current,
-                      program_id: event.target.value,
-                      specialty_id: "",
-                    }))}
+                    onChange={(event) => {
+                      setFieldErrors(({ program_id: _, ...rest }) => rest);
+                      setForm((current) => ({ ...current, program_id: event.target.value, specialty_id: "" }));
+                    }}
                   >
                     <option value="">
                       {loadingPrograms ? "Chargement des formations…" : "Sélectionner une formation"}
@@ -317,6 +384,7 @@ export default function CandidatePreregistration() {
                       </optgroup>
                     ))}
                   </select>
+                  {fieldErrors.program_id && <span id="prereg-program_id-error" className="field-error">{fieldErrors.program_id}</span>}
                 </label>
                 <label className="field">
                   Spécialité
@@ -343,16 +411,22 @@ export default function CandidatePreregistration() {
                 </label>
                 <label className="field">
                   Année académique *
-                  <input
+                  <select
                     required
-                    pattern="[0-9]{4}-[0-9]{4}"
-                    placeholder="2026-2027"
                     value={form.academic_year}
                     onChange={(event) => setForm((current) => ({
                       ...current,
                       academic_year: event.target.value,
                     }))}
-                  />
+                  >
+                    {form.academic_year && !years.includes(form.academic_year) && (
+                      <option value={form.academic_year}>{form.academic_year}</option>
+                    )}
+                    {!form.academic_year && <option value="">Choisir l&apos;année</option>}
+                    {years.map((year) => (
+                      <option key={year} value={year}>Rentrée {year}</option>
+                    ))}
+                  </select>
                 </label>
                 <label className="field">
                   Téléphone *
@@ -361,12 +435,16 @@ export default function CandidatePreregistration() {
                     type="tel"
                     maxLength={30}
                     autoComplete="tel"
+                    id="prereg-phone"
+                    aria-invalid={fieldErrors.phone ? true : undefined}
+                    aria-describedby={fieldErrors.phone ? "prereg-phone-error" : undefined}
                     value={form.phone}
-                    onChange={(event) => setForm((current) => ({
-                      ...current,
-                      phone: event.target.value,
-                    }))}
+                    onChange={(event) => {
+                      setFieldErrors(({ phone: _, ...rest }) => rest);
+                      setForm((current) => ({ ...current, phone: event.target.value }));
+                    }}
                   />
+                  {fieldErrors.phone && <span id="prereg-phone-error" className="field-error">{fieldErrors.phone}</span>}
                 </label>
                 <label className="field">
                   Niveau scolaire actuel *
@@ -374,12 +452,16 @@ export default function CandidatePreregistration() {
                     required
                     maxLength={150}
                     placeholder="Ex. Cycle préparatoire"
+                    id="prereg-school_level"
+                    aria-invalid={fieldErrors.school_level ? true : undefined}
+                    aria-describedby={fieldErrors.school_level ? "prereg-school_level-error" : undefined}
                     value={form.school_level}
-                    onChange={(event) => setForm((current) => ({
-                      ...current,
-                      school_level: event.target.value,
-                    }))}
+                    onChange={(event) => {
+                      setFieldErrors(({ school_level: _, ...rest }) => rest);
+                      setForm((current) => ({ ...current, school_level: event.target.value }));
+                    }}
                   />
+                  {fieldErrors.school_level && <span id="prereg-school_level-error" className="field-error">{fieldErrors.school_level}</span>}
                 </label>
                 <label className="field">
                   Moyenne déclarée (sur 20)
@@ -388,12 +470,16 @@ export default function CandidatePreregistration() {
                     min={0}
                     max={20}
                     step="0.01"
+                    id="prereg-declared_average"
+                    aria-invalid={fieldErrors.declared_average ? true : undefined}
+                    aria-describedby={fieldErrors.declared_average ? "prereg-declared_average-error" : undefined}
                     value={form.declared_average}
-                    onChange={(event) => setForm((current) => ({
-                      ...current,
-                      declared_average: event.target.value,
-                    }))}
+                    onChange={(event) => {
+                      setFieldErrors(({ declared_average: _, ...rest }) => rest);
+                      setForm((current) => ({ ...current, declared_average: event.target.value }));
+                    }}
                   />
+                  {fieldErrors.declared_average && <span id="prereg-declared_average-error" className="field-error">{fieldErrors.declared_average}</span>}
                 </label>
               </div>
               {programs.length === 0 && !loadingPrograms && (
@@ -406,13 +492,23 @@ export default function CandidatePreregistration() {
               <label className="check candidate-preregistration-consent">
                 <input
                   type="checkbox"
+                  id="prereg-consent"
+                  aria-invalid={fieldErrors.consent ? true : undefined}
+                  aria-describedby={fieldErrors.consent ? "prereg-consent-error" : undefined}
                   checked={consent}
-                  onChange={(event) => setConsent(event.target.checked)}
+                  onChange={(event) => {
+                    setFieldErrors(({ consent: _, ...rest }) => rest);
+                    setConsent(event.target.checked);
+                  }}
                 />
-                J’accepte le traitement de mes données pour cette demande.
+                <span>
+                  J’accepte le traitement de mes données pour cette demande
+                  (<Link href="/confidentialite" target="_blank">comment elles sont utilisées</Link>).
+                </span>
               </label>
+              {fieldErrors.consent && <p id="prereg-consent-error" className="field-error">{fieldErrors.consent}</p>}
               <p className="muted small">
-                Le consentement est enregistré uniquement au moment de la soumission.
+                Votre accord n&apos;est enregistré qu&apos;au moment de l&apos;envoi.
               </p>
               <div className="candidate-preregistration-actions">
                 <button
@@ -424,7 +520,7 @@ export default function CandidatePreregistration() {
                   {saving ? "Enregistrement…" : "Enregistrer le brouillon"}
                 </button>
                 <button className="btn" type="submit" disabled={saving || submitting}>
-                  {submitting ? "Soumission…" : "Soumettre la demande"}
+                  {submitting ? "Envoi…" : "Vérifier et envoyer"}
                 </button>
               </div>
             </form>
@@ -433,7 +529,10 @@ export default function CandidatePreregistration() {
           <section className="card candidate-preregistration-list">
             <h3>Mes brouillons</h3>
             {drafts.length === 0 ? (
-              <p className="muted small">Aucun brouillon enregistré.</p>
+              <p className="muted small">
+                Aucun brouillon. Cliquez sur « Enregistrer le brouillon » pour garder votre saisie et la
+                reprendre plus tard.
+              </p>
             ) : (
               <ul>
                 {drafts.map((draft) => (
@@ -459,7 +558,10 @@ export default function CandidatePreregistration() {
           <section className="card candidate-preregistration-list">
             <h3>Mes demandes soumises</h3>
             {submissions.length === 0 ? (
-              <p className="muted small">Aucune demande soumise pour le moment.</p>
+              <p className="muted small">
+                Vous n&apos;avez encore envoyé aucune demande. Elle apparaîtra ici avec son statut
+                d&apos;étude.
+              </p>
             ) : (
               <ul>
                 {submissions.map((submission) => (
@@ -476,6 +578,31 @@ export default function CandidatePreregistration() {
             )}
           </section>
         </>
+      )}
+
+      {reviewing && (
+        <Modal title="Vérifiez votre demande" onClose={() => setReviewing(false)} closeOnBackdrop={false}>
+          <dl className="prereg-review">
+            <div><dt>Formation</dt><dd>{selectedProgram?.name ?? selectedDraft?.program_name ?? "—"}</dd></div>
+            {specialtyName && <div><dt>Spécialité</dt><dd>{specialtyName}</dd></div>}
+            <div><dt>Rentrée</dt><dd>{form.academic_year}</dd></div>
+            <div><dt>Téléphone</dt><dd>{form.phone}</dd></div>
+            <div><dt>Niveau actuel</dt><dd>{form.school_level}</dd></div>
+            {form.declared_average && <div><dt>Moyenne déclarée</dt><dd>{form.declared_average} / 20</dd></div>}
+          </dl>
+          <p className="muted small">
+            Une fois envoyée, la demande ne peut plus être modifiée. Pour corriger une information
+            ensuite, contactez l&apos;établissement.
+          </p>
+          <div className="candidate-preregistration-actions">
+            <button className="btn btn-light" type="button" onClick={() => setReviewing(false)}>
+              Corriger
+            </button>
+            <button className="btn" type="button" onClick={() => void submitApplication()}>
+              Envoyer ma demande
+            </button>
+          </div>
+        </Modal>
       )}
     </section>
   );

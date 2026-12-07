@@ -137,7 +137,7 @@ def test_claim_is_refused_to_a_manager(guest, make_account):
         "confirm_transfer": True})
 
     assert response.status_code == 403
-    assert response.json()["error"]["code"] == "PERMISSION_DENIED"
+    assert response.json()["error"]["code"] == "FORBIDDEN"
 
 
 @requires_db

@@ -8,6 +8,7 @@ import type {
   CandidateDocumentType,
 } from "@/types/api";
 import ErrorBanner from "@/components/ErrorBanner";
+import { notifyDossierChanged } from "@/lib/candidate/dossierEvents";
 
 type SubjectDraft = {
   name: string;
@@ -362,6 +363,7 @@ export default function CandidateDocuments() {
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
 
   const loadDocuments = useCallback(async (page = 1, append = false) => {
     setLoading(true);
@@ -398,6 +400,7 @@ export default function CandidateDocuments() {
       setFile(null);
       if (fileInput.current) fileInput.current.value = "";
       setNotice("Document déposé. Vérifiez les informations extraites et corrigez-les si nécessaire.");
+      notifyDossierChanged();
     } catch (caught) {
       setError(toApiError(caught));
     } finally {
@@ -440,8 +443,8 @@ export default function CandidateDocuments() {
   return (
     <section className="candidate-documents">
       <header className="page-intro">
-        <h1>Espace candidat</h1>
-        <p>Déposez vos relevés et descriptifs de matières, vérifiez l’extraction et corrigez les informations si besoin.</p>
+        <h2>Mes documents</h2>
+        <p>Déposez vos relevés de notes et descriptifs de matières. Vérifiez ensuite les matières lues et corrigez-les si besoin.</p>
       </header>
 
       {error && <ErrorBanner error={error} onRetry={() => void loadDocuments()} />}
@@ -451,7 +454,8 @@ export default function CandidateDocuments() {
         <div>
           <h2>Déposer un document</h2>
           <p className="muted small">
-            Formats acceptés : PDF, JPEG et PNG. Les PDF scannés et les images ne sont pas lus automatiquement (pas d’OCR).
+            PDF, JPEG ou PNG. Les matières sont lues automatiquement dans un PDF créé par ordinateur ;
+            pour un scan ou une photo, vous les saisirez vous-même après le dépôt.
           </p>
         </div>
         <form className="candidate-upload-form" onSubmit={uploadDocument}>
@@ -462,22 +466,33 @@ export default function CandidateDocuments() {
               <option value="subject_description">Descriptif de matières</option>
             </select>
           </label>
-          <label className="field">
-            Fichier
-            <input
-              ref={fileInput}
-              aria-label="Fichier du document"
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-              required
-              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-            />
-          </label>
-          {file && (
-            <p className="candidate-file-info muted small">
-              {file.name} · {(file.size / 1024 / 1024).toFixed(2)} Mio
-            </p>
-          )}
+          <div className="field">
+            <span>Fichier</span>
+            <label
+              className={`file-drop${dragging ? " file-drop-active" : ""}`}
+              onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(event) => {
+                event.preventDefault();
+                setDragging(false);
+                const dropped = event.dataTransfer.files?.[0];
+                if (dropped) setFile(dropped);
+              }}
+            >
+              <input
+                ref={fileInput}
+                className="file-drop-input"
+                aria-label="Fichier du document"
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+              />
+              <span className="file-drop-button">Choisir un fichier</span>
+              <span className="file-drop-name">
+                {file ? `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} Mo` : "ou glissez-le ici"}
+              </span>
+            </label>
+          </div>
           <button className="btn" type="submit" disabled={uploading || !file}>
             {uploading ? "Dépôt en cours…" : "Déposer le document"}
           </button>
@@ -494,7 +509,10 @@ export default function CandidateDocuments() {
         {loading && documents.length === 0 ? (
           <p className="muted" role="status">Chargement des documents…</p>
         ) : documents.length === 0 ? (
-          <p className="card empty">Vous n’avez pas encore déposé de document.</p>
+          <p className="card empty">
+            Aucun document pour l&apos;instant. Commencez par votre dernier relevé de notes : il sert à la
+            pré-analyse de vos matières et à l&apos;étude de votre demande.
+          </p>
         ) : (
           <div className="candidate-document-stack">
             {documents.map((document) => (

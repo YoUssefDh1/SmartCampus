@@ -1,3 +1,35 @@
+// Noms des champs tels que le candidat les voit dans les formulaires.
+const FIELD_LABELS: Record<string, string> = {
+  full_name: "Prénom et nom", email: "Adresse e-mail", password: "Mot de passe",
+  program_id: "Formation", specialty_id: "Spécialité", academic_year: "Année académique",
+  phone: "Téléphone", school_level: "Niveau scolaire", declared_average: "Moyenne déclarée",
+  starts_at: "Début", ends_at: "Fin", location_or_link: "Salle ou lien", comment: "Commentaire",
+  decision_comment: "Commentaire", name: "Nom", code: "Code", amount: "Montant", file: "Fichier",
+  doc_type: "Type de document", message: "Message", description: "Description",
+};
+
+// Messages de validation les plus courants, traduits ; les autres restent tels quels.
+const ISSUES: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^Field required$/i, () => "champ obligatoire"],
+  [/^String should have at least (\d+) characters?$/i, (m) => `${m[1]} caractères minimum`],
+  [/^String should have at most (\d+) characters?$/i, (m) => `${m[1]} caractères maximum`],
+  [/^Input should be greater than or equal to (.+)$/i, (m) => `doit être au moins ${m[1]}`],
+  [/^Input should be less than or equal to (.+)$/i, (m) => `doit être au plus ${m[1]}`],
+  [/^value is not a valid email address.*$/i, () => "adresse e-mail invalide"],
+  [/^Input should be a valid (?:number|integer|decimal).*$/i, () => "nombre attendu"],
+  [/^Input should be a valid (?:datetime|date).*$/i, () => "date invalide"],
+  [/^Input should be a valid UUID.*$/i, () => "valeur à choisir dans la liste"],
+  [/^String should match pattern.*$/i, () => "format invalide"],
+];
+
+function translateIssue(issue: string): string {
+  for (const [pattern, render] of ISSUES) {
+    const match = issue.match(pattern);
+    if (match) return render(match);
+  }
+  return issue;
+}
+
 // Erreur unique levée par le client API : le reste de l'application ne manipule jamais de réponse brute.
 export class ApiError extends Error {
   status: number;
@@ -45,8 +77,10 @@ export class ApiError extends Error {
       if (!d || typeof d !== "object") return [];
       const { field, issue } = d as { field?: string; issue?: string };
       if (!issue) return [];
-      const text = issue.replace(/^Value error, /, "");
-      return [field ? `${field} : ${text}` : text];
+      const text = translateIssue(issue.replace(/^Value error, /, ""));
+      const key = field?.split(".").pop() ?? "";
+      const label = FIELD_LABELS[key] ?? (key && !/^\d+$/.test(key) ? key : "");
+      return [label ? `${label} : ${text}` : text];
     });
   }
 }

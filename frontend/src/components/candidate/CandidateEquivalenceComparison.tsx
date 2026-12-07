@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { candidateEquivalenceApi, programsApi } from "@/lib/api/services";
+import { candidateDocumentsApi, candidateEquivalenceApi, programsApi } from "@/lib/api/services";
+import { notifyDossierChanged, openDossierStep } from "@/lib/candidate/dossierEvents";
+import { formatDay } from "@/lib/dates";
 import { ApiError } from "@/lib/api/errors";
 import type { EquivalenceReport, EquivalenceReportStatus, Program, ProgramCurriculum } from "@/types/api";
 import ErrorBanner from "@/components/ErrorBanner";
@@ -22,7 +24,7 @@ function curriculumLabel(curriculum: ProgramCurriculum["curricula"][number]): st
   return [
     curriculum.specialty_name ?? "Tronc commun",
     curriculum.academic_year,
-    `version ${curriculum.version}`,
+    ...(curriculum.version > 1 ? [`mise à jour ${curriculum.version}`] : []),
   ].join(" · ");
 }
 
@@ -46,6 +48,16 @@ export default function CandidateEquivalenceComparison() {
   const [loadingCurricula, setLoadingCurricula] = useState(false);
   const [comparing, setComparing] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  // null : inconnu (on ne bloque pas) ; 0 : rien à comparer, on l'explique au lieu de griser le bouton.
+  const [documentCount, setDocumentCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    candidateDocumentsApi.list(1, 1)
+      .then((page) => { if (active) setDocumentCount(page.total); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -132,6 +144,7 @@ export default function CandidateEquivalenceComparison() {
       });
       setResult(report);
       setReports((current) => [report, ...current.filter((item) => item.id !== report.id)]);
+      notifyDossierChanged();
     } catch (caught) {
       setError(toApiError(caught));
     } finally {
@@ -142,12 +155,24 @@ export default function CandidateEquivalenceComparison() {
   return (
     <section className="candidate-equivalence">
       <div className="page-intro">
-        <h2>Pré-analyse de correspondance des matières</h2>
+        <h2>Pré-analyse de vos matières</h2>
         <p>
-          Comparez les matières de vos relevés au programme officiel d’un cycle ingénieur.
-          Le taux est indicatif et ne remplace pas la décision d’un responsable.
+          Facultatif. Comparez les matières de vos relevés au programme officiel d’un cycle ingénieur.
+          Le taux est indicatif : la décision revient au responsable de la formation.
         </p>
       </div>
+
+      {documentCount === 0 && (
+        <div className="card empty-action">
+          <p>
+            La pré-analyse compare les matières lues dans vos relevés. Déposez d&apos;abord au moins un
+            relevé de notes.
+          </p>
+          <button className="btn btn-light btn-sm" type="button" onClick={() => openDossierStep("documents")}>
+            Déposer un relevé
+          </button>
+        </div>
+      )}
 
       {error && <ErrorBanner error={error} />}
 
@@ -201,7 +226,7 @@ export default function CandidateEquivalenceComparison() {
             Aucun programme pédagogique actif n’est renseigné pour cette formation.
           </p>
         )}
-        <button className="btn" type="submit" disabled={comparing || !programId || !curriculumId}>
+        <button className="btn" type="submit" disabled={comparing || !programId || !curriculumId || documentCount === 0}>
           {comparing ? "Comparaison en cours…" : "Comparer mes matières"}
         </button>
       </form>
@@ -212,11 +237,10 @@ export default function CandidateEquivalenceComparison() {
             <div>
               <h3>{result.program_name}</h3>
               <p className="muted small">
-                {result.specialty_name ?? "Tronc commun"} · {result.academic_year} · version {result.curriculum_version}
+                {result.specialty_name ?? "Tronc commun"} · programme {result.academic_year}
               </p>
               <p className="candidate-report-status" role="status">
-                Rapport {result.id.slice(0, 8)} · {statusLabel(result.status)}
-                {" · "}{new Intl.DateTimeFormat("fr-FR").format(new Date(result.created_at))}
+                Rapport du {formatDay(result.created_at)} · {statusLabel(result.status)}
               </p>
               {result.decided_by_name && (
                 <p className="muted small">
@@ -305,7 +329,10 @@ export default function CandidateEquivalenceComparison() {
         {loadingReports ? (
           <p className="muted small" role="status">Chargement des rapports…</p>
         ) : reports.length === 0 ? (
-          <p className="muted small">Aucun rapport enregistré pour le moment.</p>
+          <p className="muted small">
+            Aucun rapport pour l&apos;instant. Chaque comparaison est enregistrée ici et transmise au
+            responsable de la formation.
+          </p>
         ) : (
           <ul>
             {reports.map((report) => (
@@ -315,6 +342,7 @@ export default function CandidateEquivalenceComparison() {
                   {" · "}{report.specialty_name ?? "Tronc commun"}
                   {" · "}{formatNumber(report.indicator_percent, " %")}
                   {" · "}{statusLabel(report.status)}
+                  {" · "}{formatDay(report.created_at)}
                 </span>
                 <button className="btn btn-light btn-sm" type="button" onClick={() => setResult(report)}>
                   Consulter

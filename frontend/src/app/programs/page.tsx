@@ -7,7 +7,7 @@ import SchoolFilter from "@/components/SchoolFilter";
 import Pagination from "@/components/ui/Pagination";
 import { programsApi } from "@/lib/api/services";
 import { useApi } from "@/lib/api/useApi";
-import { CYCLES, LANGUAGES, money } from "@/lib/catalog";
+import { CYCLES, LANGUAGES, looksEnglish, money } from "@/lib/catalog";
 
 const SIZE = 12;
 
@@ -77,7 +77,16 @@ function Programs() {
 
       {error && <ErrorBanner error={error} onRetry={reload} />}
       {loading && !data && <ProgramsSkeleton />}
-      {data && data.items.length === 0 && <div className="card empty">Aucune formation ne correspond à ces critères.</div>}
+      {data && data.items.length === 0 && (
+        <div className="card empty">
+          <p>Aucune formation ne correspond à ces critères.</p>
+          {(q || school || cycle || language) && (
+            <button className="btn btn-light btn-sm" type="button" onClick={() => { setText(""); update({ q: "", school: "", cycle: "", language: "" }); }}>
+              Effacer les filtres
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="grid" aria-busy={loading}>
         {data?.items.map((p) => (
@@ -86,13 +95,16 @@ function Programs() {
             <p className="muted small" style={{ margin: 0 }}>
               {p.level}{p.duration_years ? ` · ${p.duration_years} an${p.duration_years > 1 ? "s" : ""}` : ""}
               {p.teaching_languages.length ? ` · ${p.teaching_languages.map((l) => LANGUAGES[l] ?? l).join(", ")}` : ""}
+              {p.specialties_count > 0 ? ` · ${p.specialties_count} spécialité${p.specialties_count > 1 ? "s" : ""}` : ""}
             </p>
-            {p.description && <p className="program-card-desc" style={{ margin: 0 }}>{p.description}</p>}
+            {p.description && (looksEnglish(p.description)
+              ? <p className="program-card-desc" style={{ margin: 0 }} lang="en"><span className="program-card-lang" lang="fr">En anglais · </span>{p.description}</p>
+              : <p className="program-card-desc" style={{ margin: 0 }}>{p.description}</p>)}
             <div className="spread" style={{ marginTop: "auto" }}>
               <span className="small">
                 {p.tuition_from != null
                   ? <>À partir de <span className="price">{money(p.tuition_from, p.tuition_currency ?? "TND")}</span></>
-                  : <span className="muted">Tarifs bientôt disponibles</span>}
+                  : <span className="muted">Tarifs sur demande auprès de l&apos;établissement</span>}
               </span>
               <span className="back">Voir la fiche <span aria-hidden="true">→</span></span>
             </div>

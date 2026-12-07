@@ -5,6 +5,9 @@ import { candidateEquivalenceApi } from "@/lib/api/services";
 import { ApiError } from "@/lib/api/errors";
 import type { EquivalenceReport, EquivalenceReportStatus } from "@/types/api";
 import ErrorBanner from "@/components/ErrorBanner";
+import Modal from "@/components/ui/Modal";
+import BackLink from "@/components/manager/BackLink";
+import { formatDay } from "@/lib/dates";
 
 function toApiError(error: unknown): ApiError {
   return error instanceof ApiError
@@ -36,6 +39,20 @@ function ReportCard({
   onDecision: (report: EquivalenceReport, status: "validated" | "refused", comment: string) => Promise<void>;
 }) {
   const [comment, setComment] = useState("");
+  const [pending, setPending] = useState<"validated" | "refused" | null>(null);
+  const [commentError, setCommentError] = useState(false);
+  const commentId = `decision-comment-${report.id}`;
+
+  function ask(status: "validated" | "refused") {
+    // Un refus doit être motivé : le candidat lira ce commentaire.
+    if (status === "refused" && !comment.trim()) {
+      setCommentError(true);
+      document.getElementById(commentId)?.focus();
+      return;
+    }
+    setCommentError(false);
+    setPending(status);
+  }
 
   return (
     <article className="card equivalence-review-card">
@@ -43,7 +60,7 @@ function ReportCard({
         <div>
           <h2>{report.program_name}</h2>
           <p className="muted small">
-            {report.specialty_name ?? "Tronc commun"} · {report.academic_year} · version {report.curriculum_version}
+            {report.specialty_name ?? "Tronc commun"} · programme {report.academic_year}
           </p>
         </div>
         <span className={`tag equivalence-review-status equivalence-review-status-${report.status}`}>
@@ -54,7 +71,7 @@ function ReportCard({
       <dl className="equivalence-review-candidate">
         <div><dt>Candidat</dt><dd>{report.candidate_name}</dd></div>
         <div><dt>Email</dt><dd>{report.candidate_email}</dd></div>
-        <div><dt>Créé le</dt><dd>{new Intl.DateTimeFormat("fr-FR").format(new Date(report.created_at))}</dd></div>
+        <div><dt>Créé le</dt><dd>{formatDay(report.created_at)}</dd></div>
         <div><dt>Taux indicatif</dt><dd><strong>{formatNumber(report.indicator_percent, " %")}</strong></dd></div>
       </dl>
 
@@ -63,8 +80,8 @@ function ReportCard({
         {" "}{report.missing_subjects_count} matière(s) officielle(s) manquante(s).
       </p>
 
-      <details>
-        <summary>Consulter le détail du rapport</summary>
+      <details className="equivalence-review-detail" open={report.status === "to_review"}>
+        <summary>Détail du rapport</summary>
         <h3>Correspondances</h3>
         {report.matched_subjects.length === 0 ? (
           <p className="muted small">Aucune correspondance proposée.</p>
@@ -95,33 +112,48 @@ function ReportCard({
 
       {report.status === "to_review" ? (
         <div className="equivalence-review-decision">
-          <label className="field">
-            Commentaire de décision (facultatif)
+          <div className="field">
+            <label htmlFor={commentId}>Commentaire de décision</label>
             <textarea
+              id={commentId}
               rows={3}
               maxLength={2000}
               value={comment}
-              onChange={(event) => setComment(event.target.value)}
+              aria-invalid={commentError || undefined}
+              aria-describedby={`${commentId}-hint`}
+              onChange={(event) => { setComment(event.target.value); setCommentError(false); }}
             />
-          </label>
+            <span id={`${commentId}-hint`} className={commentError ? "field-error" : "hint"}>
+              {commentError ? "Expliquez le refus : le candidat verra ce commentaire." : "Facultatif pour une validation, obligatoire pour un refus."}
+            </span>
+          </div>
           <div className="equivalence-review-actions">
-            <button
-              className="btn"
-              type="button"
-              disabled={saving}
-              onClick={() => void onDecision(report, "validated", comment)}
-            >
+            <button className="btn" type="button" disabled={saving} onClick={() => ask("validated")}>
               {saving ? "Enregistrement…" : "Valider"}
             </button>
-            <button
-              className="btn btn-light"
-              type="button"
-              disabled={saving}
-              onClick={() => void onDecision(report, "refused", comment)}
-            >
+            <button className="btn btn-light" type="button" disabled={saving} onClick={() => ask("refused")}>
               Refuser
             </button>
           </div>
+          {pending && (
+            <Modal title={pending === "validated" ? "Valider ce rapport ?" : "Refuser ce rapport ?"} onClose={() => setPending(null)}>
+              <p>
+                {report.candidate_name} · {report.program_name}. La décision est définitive et sera visible
+                par le candidat.
+              </p>
+              {comment.trim() && <p className="muted small">Commentaire : {comment.trim()}</p>}
+              <div className="equivalence-review-actions">
+                <button className="btn btn-light" type="button" onClick={() => setPending(null)}>Revenir</button>
+                <button
+                  className={pending === "validated" ? "btn" : "btn btn-danger"}
+                  type="button"
+                  onClick={() => { const status = pending; setPending(null); void onDecision(report, status, comment); }}
+                >
+                  {pending === "validated" ? "Confirmer la validation" : "Confirmer le refus"}
+                </button>
+              </div>
+            </Modal>
+          )}
         </div>
       ) : (
         <p className="equivalence-review-final" role="status">
@@ -178,6 +210,7 @@ export default function EquivalenceReportsManager() {
 
   return (
     <section className="equivalence-reports-manager">
+      <BackLink />
       <header className="page-intro">
         <h1>Décisions d’équivalence</h1>
         <p>
@@ -207,7 +240,9 @@ export default function EquivalenceReportsManager() {
       {loading && reports.length === 0 ? (
         <p className="muted" role="status">Chargement des rapports…</p>
       ) : reports.length === 0 ? (
-        <p className="card empty">Aucun rapport dans cet état.</p>
+        <p className="card empty">
+          {filter === "to_review" ? "Aucun rapport en attente : tout est à jour." : "Aucun rapport dans cet état."}
+        </p>
       ) : (
         <div className="equivalence-report-list">
           {reports.map((report) => (

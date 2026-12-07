@@ -9,6 +9,9 @@ os.environ.setdefault("ENVIRONMENT", "development")
 os.environ["AUTH_DEV_MODE"] = "true"
 # Le TestClient exécute le démarrage de l'API : pas de préchargement Ollama pendant les tests.
 os.environ["LLM_WARMUP_ON_STARTUP"] = "false"
+# Ni l'indexation en arrière-plan : elle prendrait les tâches que les tests traitent eux-mêmes
+# (_process, recover_stale_jobs) et rendrait ces tests aléatoires.
+os.environ["RAG_INDEX_WORKER"] = "false"
 
 import uuid  # noqa: E402
 from dataclasses import dataclass  # noqa: E402

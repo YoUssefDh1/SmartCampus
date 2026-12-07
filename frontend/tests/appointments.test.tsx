@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   book: vi.fn(),
   updateAppointment: vi.fn(),
   createSlot: vi.fn(),
+  dossier: vi.fn(),
 }));
 
 vi.mock("@/lib/api/services", () => ({
@@ -17,6 +18,7 @@ vi.mock("@/lib/api/services", () => ({
     book: mocks.book,
     update: mocks.updateAppointment,
     createSlot: mocks.createSlot,
+    dossier: mocks.dossier,
   },
   candidatePreregistrationApi: { listMine: mocks.listPreregistrations },
 }));
@@ -123,8 +125,8 @@ it("lets interviewers create a time slot with a timezone-aware API value", async
   render(<InterviewerAppointments />);
   const startsAt = "2027-01-15T10:00";
   const endsAt = "2027-01-15T11:00";
-  fireEvent.change(screen.getByLabelText(/Début/), { target: { value: startsAt } });
-  fireEvent.change(screen.getByLabelText(/Fin/), { target: { value: endsAt } });
+  fireEvent.change(screen.getByLabelText(/^Date/), { target: { value: "2027-01-15" } });
+  fireEvent.change(screen.getByLabelText(/Heure de début/), { target: { value: "10:00" } });
   fireEvent.change(screen.getByLabelText(/Salle ou lien/), { target: { value: "Salle 2" } });
   fireEvent.click(screen.getByRole("button", { name: "Ajouter le créneau" }));
 
@@ -151,4 +153,35 @@ it("lets interviewers confirm a candidate's proposed appointment", async () => {
     { status: "confirmed" },
   ));
   expect(await screen.findByText("Rendez-vous confirmé.")).toBeTruthy();
+});
+
+it("asks interviewers for a reason before refusing a request and shows the candidate's file", async () => {
+  mocks.listSlots.mockResolvedValue({ items: [slot], total: 1, page: 1, size: 50 });
+  mocks.listAppointments.mockResolvedValue({ items: [appointment], total: 1, page: 1, size: 100 });
+  mocks.updateAppointment.mockResolvedValue({ ...appointment, status: "cancelled" });
+  mocks.dossier.mockResolvedValue({
+    appointment_id: appointment.id, candidate_name: "Amira Candidate", candidate_email: "amira@example.com",
+    program_name: "Cycle ingénieur informatique", specialty_name: null, academic_year: "2026-2027",
+    phone: "+216 20 000 000", school_level: "Cycle préparatoire", declared_average: 14.5,
+    preregistration_status: "interview_scheduled", submitted_at: "2026-12-06T10:00:00Z",
+    documents: [{ id: "doc-1", doc_type: "transcript", original_filename: "releve.pdf",
+                  extraction_status: "extracted", created_at: "2026-12-06T10:00:00Z" }],
+    equivalence_reports: [],
+  });
+
+  render(<InterviewerAppointments />);
+  fireEvent.click(await screen.findByRole("button", { name: "Voir le dossier" }));
+  expect(await screen.findByText(/releve\.pdf/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+
+  fireEvent.click(screen.getByRole("button", { name: "Refuser" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Refuser la demande" }));
+  expect(await screen.findByText("Indiquez un motif pour le candidat.")).toBeTruthy();
+  expect(mocks.updateAppointment).not.toHaveBeenCalled();
+
+  fireEvent.change(screen.getByLabelText(/Motif, visible par le candidat/), { target: { value: "Indisponible." } });
+  fireEvent.click(screen.getByRole("button", { name: "Refuser la demande" }));
+  await waitFor(() => expect(mocks.updateAppointment).toHaveBeenCalledWith(
+    appointment.id, { status: "cancelled", reason: "Indisponible." },
+  ));
 });

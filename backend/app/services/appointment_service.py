@@ -9,10 +9,14 @@ from app.core.errors import ConflictError, ForbiddenError, NotFoundError, Unproc
 from app.core.security import Actor, Role
 from app.schemas.appointment import (
     AppointmentCreate,
+    AppointmentDossier,
     AppointmentOut,
     AppointmentUpdate,
+    DossierDocument,
+    DossierReport,
     InterviewSlotCreate,
     InterviewSlotOut,
+    InterviewSlotUpdate,
 )
 from app.schemas.common import Page
 from app.services.db_utils import audit, translate_db_errors
@@ -42,7 +46,7 @@ SELECT i.id, i.preregistration_id, r.candidate_id,
        s.interviewer_id,
        interviewer.first_name || ' ' || interviewer.last_name AS interviewer_name,
        s.starts_at, s.ends_at, s.location_or_link, i.status, i.confirmed_at,
-       i.created_at, i.updated_at
+       i.cancellation_reason, i.created_at, i.updated_at
   FROM interview i
   JOIN preregistration r ON r.id = i.preregistration_id
   JOIN app_user candidate ON candidate.id = r.candidate_id
@@ -105,6 +109,111 @@ def create_slot(
         )
         result = _slot_out(conn, slot_id)
     return result
+
+
+def _own_free_slot(conn: psycopg.Connection, actor: Actor, slot_id: UUID) -> dict:
+    """Le créneau de l'intervieweur, verrouillé, s'il n'est pas déjà réservé."""
+    interviewer_id = _require_interviewer(actor)
+    slot = conn.execute(
+        "SELECT id, interviewer_id, starts_at FROM interview_slot WHERE id = %s FOR UPDATE",
+        (slot_id,),
+    ).fetchone()
+    if not slot:
+        raise NotFoundError("Créneau introuvable.")
+    if slot["interviewer_id"] != interviewer_id:
+        raise ForbiddenError("Ce créneau ne vous appartient pas.")
+    taken = conn.execute(
+        f"SELECT NOT {_SLOT_AVAILABLE} AS taken FROM interview_slot s WHERE s.id = %s",
+        (slot_id,),
+    ).fetchone()["taken"]
+    if taken:
+        raise ConflictError("Ce créneau est réservé : annulez d'abord le rendez-vous.")
+    return slot
+
+
+def update_slot(
+    conn: psycopg.Connection, actor: Actor, slot_id: UUID, data: InterviewSlotUpdate
+) -> InterviewSlotOut:
+    changes = data.model_dump(exclude_unset=True)
+    if not changes:
+        raise UnprocessableError("Indiquez au moins une modification.")
+    if data.starts_at is not None and data.starts_at <= datetime.now(timezone.utc):
+        raise UnprocessableError("Le début du créneau doit être dans le futur.")
+    with translate_db_errors(), conn.transaction():
+        _own_free_slot(conn, actor, slot_id)
+        columns = [column for column in ("starts_at", "ends_at", "location_or_link") if column in changes]
+        conn.execute(
+            f"UPDATE interview_slot SET {', '.join(f'{c} = %s' for c in columns)} WHERE id = %s",
+            [*(changes[c] for c in columns), slot_id],
+        )
+        audit(conn, actor, "interview_slot.update", "interview_slot", slot_id, changes)
+        result = _slot_out(conn, slot_id)
+    return result
+
+
+def delete_slot(conn: psycopg.Connection, actor: Actor, slot_id: UUID) -> None:
+    with translate_db_errors(), conn.transaction():
+        _own_free_slot(conn, actor, slot_id)
+        used = conn.execute(
+            "SELECT EXISTS (SELECT 1 FROM interview WHERE slot_id = %s) AS used", (slot_id,),
+        ).fetchone()["used"]
+        if used:
+            # Un ancien rendez-vous annulé y reste rattaché (historique) : on garde le créneau.
+            raise ConflictError("Ce créneau garde l'historique d'un rendez-vous annulé ; modifiez-le plutôt.")
+        conn.execute("DELETE FROM interview_slot WHERE id = %s", (slot_id,))
+        audit(conn, actor, "interview_slot.delete", "interview_slot", slot_id, {})
+
+
+def get_dossier(conn: psycopg.Connection, actor: Actor, appointment_id: UUID) -> AppointmentDossier:
+    """Dossier du candidat pour l'intervieweur du rendez-vous (ou l'administrateur)."""
+    row = conn.execute(
+        """
+        SELECT i.id AS appointment_id, s.interviewer_id, r.candidate_id,
+               candidate.first_name || ' ' || candidate.last_name AS candidate_name,
+               candidate.email AS candidate_email, p.name AS program_name,
+               sp.name AS specialty_name, r.academic_year::text AS academic_year, r.phone,
+               r.school_level, r.declared_average, r.status AS preregistration_status,
+               r.created_at AS submitted_at
+          FROM interview i
+          JOIN preregistration r ON r.id = i.preregistration_id
+          JOIN app_user candidate ON candidate.id = r.candidate_id
+          JOIN program p ON p.id = r.program_id
+          LEFT JOIN specialty sp ON sp.id = r.specialty_id
+          JOIN interview_slot s ON s.id = i.slot_id
+         WHERE i.id = %s
+        """,
+        (appointment_id,),
+    ).fetchone()
+    if not row:
+        raise NotFoundError("Rendez-vous introuvable.")
+    if actor.role == Role.INTERVIEWER:
+        if _require_interviewer(actor) != row["interviewer_id"]:
+            raise ForbiddenError("Ce rendez-vous ne relève pas de vos créneaux.")
+    elif actor.role != Role.ADMIN:
+        raise ForbiddenError("Votre rôle ne permet pas de consulter ce dossier.")
+    documents = conn.execute(
+        """
+        SELECT id, doc_type, original_filename, extraction_status, created_at
+          FROM candidate_document WHERE candidate_id = %s ORDER BY created_at DESC
+        """,
+        (row["candidate_id"],),
+    ).fetchall()
+    reports = conn.execute(
+        """
+        SELECT e.id, p.name AS program_name,
+               (e.comparison->>'indicator_percent')::float AS indicator_percent,
+               e.status, e.created_at
+          FROM equivalence_report e JOIN program p ON p.id = e.program_id
+         WHERE e.candidate_id = %s ORDER BY e.created_at DESC
+        """,
+        (row["candidate_id"],),
+    ).fetchall()
+    audit(conn, actor, "interview.dossier_view", "interview", appointment_id, {})
+    return AppointmentDossier(
+        **{k: v for k, v in row.items() if k not in {"interviewer_id", "candidate_id"}},
+        documents=[DossierDocument(**document) for document in documents],
+        equivalence_reports=[DossierReport(**report) for report in reports],
+    )
 
 
 def list_slots(
@@ -262,7 +371,7 @@ def update_appointment(
         current = conn.execute(
             """
             SELECT i.id, i.preregistration_id, i.slot_id, i.status, i.confirmed_at,
-                   r.candidate_id, s.interviewer_id
+                   r.candidate_id, s.interviewer_id, s.starts_at
               FROM interview i
               JOIN preregistration r ON r.id = i.preregistration_id
               JOIN interview_slot s ON s.id = i.slot_id
@@ -309,7 +418,18 @@ def update_appointment(
                 raise ConflictError("Le nouveau créneau est déjà réservé.")
 
         current_status = current["status"]
-        if requested_status == "confirmed":
+        cancellation_reason = None
+        if requested_status in {"completed", "no_show"}:
+            # Seul l'intervieweur (ou l'administrateur) constate l'issue, une fois l'heure passée.
+            if actor.role == Role.CANDIDATE:
+                raise ForbiddenError("Seul le chargé d'entretiens indique l'issue de l'entretien.")
+            if current_status != "confirmed":
+                raise ConflictError("Seul un rendez-vous confirmé peut être marqué terminé ou absent.")
+            if current["starts_at"] > datetime.now(timezone.utc):
+                raise ConflictError("L'entretien n'a pas encore commencé.")
+            next_status = requested_status
+            confirmed_at = current["confirmed_at"]
+        elif requested_status == "confirmed":
             if current_status not in {"proposed", "confirmed"}:
                 raise ConflictError("Ce rendez-vous ne peut plus être confirmé.")
             next_status = "confirmed"
@@ -319,6 +439,7 @@ def update_appointment(
                 raise ConflictError("Ce rendez-vous ne peut plus être annulé.")
             next_status = "cancelled"
             confirmed_at = current["confirmed_at"]
+            cancellation_reason = (changes.get("reason") or "").strip() or None
         else:
             if current_status not in {"proposed", "confirmed"}:
                 raise ConflictError("Seul un rendez-vous en attente ou confirmé peut être déplacé.")
@@ -328,10 +449,11 @@ def update_appointment(
         conn.execute(
             """
             UPDATE interview
-               SET slot_id = %s, status = %s, confirmed_at = %s
+               SET slot_id = %s, status = %s, confirmed_at = %s,
+                   cancellation_reason = COALESCE(%s, cancellation_reason)
              WHERE id = %s
             """,
-            (new_slot_id, next_status, confirmed_at, appointment_id),
+            (new_slot_id, next_status, confirmed_at, cancellation_reason, appointment_id),
         )
         if requested_status == "cancelled" and current_status in {"proposed", "confirmed"}:
             has_open_appointment = conn.execute(
@@ -377,6 +499,8 @@ def update_appointment(
         action = {
             "confirmed": "interview.confirm",
             "cancelled": "interview.cancel",
+            "completed": "interview.complete",
+            "no_show": "interview.no_show",
         }.get(requested_status, "interview.reschedule")
         audit(
             conn, actor, action, "interview", appointment_id,

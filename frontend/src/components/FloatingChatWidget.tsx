@@ -10,6 +10,8 @@ export default function FloatingChatWidget() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
+  // Sur téléphone, le bouton s'efface quand on fait défiler vers le bas pour ne pas cacher le contenu.
+  const [tucked, setTucked] = useState(false);
   const launcher = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
   const wasOpen = useRef(false);
@@ -20,6 +22,19 @@ export default function FloatingChatWidget() {
   useEffect(() => {
     setIsOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    let last = window.scrollY;
+    function onScroll() {
+      const y = window.scrollY;
+      const atBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 4;
+      if (Math.abs(y - last) < 8 && !atBottom) return;
+      setTucked(y > last && y > 80 && !atBottom);
+      last = y;
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
@@ -63,7 +78,7 @@ export default function FloatingChatWidget() {
       <button
         ref={launcher}
         type="button"
-        className="chat-widget-launcher"
+        className={`chat-widget-launcher${isOpen ? " chat-widget-launcher-open" : ""}${tucked && !isOpen ? " chat-widget-launcher-tucked" : ""}`}
         aria-label={isOpen ? "Fermer l’assistant d’orientation" : "Ouvrir l’assistant d’orientation"}
         aria-controls="smartcampus-chat-panel"
         aria-expanded={isOpen}

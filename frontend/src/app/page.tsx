@@ -17,6 +17,14 @@ const EXAMPLES = [
   { language: "English", question: "What languages do I need for the ISB MBA?" },
 ];
 
+// Le parcours de candidature, tel que l'espace candidat le présente ensuite (mêmes étapes, même ordre).
+const STEPS = [
+  { title: "Créez votre compte", text: "Un email et un mot de passe suffisent pour ouvrir votre espace candidat." },
+  { title: "Déposez vos relevés", text: "Vos matières sont lues automatiquement ; une pré-analyse facultative les compare au programme officiel." },
+  { title: "Envoyez votre préinscription", text: "Choisissez la formation et la rentrée, vérifiez le récapitulatif, puis envoyez." },
+  { title: "Passez l'entretien", text: "Réservez un créneau proposé par l'établissement et confirmez-le." },
+];
+
 export default function Home() {
   return (
     <div className="home">
@@ -54,6 +62,23 @@ export default function Home() {
             La question s&apos;ouvre dans l&apos;assistant ; vous pouvez la modifier avant de l&apos;envoyer.
           </p>
         </aside>
+      </section>
+
+      <section className="home-section" aria-labelledby="home-steps-title">
+        <h2 id="home-steps-title">Comment se passe la candidature</h2>
+        <ol className="home-steps">
+          {STEPS.map((step, index) => (
+            <li key={step.title}>
+              <span className="home-step-index" aria-hidden="true">{index + 1}</span>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="hero-actions">
+          <Link href="/register?next=/candidate" className="btn">Commencer ma candidature <ArrowIcon /></Link>
+          <Link href="/login?next=/candidate" className="btn btn-secondary">J&apos;ai déjà un compte</Link>
+        </div>
       </section>
 
       <SchoolDirectory />

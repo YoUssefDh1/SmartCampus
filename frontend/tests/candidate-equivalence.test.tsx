@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/api/services", () => ({
   programsApi: { list: mocks.listPrograms, curriculum: mocks.curriculum },
   candidateEquivalenceApi: { compare: mocks.compare, listMine: mocks.listMine },
+  candidateDocumentsApi: { list: vi.fn().mockResolvedValue({ items: [], total: 1, page: 1, size: 1 }) },
 }));
 
 import CandidateEquivalenceComparison from "../src/components/candidate/CandidateEquivalenceComparison";

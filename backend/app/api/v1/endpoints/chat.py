@@ -9,7 +9,7 @@ from app.db.session import get_dict_connection
 from app.schemas.chat import (ChatHistoryResponse, ChatRequest, ChatResponse,
                               ChatSessionListResponse)
 from app.services import memory_service
-from app.services.chat_service import send_message
+from app.services.chat_service import send_message, strip_prompt_leak
 
 router = APIRouter(prefix="/chat", tags=["Conversations"])
 
@@ -58,6 +58,12 @@ def get_sessions_session_id_history(
         if not (owns_as_guest or owns_as_candidate):
             raise ForbiddenError("Accès refusé : la conversation ne fait pas partie de votre session visiteur.")
         messages = memory_service.list_messages(connection, str(session_id))
+    # Anciennes réponses enregistrées avant le garde-fou : on ne réaffiche jamais le prompt.
+    messages = [
+        {**message, "content": strip_prompt_leak(message["content"]) or message["content"]}
+        if message["role"] == "assistant" else message
+        for message in messages
+    ]
 
     return ChatHistoryResponse(
         id=conversation["id"],

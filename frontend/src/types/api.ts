@@ -235,8 +235,21 @@ export interface InterviewSlot {
 }
 export interface AppointmentInput { preregistration_id: string; slot_id: string }
 export interface AppointmentUpdateInput {
-  status?: "confirmed" | "cancelled";
+  status?: "confirmed" | "cancelled" | "completed" | "no_show";
   slot_id?: string;
+  /** Motif d'annulation, montré au candidat. */
+  reason?: string;
+}
+export interface InterviewSlotUpdateInput {
+  starts_at?: string; ends_at?: string; location_or_link?: string | null;
+}
+export interface AppointmentDossier {
+  appointment_id: string; candidate_name: string; candidate_email: string;
+  program_name: string; specialty_name: string | null; academic_year: string;
+  phone: string; school_level: string; declared_average: number | null;
+  preregistration_status: string; submitted_at: string;
+  documents: { id: string; doc_type: string; original_filename: string; extraction_status: string; created_at: string }[];
+  equivalence_reports: { id: string; program_name: string; indicator_percent: number | null; status: string; created_at: string }[];
 }
 export interface Appointment {
   id: string;
@@ -254,6 +267,7 @@ export interface Appointment {
   location_or_link: string | null;
   status: "proposed" | "confirmed" | "cancelled" | "completed" | "no_show";
   confirmed_at: string | null;
+  cancellation_reason?: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import FloatingChatWidget from "@/components/FloatingChatWidget";
+import SiteFooter from "@/components/SiteFooter";
 import "./globals.css";
 
 // Police sobre et lisible, avec sa déclinaison arabe pour les messages écrits en tunisien.
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Navbar />
         <main className="container">{children}</main>
+        <SiteFooter />
         <FloatingChatWidget />
       </body>
     </html>

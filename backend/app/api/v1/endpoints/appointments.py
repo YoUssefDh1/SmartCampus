@@ -4,16 +4,18 @@ from datetime import datetime
 from uuid import UUID
 
 import psycopg
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.core.security import Actor, get_current_actor
 from app.db.session import get_db
 from app.schemas.appointment import (
     AppointmentCreate,
+    AppointmentDossier,
     AppointmentOut,
     AppointmentUpdate,
     InterviewSlotCreate,
     InterviewSlotOut,
+    InterviewSlotUpdate,
 )
 from app.schemas.common import Page
 from app.services import appointment_service as svc
@@ -29,6 +31,37 @@ def create_slot(
     conn: psycopg.Connection = Depends(get_db),
 ) -> InterviewSlotOut:
     return svc.create_slot(conn, actor, data)
+
+
+@router.patch("/slots/{slot_id}", response_model=InterviewSlotOut,
+              summary="Modifier un créneau encore libre")
+def update_slot(
+    slot_id: UUID,
+    data: InterviewSlotUpdate,
+    actor: Actor = Depends(get_current_actor),
+    conn: psycopg.Connection = Depends(get_db),
+) -> InterviewSlotOut:
+    return svc.update_slot(conn, actor, slot_id, data)
+
+
+@router.delete("/slots/{slot_id}", status_code=204, summary="Supprimer un créneau encore libre")
+def delete_slot(
+    slot_id: UUID,
+    actor: Actor = Depends(get_current_actor),
+    conn: psycopg.Connection = Depends(get_db),
+) -> Response:
+    svc.delete_slot(conn, actor, slot_id)
+    return Response(status_code=204)
+
+
+@router.get("/{appointment_id}/dossier", response_model=AppointmentDossier,
+            summary="Dossier du candidat pour l'entretien")
+def get_dossier(
+    appointment_id: UUID,
+    actor: Actor = Depends(get_current_actor),
+    conn: psycopg.Connection = Depends(get_db),
+) -> AppointmentDossier:
+    return svc.get_dossier(conn, actor, appointment_id)
 
 
 @router.get("/slots", response_model=Page[InterviewSlotOut],
@@ -65,7 +98,7 @@ def create_appointment(
 
 
 @router.patch("/{appointment_id}", response_model=AppointmentOut,
-              summary="Confirmer, déplacer ou annuler un rendez-vous")
+              summary="Confirmer, déplacer, annuler ou clôturer un rendez-vous")
 def update_appointment(
     appointment_id: UUID,
     data: AppointmentUpdate,

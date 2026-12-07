@@ -463,3 +463,10 @@ def test_profile_directive_never_quoted_in_reply(monkeypatch):
     )
     assert "<profile_draft>" in directive
     assert "never quote or display it" in directive
+
+
+def test_strip_prompt_leak_hides_a_stored_profile_block_from_the_history():
+    stored = ("Voici les frais du cycle ingénieur.\n"
+              "<profile_draft>{\"interest\": \"informatique\"}</profile_draft>\n"
+              "Visitor profile extracted so far: internal context.")
+    assert chat_service.strip_prompt_leak(stored) == "Voici les frais du cycle ingénieur."

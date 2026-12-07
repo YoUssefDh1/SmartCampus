@@ -113,9 +113,11 @@ it("requires explicit consent before submitting a saved draft", async () => {
   await screen.findByRole("button", { name: "Modifier" });
   fireEvent.click(screen.getByRole("button", { name: "Modifier" }));
 
-  fireEvent.click(screen.getByRole("button", { name: "Soumettre la demande" }));
+  fireEvent.click(screen.getByRole("button", { name: "Vérifier et envoyer" }));
 
   expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.getByText("Cochez cette case pour pouvoir envoyer votre demande.")).toBeTruthy();
+  expect(document.activeElement?.id).toBe("prereg-consent");
   expect(mocks.updateDraft).not.toHaveBeenCalled();
   expect(mocks.submitDraft).not.toHaveBeenCalled();
 });
@@ -148,13 +150,18 @@ it("saves the form, records consent, and displays the submitted request", async 
   await screen.findByRole("button", { name: "Modifier" });
   fireEvent.click(screen.getByRole("button", { name: "Modifier" }));
   fireEvent.click(screen.getByLabelText(/J’accepte le traitement de mes données/));
-  fireEvent.click(screen.getByRole("button", { name: "Soumettre la demande" }));
+  fireEvent.click(screen.getByRole("button", { name: "Vérifier et envoyer" }));
+  // Récapitulatif avant l'envoi définitif.
+  expect(await screen.findByRole("heading", { name: "Vérifiez votre demande" })).toBeTruthy();
+  expect(mocks.submitDraft).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Envoyer ma demande" }));
 
   await waitFor(() => expect(mocks.updateDraft).toHaveBeenCalled());
   await waitFor(() => expect(mocks.submitDraft).toHaveBeenCalledWith(draft.id));
-  expect(await screen.findByText("Votre préinscription a été soumise.")).toBeTruthy();
-  expect(screen.getByText("Cycle ingénieur informatique")).toBeTruthy();
-  expect(screen.queryByText("Aucun brouillon enregistré.")).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Votre demande est envoyée" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Réserver mon entretien" })).toBeTruthy();
+  expect(screen.getAllByText("Cycle ingénieur informatique").length).toBeGreaterThan(0);
+  expect(screen.getByText(/Aucun brouillon./)).toBeTruthy();
 });
 
 it("groups programmes by school and shows the chosen programme's official conditions and fees", async () => {

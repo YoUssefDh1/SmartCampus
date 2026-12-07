@@ -264,6 +264,17 @@ _PROMPT_LEAK_LINE = re.compile(
 )
 
 
+def strip_prompt_leak(text: str) -> str:
+    """Retire d'un texte déjà enregistré ce qui recopie le prompt (profil interne, consignes).
+
+    Sert à l'affichage de l'historique : des réponses stockées avant le garde-fou de
+    _clean_reply peuvent encore contenir ces fuites.
+    """
+    text = _OPEN_PROMPT_BLOCK.sub("", _PROMPT_BLOCK.sub("", text or ""))
+    kept = [line for line in text.splitlines() if not _PROMPT_LEAK_LINE.search(line)]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+
+
 def _clean_reply(reply: str, sources: list[RetrievedChunk]) -> str:
     """Garde-fou déterministe sur la réponse du LLM.
 

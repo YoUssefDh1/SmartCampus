@@ -7,7 +7,7 @@ import type {
   Curriculum, CurriculumDetail, CurriculumInput, CurriculumSubjectInput,
   EquivalenceComparisonRequest, EquivalenceReport, EquivalenceReportPage, EquivalenceReportStatus,
   HealthResponse, Institution, InstitutionPublic, Page,
-  InterviewSlot, InterviewSlotInput, PaymentPlan, PaymentPlanInput, Preregistration, PreregistrationDraft, PreregistrationDraftInput,
+  AppointmentDossier, InterviewSlot, InterviewSlotInput, InterviewSlotUpdateInput, PaymentPlan, PaymentPlanInput, Preregistration, PreregistrationDraft, PreregistrationDraftInput,
   PreregistrationDraftPage, PreregistrationPage, Program, ProgramCurriculum, ProgramDetail, ProgramInput,
   PublicationStatus, Specialty, SpecialtyInput, Subject, SubjectInput, TuitionFee, TuitionFeeInput,
 } from "@/types/api";
@@ -179,6 +179,12 @@ export const candidatePreregistrationApi = {
 export const appointmentsApi = {
   createSlot: (body: InterviewSlotInput) =>
     request<InterviewSlot>("/appointments/slots", { method: "POST", body }),
+  updateSlot: (id: string, body: InterviewSlotUpdateInput) =>
+    request<InterviewSlot>(`/appointments/slots/${encodeURIComponent(id)}`, { method: "PATCH", body }),
+  deleteSlot: (id: string) =>
+    request<void>(`/appointments/slots/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  dossier: (id: string) =>
+    request<AppointmentDossier>(`/appointments/${encodeURIComponent(id)}/dossier`),
   listSlots: (params?: { start_at?: string; end_at?: string; page?: number; size?: number }) =>
     request<Page<InterviewSlot>>("/appointments/slots", { query: params }),
   listMine: (page = 1, size = 100) =>

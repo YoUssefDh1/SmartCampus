@@ -90,7 +90,7 @@ const GUEST = {
 
 async function sendText(text: string) {
   const input = screen.getByRole("textbox", { name: "Message" });
-  await waitFor(() => expect(screen.queryByText("Restauration de la conversation…")).toBeNull());
+  await waitFor(() => expect(screen.queryByText("Chargement de votre conversation…")).toBeNull());
   fireEvent.change(input, { target: { value: text } });
   fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
 }
@@ -210,7 +210,7 @@ it("keeps the new empty conversation after a page reload instead of reopening th
   api.history.mockClear();
   api.sessions.mockClear();
   render(<ChatBox />);
-  await waitFor(() => expect(screen.queryByText("Restauration de la conversation…")).toBeNull());
+  await waitFor(() => expect(screen.queryByText("Chargement de votre conversation…")).toBeNull());
   expect(screen.queryByText("Ancienne question")).toBeNull();
   expect(api.sessions).not.toHaveBeenCalled();
   expect(api.history).not.toHaveBeenCalled();

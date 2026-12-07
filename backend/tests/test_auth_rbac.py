@@ -1,13 +1,20 @@
-"""Tests SA-28 : inscription, connexion, rotation des jetons, RBAC et périmètre école."""
+"""Tests SA-28 : inscription, connexion, rotation des jetons, RBAC et périmètre école.
+
+Le contrôle d'accès passe par l'Actor (get_current_actor / require_roles) : périmètre école via
+Actor.can_manage_institution, propriété des ressources vérifiée dans chaque service.
+"""
+import uuid
+
 import pytest
 from fastapi import Depends
 from fastapi.testclient import TestClient
 
 from app.core.errors import ForbiddenError
-from app.core.security import (check_resource_ownership, check_school_scope, require_roles)
+from app.core.security import Actor, require_roles
 from app.db.session import get_dict_connection
 from app.main import app
-from app.models.user import Role, UserAccount
+from app.models.user import Role
+from app.services import catalog_service
 from tests.conftest import TEST_PASSWORD, random_email, requires_db
 
 client = TestClient(app, raise_server_exceptions=False)
@@ -16,8 +23,8 @@ client = TestClient(app, raise_server_exceptions=False)
 # --- Route de test pour le RBAC (même procédé que test_guest_sessions.py) ---
 
 @app.get("/_test/staff-only")
-def _staff_only_route(user: UserAccount = Depends(require_roles(Role.IIT_MANAGER, Role.DIRECTION))):
-    return {"role": user.role, "school_scope": user.school_scope}
+def _staff_only_route(actor: Actor = Depends(require_roles(Role.IIT_MANAGER, Role.DIRECTION))):
+    return {"role": actor.role.value, "school": actor.institution_code}
 
 
 def _register(email: str | None = None, full_name: str = "John Doe",
@@ -233,7 +240,7 @@ def test_require_roles_allows_listed_roles(make_account):
     response = client.get("/_test/staff-only", headers=_auth(token))
 
     assert response.status_code == 200
-    assert response.json() == {"role": "iit_manager", "school_scope": "iit"}
+    assert response.json() == {"role": "iit_manager", "school": "IIT"}
 
 
 @requires_db
@@ -244,7 +251,7 @@ def test_require_roles_denies_other_roles(make_account):
     response = client.get("/_test/staff-only", headers=_auth(token))
 
     assert response.status_code == 403
-    assert response.json()["error"]["code"] == "PERMISSION_DENIED"
+    assert response.json()["error"]["code"] == "FORBIDDEN"
 
 
 @requires_db
@@ -266,34 +273,60 @@ def test_require_roles_rejects_guest_tokens(guest):
 
 # --- Périmètre : propriété de la ressource et école ---
 
+def _actor(account) -> Actor:
+    """L'Actor que get_current_actor construit pour ce compte (même requête que _staff_actor)."""
+    with get_dict_connection() as connection:
+        row = connection.execute(
+            """SELECT u.role, u.institution_id, i.code
+                 FROM app_user u LEFT JOIN institution i ON i.id = u.institution_id
+                WHERE u.id = %s""", (account.id,)).fetchone()
+    return Actor(uuid.UUID(str(account.id)), Role(row["role"]), row["institution_id"], row["code"])
+
+
+def _institution_id(code: str):
+    with get_dict_connection() as connection:
+        return connection.execute("SELECT id FROM institution WHERE code = %s", (code,)).fetchone()["id"]
+
+
 @requires_db
-def test_resource_ownership_allows_owner_and_admin(make_account):
-    owner = make_account(Role.CANDIDATE.value)
-    admin = make_account(Role.ADMIN.value)
+def test_resource_ownership_allows_owner_and_denies_another_candidate(candidate):
+    stranger = _register()
+    stranger_token = _login(stranger.json()["email"]).json()["access_token"]
+    with get_dict_connection() as connection:
+        document_id = connection.execute(
+            """INSERT INTO candidate_document
+                   (candidate_id, doc_type, original_filename, storage_path, mime_type, size_bytes)
+               VALUES (%s, 'transcript', 'releve.pdf', %s, 'application/pdf', 10)
+               RETURNING id""",
+            (candidate["id"], f"rbac-test/{uuid.uuid4()}.pdf"),
+        ).fetchone()["id"]
+    try:
+        url = f"/api/v1/candidates/me/documents/{document_id}"
+        assert client.get(url, headers=candidate["headers"]).status_code == 200
 
-    assert check_resource_ownership(owner.id, owner) is True
-    assert check_resource_ownership(owner.id, admin) is True
-
-
-@requires_db
-def test_resource_ownership_denies_another_candidate(make_account):
-    owner = make_account(Role.CANDIDATE.value)
-    stranger = make_account(Role.CANDIDATE.value)
-
-    with pytest.raises(ForbiddenError) as exc_info:
-        check_resource_ownership(owner.id, stranger)
-    assert exc_info.value.code == "RESOURCE_ACCESS_DENIED"
+        response = client.get(url, headers=_auth(stranger_token))
+        assert response.status_code == 403
+        assert response.json()["error"]["code"] == "FORBIDDEN"
+    finally:
+        with get_dict_connection() as connection:
+            connection.execute("DELETE FROM candidate_document WHERE id = %s", (document_id,))
+            connection.execute("DELETE FROM app_user WHERE id = %s", (stranger.json()["id"],))
 
 
 @requires_db
 def test_school_scope_isolates_iit_from_isb(make_account):
-    iit_manager = make_account(Role.IIT_MANAGER.value, "iit")
-    isb_manager = make_account(Role.ISB_MANAGER.value, "isb")
-    admin = make_account(Role.ADMIN.value)
+    iit, isb = _institution_id("IIT"), _institution_id("ISB")
+    iit_manager = _actor(make_account(Role.IIT_MANAGER.value, "iit"))
+    isb_manager = _actor(make_account(Role.ISB_MANAGER.value, "isb"))
+    admin = _actor(make_account(Role.ADMIN.value))
 
-    assert check_school_scope(iit_manager, "IIT") is True
-    assert check_school_scope(admin, "ISB") is True
+    assert iit_manager.can_manage_institution(iit) is True
+    assert admin.can_manage_institution(isb) is True
+    assert iit_manager.scoped_institution_id() == iit
+    assert admin.scoped_institution_id() is None
     with pytest.raises(ForbiddenError):
-        check_school_scope(iit_manager, "ISB")
+        catalog_service.ensure_can_manage(iit_manager, isb)
     with pytest.raises(ForbiddenError):
-        check_school_scope(isb_manager, "iit")
+        catalog_service.ensure_can_manage(isb_manager, iit)
+    with pytest.raises(ForbiddenError):
+        catalog_service.ensure_can_read(isb_manager, iit)

@@ -241,7 +241,8 @@ export default function ChatBox({
     <div className="chat">
       <div className="chat-topbar">
         <div className="chat-topbar-copy">
-          <strong>Assistant d&apos;orientation</strong>
+          {/* Sur la page /chat, le titre est déjà celui de la page. */}
+          {onClose && <strong>Assistant d&apos;orientation</strong>}
           <span>
             {remaining != null && !quotaReached
               ? <span className={remaining <= LOW_REMAINING ? "chat-quota chat-quota-low" : "chat-quota"}>
@@ -316,7 +317,7 @@ export default function ChatBox({
             <Link href="/programs" className="btn btn-sm">Consulter les formations</Link>
           </div>
         )}
-        {restoring && <div className="chat-status" role="status">Restauration de la conversation…</div>}
+        {restoring && <div className="chat-status" role="status">Chargement de votre conversation…</div>}
         {sending && <div className="chat-status" role="status">L&apos;assistant prépare une réponse…</div>}
         <div ref={messageEnd} />
       </div>
@@ -334,7 +335,7 @@ export default function ChatBox({
               void send();
             }
           }}
-          placeholder={quotaReached ? "Limite de messages atteinte" : "Écrivez en français, en anglais, en tounsi ou en arabizi…"}
+          placeholder={quotaReached ? "Limite de messages atteinte" : "Écrivez en français, en anglais, en tunisien ou en arabizi…"}
           aria-label="Message"
           aria-describedby={length >= COUNTER_FROM ? "chat-length" : undefined}
           disabled={quotaReached}

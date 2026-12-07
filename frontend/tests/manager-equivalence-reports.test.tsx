@@ -61,10 +61,11 @@ it("lets a reviewer validate a pending report with a comment", async () => {
 
   render(<EquivalenceReportsManager />);
   expect(await screen.findByText("Ahmed Candidate")).toBeTruthy();
-  fireEvent.change(screen.getByLabelText("Commentaire de décision (facultatif)"), {
+  fireEvent.change(screen.getByLabelText("Commentaire de décision"), {
     target: { value: "Dossier vérifié." },
   });
   fireEvent.click(screen.getByRole("button", { name: "Valider" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Confirmer la validation" }));
 
   await waitFor(() => expect(mocks.decide).toHaveBeenCalledWith(
     "report-1",

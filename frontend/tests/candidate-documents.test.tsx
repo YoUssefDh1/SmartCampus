@@ -48,7 +48,7 @@ it("uploads a transcript and saves corrected grades", async () => {
   }));
 
   render(<CandidateDocuments />);
-  await screen.findByText("Vous n’avez pas encore déposé de document.");
+  await screen.findByText(/Aucun document pour l/);
   expect(screen.queryByLabelText("Mot de passe")).toBeNull();
 
   const file = new File(["%PDF-1.7"], "releve.pdf", { type: "application/pdf" });

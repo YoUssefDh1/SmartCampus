@@ -35,6 +35,11 @@ export default function ProgramsManager() {
   const refresh = () => { reload(); ctx.reloadPrograms(); };
   const reset = (fn: (v: string) => void) => (v: string) => { fn(v); setPage(1); };
 
+  // Archiver garde l'historique (préinscriptions, rapports) : c'est le geste par défaut.
+  async function toggleActive(p: Program) {
+    if (await action.run(() => catalogApi.programs.update(p.id, { is_active: !p.is_active }))) refresh();
+  }
+
   async function remove(p: Program) {
     if (await confirmDelete(`la formation « ${p.name} » (spécialités, programmes, tarifs et conditions compris)`)) {
       if (await action.run(() => catalogApi.programs.remove(p.id))) refresh();
@@ -73,11 +78,12 @@ export default function ProgramsManager() {
                 <td data-label="Niveau">{p.level}</td>
                 <td data-label="Durée">{p.duration_years ? `${p.duration_years} an${p.duration_years > 1 ? "s" : ""}` : "—"}</td>
                 <td data-label="Langues">{p.teaching_languages.map((l) => l.toUpperCase()).join(", ") || "—"}</td>
-                <td data-label="Spécialités"><button className="btn btn-ghost btn-sm" onClick={() => setSpecialtiesOf(p)}>{p.specialties_count} · gérer</button></td>
+                <td data-label="Spécialités"><button className="btn btn-ghost btn-sm" onClick={() => setSpecialtiesOf(p)}>{p.specialties_count} spécialité{p.specialties_count > 1 ? "s" : ""}</button></td>
                 <td data-label="État"><ActiveBadge active={p.is_active} /></td>
                 <td className="actions">
                   {ctx.canWrite && <>
                     <button className="btn btn-ghost btn-sm" onClick={() => setEditing(p)}>Modifier</button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => void toggleActive(p)}>{p.is_active ? "Archiver" : "Réactiver"}</button>
                     <button className="btn btn-ghost btn-sm danger" onClick={() => remove(p)}>Supprimer</button>
                   </>}
                 </td>

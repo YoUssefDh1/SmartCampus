@@ -1,7 +1,6 @@
 // Client HTTP unique vers le backend : base URL, jeton JWT, timeout, et conversion des erreurs en ApiError.
-import { devRoleStore } from "./devRole";
 import { ApiError } from "./errors";
-import { tokenRole, tokenStore } from "./token";
+import { tokenStore } from "./token";
 import { sessionStore } from "@/lib/auth/session";
 import type { ApiErrorBody } from "@/types/api";
 
@@ -44,11 +43,7 @@ function credentialFor(path: string): Credential {
   return guest ? { kind: "guest", token: guest } : null;
 }
 
-function authHeaders(path: string, credential: Credential): Record<string, string> {
-  // Le jeton visiteur du chat ne donne aucun droit sur la gestion du catalogue : il ne doit pas
-  // remplacer le rôle de démonstration (voir devRole.ts).
-  const catalogDemo = path.startsWith("/catalog") && (!credential || tokenRole(credential.token) === "guest");
-  if (catalogDemo) return { "X-Dev-Role": devRoleStore.get() };
+function authHeaders(credential: Credential): Record<string, string> {
   return credential ? { Authorization: `Bearer ${credential.token}` } : {};
 }
 
@@ -93,7 +88,7 @@ async function send(path: string, init: { method?: string; body?: BodyInit; head
     try {
       const res = await fetch(url.toString(), {
         method: init.method ?? "GET",
-        headers: { ...init.headers, ...authHeaders(path, credential) },
+        headers: { ...init.headers, ...authHeaders(credential) },
         body: init.body,
         signal: controller.signal,
       });

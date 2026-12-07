@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import ErrorBanner from "@/components/ErrorBanner";
+import Modal from "@/components/ui/Modal";
+import { notifyDossierChanged, openDossierStep } from "@/lib/candidate/dossierEvents";
+import { formatSlot } from "@/lib/dates";
 import { ApiError } from "@/lib/api/errors";
 import { appointmentsApi, candidatePreregistrationApi } from "@/lib/api/services";
 import type { Appointment, InterviewSlot, Preregistration } from "@/types/api";
@@ -14,13 +16,6 @@ function toApiError(error: unknown): ApiError {
   return error instanceof ApiError
     ? error
     : new ApiError(0, "UNKNOWN", error instanceof Error ? error.message : String(error));
-}
-
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("fr-FR", {
-    dateStyle: "full",
-    timeStyle: "short",
-  }).format(new Date(value));
 }
 
 function statusLabel(status: Appointment["status"]): string {
@@ -43,6 +38,7 @@ export default function CandidateAppointments() {
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState<Appointment | null>(null);
 
   const reload = useCallback(async (showLoading = false) => {
     if (showLoading) setLoading(true);
@@ -99,6 +95,7 @@ export default function CandidateAppointments() {
     try {
       await appointmentsApi.book({ preregistration_id: preregistrationId, slot_id: slotId });
       setMessage("Créneau réservé. Confirmez le rendez-vous dans la liste ci-dessous.");
+      notifyDossierChanged();
       await reload();
     } catch (caught) {
       setError(toApiError(caught));
@@ -108,12 +105,14 @@ export default function CandidateAppointments() {
   }
 
   async function updateAppointment(appointment: Appointment, status: "confirmed" | "cancelled") {
+    setCancelling(null);
     setWorking(true);
     setError(null);
     setMessage(null);
     try {
       await appointmentsApi.update(appointment.id, { status });
       setMessage(status === "confirmed" ? "Rendez-vous confirmé." : "Rendez-vous annulé.");
+      notifyDossierChanged();
       await reload();
     } catch (caught) {
       setError(toApiError(caught));
@@ -125,8 +124,8 @@ export default function CandidateAppointments() {
   return (
     <section className="candidate-appointments">
       <header className="page-intro">
-        <h2>Mon rendez-vous</h2>
-        <p>Consultez les disponibilités, réservez un créneau et confirmez votre entretien.</p>
+        <h2>Mon entretien</h2>
+        <p>Choisissez un créneau parmi les disponibilités, puis confirmez-le pour le garder.</p>
       </header>
 
       {error && <ErrorBanner error={error} onRetry={() => void reload(true)} />}
@@ -139,12 +138,23 @@ export default function CandidateAppointments() {
           <section className="card candidate-appointments-booking">
             <h3>Créneaux disponibles</h3>
             {bookableApplications.length === 0 ? (
-              <p className="muted small">
-                Soumettez une préinscription admissible avant de réserver un rendez-vous.
-                {" "}<Link href="#candidate-preregistration">Accéder à ma préinscription</Link>
-              </p>
+              <div className="empty-action">
+                <p className="muted small">
+                  {appointments.some((item) => ACTIVE_APPOINTMENT_STATUSES.has(item.status))
+                    ? "Votre entretien est déjà réservé : retrouvez-le ci-dessous."
+                    : "La réservation s'ouvre une fois votre préinscription envoyée."}
+                </p>
+                {!appointments.some((item) => ACTIVE_APPOINTMENT_STATUSES.has(item.status)) && (
+                  <button className="btn btn-light btn-sm" type="button" onClick={() => openDossierStep("preinscription")}>
+                    Aller à ma préinscription
+                  </button>
+                )}
+              </div>
             ) : slots.length === 0 ? (
-              <p className="muted small">Aucun créneau disponible pour le moment.</p>
+              <p className="muted small">
+                Aucun créneau n&apos;est ouvert pour le moment. Les chargés d&apos;entretien en ajoutent
+                régulièrement : revenez dans quelques jours.
+              </p>
             ) : (
               <div className="candidate-appointments-form">
                 <label className="field">
@@ -170,7 +180,7 @@ export default function CandidateAppointments() {
                   >
                     {slots.map((slot) => (
                       <option key={slot.id} value={slot.id}>
-                        {formatDate(slot.starts_at)} · {slot.interviewer_name}
+                        {formatSlot(slot.starts_at, slot.ends_at)} · {slot.interviewer_name}
                         {slot.location_or_link ? ` · ${slot.location_or_link}` : ""}
                       </option>
                     ))}
@@ -201,7 +211,7 @@ export default function CandidateAppointments() {
               </button>
             </div>
             {appointments.length === 0 ? (
-              <p className="muted small">Aucun rendez-vous réservé.</p>
+              <p className="muted small">Aucun entretien réservé pour l&apos;instant.</p>
             ) : (
               <ul>
                 {appointments.map((appointment) => (
@@ -209,12 +219,15 @@ export default function CandidateAppointments() {
                     <div>
                       <strong>{appointment.program_name}</strong>
                       <p className="muted small">
-                        {formatDate(appointment.starts_at)} · {appointment.interviewer_name}
+                        {formatSlot(appointment.starts_at, appointment.ends_at)} · {appointment.interviewer_name}
                         {appointment.location_or_link ? ` · ${appointment.location_or_link}` : ""}
                       </p>
                       <span className={`appointment-status appointment-status-${appointment.status}`}>
                         {statusLabel(appointment.status)}
                       </span>
+                      {appointment.status === "cancelled" && appointment.cancellation_reason && (
+                        <p className="muted small">Motif indiqué par l&apos;établissement : {appointment.cancellation_reason}</p>
+                      )}
                     </div>
                     {ACTIVE_APPOINTMENT_STATUSES.has(appointment.status) && (
                       <div className="candidate-appointment-actions">
@@ -232,7 +245,7 @@ export default function CandidateAppointments() {
                           className="btn btn-light btn-sm"
                           type="button"
                           disabled={working}
-                          onClick={() => void updateAppointment(appointment, "cancelled")}
+                          onClick={() => setCancelling(appointment)}
                         >
                           Annuler
                         </button>
@@ -244,6 +257,21 @@ export default function CandidateAppointments() {
             )}
           </section>
         </>
+      )}
+
+      {cancelling && (
+        <Modal title="Annuler cet entretien ?" onClose={() => setCancelling(null)}>
+          <p>
+            Entretien du {formatSlot(cancelling.starts_at, cancelling.ends_at)} avec {cancelling.interviewer_name}.
+            Le créneau sera libéré et vous devrez en réserver un nouveau.
+          </p>
+          <div className="candidate-preregistration-actions">
+            <button className="btn btn-light" type="button" onClick={() => setCancelling(null)}>Garder l&apos;entretien</button>
+            <button className="btn btn-danger" type="button" onClick={() => void updateAppointment(cancelling, "cancelled")}>
+              Annuler l&apos;entretien
+            </button>
+          </div>
+        </Modal>
       )}
     </section>
   );

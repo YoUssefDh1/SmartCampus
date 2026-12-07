@@ -28,6 +28,30 @@ class InterviewSlotCreate(BaseModel):
         return self
 
 
+class InterviewSlotUpdate(BaseModel):
+    """Modifier un créneau encore libre : horaires et/ou salle."""
+    model_config = ConfigDict(extra="forbid")
+
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+    location_or_link: str | None = Field(None, max_length=2000)
+
+    @field_validator("starts_at", "ends_at")
+    @classmethod
+    def require_timezone(cls, value: datetime | None) -> datetime | None:
+        if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+            raise ValueError("La date et l'heure doivent inclure un fuseau horaire.")
+        return value
+
+    @model_validator(mode="after")
+    def validate_period(self):
+        if (self.starts_at is None) != (self.ends_at is None):
+            raise ValueError("Indiquez à la fois le début et la fin du créneau.")
+        if self.starts_at is not None and self.ends_at <= self.starts_at:
+            raise ValueError("La fin du créneau doit être postérieure à son début.")
+        return self
+
+
 class InterviewSlotOut(BaseModel):
     id: UUID
     interviewer_id: UUID
@@ -49,15 +73,19 @@ class AppointmentCreate(BaseModel):
 class AppointmentUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    status: Literal["confirmed", "cancelled"] | None = None
+    status: Literal["confirmed", "cancelled", "completed", "no_show"] | None = None
     slot_id: UUID | None = None
+    # Motif d'annulation, montré au candidat.
+    reason: str | None = Field(None, max_length=500)
 
     @model_validator(mode="after")
     def require_action(self):
         if self.status is None and self.slot_id is None:
             raise ValueError("Indiquez un statut ou un nouveau créneau.")
-        if self.status == "cancelled" and self.slot_id is not None:
-            raise ValueError("Un rendez-vous annulé ne peut pas être déplacé.")
+        if self.status in {"cancelled", "completed", "no_show"} and self.slot_id is not None:
+            raise ValueError("Un rendez-vous annulé ou terminé ne peut pas être déplacé.")
+        if self.reason is not None and self.status != "cancelled":
+            raise ValueError("Un motif ne s'indique que pour une annulation.")
         return self
 
 
@@ -77,5 +105,39 @@ class AppointmentOut(BaseModel):
     location_or_link: str | None
     status: Literal["proposed", "confirmed", "cancelled", "completed", "no_show"]
     confirmed_at: datetime | None
+    cancellation_reason: str | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class DossierDocument(BaseModel):
+    id: UUID
+    doc_type: str
+    original_filename: str
+    extraction_status: str
+    created_at: datetime
+
+
+class DossierReport(BaseModel):
+    id: UUID
+    program_name: str
+    indicator_percent: float | None
+    status: str
+    created_at: datetime
+
+
+class AppointmentDossier(BaseModel):
+    """Ce que le chargé d'entretiens doit savoir avant de recevoir le candidat."""
+    appointment_id: UUID
+    candidate_name: str
+    candidate_email: str
+    program_name: str
+    specialty_name: str | None
+    academic_year: str
+    phone: str
+    school_level: str
+    declared_average: float | None
+    preregistration_status: str
+    submitted_at: datetime
+    documents: list[DossierDocument]
+    equivalence_reports: list[DossierReport]

@@ -71,3 +71,11 @@ export function academicYears(count = 4): string[] {
 export const blankToNull = (v: string): string | null => (v.trim() === "" ? null : v.trim());
 export const toNumber = (v: string): number | null => (v.trim() === "" ? null : Number(v.replace(",", ".")));
 export const str = (v: string | number | null | undefined): string => (v === null || v === undefined ? "" : String(v));
+
+/** Quelques descriptions sont fournies en anglais par l'établissement : on le signale (lecteurs d'écran compris). */
+export function looksEnglish(text: string): boolean {
+  const words = text.toLowerCase().split(/[^a-zà-ÿ']+/);
+  const en = words.filter((w) => ["the", "and", "of", "with", "for", "students", "program", "is"].includes(w)).length;
+  const fr = words.filter((w) => ["le", "la", "les", "et", "des", "du", "pour", "une", "est"].includes(w)).length;
+  return en > fr * 2 && en >= 3;
+}

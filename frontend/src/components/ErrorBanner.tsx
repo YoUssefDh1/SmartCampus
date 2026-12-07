@@ -9,11 +9,9 @@ export default function ErrorBanner({ error, onRetry }: { error: ApiError; onRet
         {details.length > 0 && (
           <ul className="error-details">{details.map((d, i) => <li key={i}>{d}</li>)}</ul>
         )}
-        <details className="error-tech">
-          <summary>Détails techniques</summary>
-          {error.status ? `Code ${error.status} · ${error.code}` : error.code}
-          {error.requestId ? ` · réf. ${error.requestId}` : ""}
-        </details>
+        {error.requestId && (
+          <p className="error-tech">Référence à communiquer au support : {error.requestId}</p>
+        )}
       </div>
       {onRetry && <button className="btn btn-light" onClick={onRetry}>Réessayer</button>}
     </div>
