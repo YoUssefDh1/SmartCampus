@@ -84,7 +84,8 @@ GENERIC_WORDS = {"cycle", "licence", "license", "master", "mastere", "ingenieur"
                  "science", "professionnel", "professionnelle", "national", "nationale", "integre",
                  "integree", "diplome", "bachelor", "formation"}
 ALIASES = {"info": "informatique", "informatiques": "informatique", "prepa": "preparatoire",
-           "preparatoires": "preparatoire", "management": "gestion", "finances": "finance"}
+           "preparatoires": "preparatoire", "management": "gestion", "finances": "finance",
+           "mastere": "master", "masters": "master", "license": "licence"}
 INTEREST_QUERIES = {"Informatique": "informatique", "Gestion": "gestion",
                     "Génie Civil": "civil", "Génie Industriel": "industriel"}
 
@@ -103,10 +104,10 @@ CLARIFY_HINT = (
     "which program and school they mean."
 )
 PREREGISTRATION_HINT = (
-    "\nThe student wants to apply or pre-register. Never claim that an application was "
-    "submitted. Explain that the next step is to create a SmartCampus account on the "
-    "registration page, and that a school representative reviews every application. Do not "
-    "invent dates, documents or deadlines."
+    "\nThe student asks how to apply or pre-register, and is not logged in. Never claim that an "
+    "application was submitted. Answer briefly from the official information only; the system "
+    "adds a sentence telling them to log in with a candidate account. Do not invent dates, "
+    "documents, steps or deadlines."
 )
 
 SELECTION_PROMPT = """\
@@ -136,6 +137,7 @@ class Decision:
     call: ToolCall | None = None
     next_action: str | None = None  # imposé par le besoin ; sinon celui de l'outil
     hint: str = ""
+    login_required: bool = False    # SA-76 : visiteur qui demande une démarche réservée aux candidats
 
 
 # --------------------------------------------------------------------------- texte
@@ -172,8 +174,14 @@ def worth_asking_llm(message: str) -> bool:
 # --------------------------------------------------------------------------- formations
 
 def mentioned_schools(text: str, catalog: list[CatalogProgram]) -> list[str]:
+    """Écoles citées par leur code (« IIT ») ou leur nom (« institut international de technologie »)."""
     words = _words(text)
-    return sorted({p.school for p in catalog if p.school.casefold() in words})
+    padded = f" {' '.join(re.findall(r'\w+', normalize(text)))} "
+    return sorted({
+        p.school for p in catalog
+        if p.school.casefold() in words
+        or (p.institution_name and f" {' '.join(re.findall(r'\w+', normalize(p.institution_name)))} " in padded)
+    })
 
 
 def scored_matches(texts: list[str | None], catalog: list[CatalogProgram]) -> list[tuple[int, CatalogProgram]]:
@@ -224,8 +232,12 @@ def _history_matches(message: str, history: list[dict],
 
 def _search_arguments(texts: list[str | None], catalog: list[CatalogProgram]) -> dict:
     joined = " ".join(text for text in texts if text)
+    # D'abord un mot du message qui figure dans le nom d'une formation (« marketing », « droit »…),
+    # sinon le centre d'intérêt détecté (« informatique », « gestion »…).
+    catalog_words = set().union(*(_words(p.name) for p in catalog)) - STOP_WORDS - GENERIC_WORDS if catalog else set()
+    hits = [w for w in re.findall(r"\w+", normalize(joined)) if len(w) > 3 and ALIASES.get(w, w) in catalog_words]
     interests = extract_profile_signals(joined)["interests"]
-    query = next((INTEREST_QUERIES[i] for i in interests if i in INTEREST_QUERIES), None)
+    query = hits[0] if hits else next((INTEREST_QUERIES[i] for i in interests if i in INTEREST_QUERIES), None)
     schools = mentioned_schools(joined, catalog)
     return {"query": query, "school": schools[0] if len(schools) == 1 else None}
 
@@ -238,12 +250,16 @@ def decide(message: str, search_query: str | None, history: list[dict],
     texts = [message, search_query]
     need = detect_need(message) or detect_need(search_query)
     state = workflow_state or {}
+    # Pendant un parcours, seul le message lui-même peut changer de sujet : la reformulation
+    # du LLM (« conditions d'admission du cycle préparatoire ») ne doit pas faire sortir de la
+    # préinscription un candidat qui répond simplement « Cycle préparatoire à l'IIT ».
+    message_need = detect_need(message)
     if (actor_role == "candidate" and state.get("appointment_workflow_active")
-            and need in {None, NEED_APPOINTMENT}):
+            and message_need in {None, NEED_APPOINTMENT}):
         return Decision(NEED_APPOINTMENT, ToolCall("preparer_rendezvous"))
     if actor_role == "candidate" and state.get("preregistration_workflow_active"):
-        if need not in {NEED_FEES, NEED_ADMISSION, NEED_CURRICULUM, NEED_DETAILS,
-                        NEED_COMPARE, NEED_HANDOVER, NEED_APPOINTMENT}:
+        if message_need not in {NEED_FEES, NEED_ADMISSION, NEED_CURRICULUM, NEED_DETAILS,
+                                NEED_COMPARE, NEED_HANDOVER, NEED_APPOINTMENT}:
             return Decision(NEED_PREREGISTRATION, ToolCall("preparer_preinscription"))
     matches = scored_matches(texts, catalog)
     if need in NEEDS_PROGRAM and not matches:
@@ -257,6 +273,8 @@ def decide(message: str, search_query: str | None, history: list[dict],
 
     if need == NEED_APPOINTMENT and actor_role == "candidate":
         return Decision(need, ToolCall("lister_creneaux"), next_action="start_preregistration")
+    if need == NEED_APPOINTMENT:
+        return Decision(need, None, next_action="start_preregistration", login_required=True)
 
     if need == NEED_COMPARE or (need in TOOL_FOR_NEED and len(tied) > 1):
         candidates = programs if need == NEED_COMPARE else tied
@@ -278,7 +296,8 @@ def decide(message: str, search_query: str | None, history: list[dict],
                             next_action="start_preregistration")
         call = (ToolCall("conditions_admission", {"program_id": str(programs[0].id)})
                 if programs else None)
-        return Decision(need, call, next_action="start_preregistration", hint=PREREGISTRATION_HINT)
+        return Decision(need, call, next_action="start_preregistration", hint=PREREGISTRATION_HINT,
+                        login_required=True)
 
     if need == NEED_SEARCH:
         return Decision(need, ToolCall("rechercher_formations", _search_arguments(texts, catalog)))

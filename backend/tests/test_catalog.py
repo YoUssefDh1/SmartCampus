@@ -65,13 +65,14 @@ def test_public_detail_contains_only_official_information(client):
     program = client.get(f"{API}/programs", params={"q": "ING-INFO"}).json()["items"][0]
     detail = client.get(f"{API}/programs/{program['id']}").json()
     assert detail["level"] == "Ingénierie" and detail["specialties"]
-    assert detail["tuition_fees"] and detail["payment_plans"] and detail["admission_requirements"]
-    # Le seed contient un tarif 2027-2028 en brouillon : il ne doit jamais sortir.
-    assert all(f["academic_year"] != "2027-2028" for f in detail["tuition_fees"])
+    assert detail["tuition_fees"] and detail["admission_requirements"]
+    # Catalogue officiel (migration 007) : tarif national et international, « à partir de » en TND.
+    assert (program["tuition_from"], program["tuition_currency"]) == (778, "TND")
     tuition = client.get(f"{API}/programs/{program['id']}/tuition", params={"academic_year": "2026-2027"}).json()
-    assert {f["fee_type"] for f in tuition["fees"]} == {"registration", "tuition"}
-    plans = {p["name"]: p for p in tuition["payment_plans"]}
-    assert [i["percentage"] for i in plans["Paiement en 3 tranches"]["installments"]] == [40, 30, 30]
+    assert {(f["fee_type"], f["currency"]) for f in tuition["fees"]} == {
+        ("registration", "TND"), ("registration", "EUR"), ("tuition", "TND"), ("tuition", "EUR")}
+    # Aucune modalité de paiement n'est publiée par les établissements : rien n'est inventé.
+    assert tuition["payment_plans"] == []
 
 
 def test_public_errors(client):

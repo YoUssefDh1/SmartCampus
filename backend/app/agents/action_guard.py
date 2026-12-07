@@ -28,7 +28,7 @@ ALREADY_DONE_HOURS = 24
 
 YES_PHRASES = {
     "oui", "ouais", "ok", "okay", "d accord", "dac", "je confirme", "confirme", "confirmer",
-    "c est bon", "vas y", "allez y", "bien sur", "yes", "yep", "yeah", "sure", "confirm",
+    "c est bon", "vas y", "allez y", "bien sur", "si", "volontiers", "yes", "yep", "yeah", "sure", "confirm",
     "i confirm", "go ahead", "ey", "eyh", "ih", "iyeh", "aywa", "naam", "na3am", "behi", "mrigel",
     "نعم", "ايه", "اي", "باهي", "موافق", "اكيد",
 }
@@ -37,7 +37,10 @@ NO_PHRASES = {
     "not now", "la", "laa", "la2", "lala", "لا", "لالا",
 }
 POLITE_PHRASES = {"merci", "svp", "stp", "s il vous plait", "s il te plait", "please", "thanks",
-                  "thank you", "ya3tik saha", "ya3tik essaha", "barcha", "شكرا"}
+                  "thank you", "ya3tik saha", "ya3tik essaha", "barcha", "شكرا",
+                  # Mots de liaison sans effet sur la réponse : « actually oui », « en fait non ».
+                  "actually", "en fait", "finalement", "enfin", "bon", "ben", "bah", "ah", "oh", "euh",
+                  "mais", "well", "hmm", "fina"}
 MAX_PHRASE_WORDS = 3
 
 
@@ -170,6 +173,21 @@ def read_confirmation(message: str) -> str | None:
     if _consume(words, NO_PHRASES):
         return "no"
     return None
+
+
+STOP_PATTERN = re.compile(
+    r"\b(?:annul\w*|abandon\w*|laisse[sz]? tomber|on arrete|arret\w*|stop|plus tard|pas maintenant|"
+    r"pas besoin|non merci|ca ne m interesse plus|je ne veux plus|je veux plus|no need|no thanks|"
+    r"never ?mind|forget (?:it|about it)|cancel\w*|not now|i don t want|i do not want|i changed my mind|"
+    r"ma nhebch|manhebch|ma n7ebch|man7ebch|khalli|5alli|بطلت|ما نحبش|خليها)\b"
+)
+
+
+def wants_to_stop(message: str) -> bool:
+    """« non », « annuler », « no need thank you », « laisse tomber » : le candidat arrête la démarche."""
+    if read_confirmation(message) == "no":
+        return True
+    return STOP_PATTERN.search(" ".join(re.findall(r"\w+", normalize(message)))) is not None
 
 
 def confirmation_question(summary: str, language: str, ttl_minutes: int) -> str:

@@ -25,7 +25,7 @@ CONSTRAINT_MESSAGES = {
     "curriculum_one_active_key": "Un seul programme pédagogique actif par formation, spécialité et année.",
     "curriculum_subject_curriculum_id_subject_id_semester_key":
         "Cette matière figure déjà dans ce programme pour ce semestre.",
-    "tuition_fee_key": "Un tarif de ce type existe déjà pour cette formation, cette année et ce niveau. "
+    "tuition_fee_key": "Un tarif de ce type existe déjà pour cette formation, cette année, ce niveau et cette devise. "
                        "Modifiez-le, ou archivez-le avant d'en créer un nouveau.",
     "payment_plan_name_key": "Une modalité de paiement porte déjà ce nom pour cette formation et cette année.",
     "preregistration_live_key": "Une préinscription active existe déjà pour cette formation et cette année.",

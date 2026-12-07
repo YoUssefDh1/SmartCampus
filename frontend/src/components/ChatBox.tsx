@@ -100,6 +100,13 @@ export default function ChatBox({
         return;
       }
 
+      if (chatSessionStore.isFresh()) {
+        // Nouvelle conversation demandée avant le rechargement : on ne rouvre pas l'ancienne.
+        startFresh.current = true;
+        sessionId.current = undefined;
+        setMessages([welcome()]);
+        return;
+      }
       let id = chatSessionStore.get();
       if (!id) {
         const sessions = await chatApi.sessions();
@@ -217,7 +224,7 @@ export default function ChatBox({
   function startNewConversation() {
     restoreAttempt.current += 1;
     startFresh.current = true;
-    chatSessionStore.clear();
+    chatSessionStore.startFresh();
     sessionId.current = undefined;
     setMessages([welcome()]);
     setInput("");

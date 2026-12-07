@@ -25,6 +25,7 @@ from psycopg.types.json import Jsonb
 
 from app.agents import action_guard, tool_selection, tools
 from app.core.config import Settings
+from app.core.errors import AppError
 from app.services import programs_service
 
 logger = logging.getLogger(__name__)
@@ -43,11 +44,52 @@ class ToolStep:
     # SA-63 : question ajoutée à la réponse quand une action attend un « oui ».
     confirmation_question: str = ""
     pending_action: dict[str, Any] | None = None
+    # SA-76 : réponse écrite par le Backend (étapes d'un parcours) : le LLM n'est pas appelé.
+    reply: str | None = None
+    # Phrase ajoutée après la réponse du LLM (rappel du parcours en cours, connexion requise).
+    reminder: str = ""
+
+
+WORKFLOW_TOOLS = {"preparer_preinscription", "lister_creneaux", "preparer_rendezvous"}
+WORKFLOW_ACTIONS = {"soumettre_preinscription", "reserver_rendezvous"}
+# « Je veux… », « prendre », « réserver » : le visiteur veut faire la démarche, pas se renseigner.
+ACTION_INTENT = re.compile(
+    r"\b(?:je veux|je voudrais|je souhaite|j aimerais|je vais|i want|i would like|i d like|can i|"
+    r"puis je|nheb|n7eb|nhab|prendre|reserver|book|faire|commencer|start)\b"
+)
+
+
+def _cancelled_reply(language: str, *, resumable: bool = False) -> str:
+    if language == "en":
+        text = ("All right, I have cancelled it: nothing was saved. I am still here if you have "
+                "questions about the programs.")
+        return text + (" If you change your mind, just reply \"yes\" in the next few minutes."
+                       if resumable else "")
+    text = ("D'accord, c'est annulé : rien n'a été enregistré. Je reste disponible pour vos questions "
+            "sur les formations.")
+    return text + (" Si vous changez d'avis, répondez simplement « oui » dans les prochaines minutes."
+                   if resumable else "")
+
+
+def _resumed(step: "ToolStep", language: str) -> "ToolStep":
+    if step.reply:
+        lead = "All right, I am going ahead after all. " if language == "en" else "Très bien, je reprends. "
+        step.reply = lead + step.reply
+    return step
+
+
+def _technical_problem_reply(language: str) -> str:
+    if language == "en":
+        return ("A technical problem prevents me from continuing this step right now. Please try again "
+                "in a moment, or use the forms in your candidate space.")
+    return ("Un problème technique m'empêche de continuer cette démarche pour le moment. Réessayez dans "
+            "un instant, ou utilisez les formulaires de votre espace candidat.")
 
 
 def load_catalog(conn: psycopg.Connection) -> list[tools.CatalogProgram]:
     page = programs_service.list_programs(conn, size=MAX_CATALOG_PROGRAMS)
-    return [tools.CatalogProgram(id=p.id, code=p.code, name=p.name, school=p.school) for p in page.items]
+    return [tools.CatalogProgram(id=p.id, code=p.code, name=p.name, school=p.school,
+                                 institution_name=p.institution_name) for p in page.items]
 
 
 def tool_directive(result: tools.ToolResult) -> str:
@@ -128,25 +170,64 @@ def _answer_pending(pending: action_guard.PendingAction, answer: str, context: t
     if answer == "no":
         with connect() as conn:
             action_guard.close_pending(conn, pending.id, "cancelled")
-            workflow_key = {
-                "soumettre_preinscription": "preregistration_workflow_active",
-                "reserver_rendezvous": "appointment_workflow_active",
-            }.get(pending.tool)
-            if workflow_key:
-                tools._clear_workflow_state(conn, context, workflow_key)
+            _clear_workflows(conn, context)
+            if pending.tool in WORKFLOW_ACTIONS:
+                tools.remember_cancelled_action(conn, context, pending.tool, pending.arguments, pending.summary)
         run_id = _log_run(connect, context.conversation_id, started, call, "cancelled")
+        if pending.tool in WORKFLOW_ACTIONS:
+            return ToolStep(reply=_cancelled_reply(context.language, resumable=True), agent_run_id=run_id)
         return ToolStep(directive=action_guard.CANCELLED_DIRECTIVE, agent_run_id=run_id)
 
     tool = tools.TOOLS[pending.tool]
-    with connect() as conn:
-        action_guard.check_permission(conn, tool, context)  # les droits sont revérifiés au moment d'agir
-        with conn.transaction():
-            if not action_guard.close_pending(conn, pending.id, "confirmed"):
-                return ToolStep()  # déjà traitée (double « oui ») ou expirée : rien à refaire
-            result = tools.execute(call, conn, context)
+    try:
+        with connect() as conn:
+            action_guard.check_permission(conn, tool, context)  # les droits sont revérifiés au moment d'agir
+            with conn.transaction():
+                if not action_guard.close_pending(conn, pending.id, "confirmed"):
+                    return ToolStep()  # déjà traitée (double « oui ») ou expirée : rien à refaire
+                result = tools.execute(call, conn, context)
+    except (AppError, tools.ToolError) as exc:
+        if pending.tool not in WORKFLOW_ACTIONS:
+            raise
+        # Refus métier (créneau pris entre-temps, formation fermée…) : tout est annulé, et on le dit.
+        with connect() as conn:
+            action_guard.close_pending(conn, pending.id, "cancelled")
+            _clear_workflows(conn, context)
+        run_id = _log_run(connect, context.conversation_id, started, call, "error", str(exc))
+        return ToolStep(reply=tools.action_failed_reply(pending.tool, exc, context), agent_run_id=run_id)
     run_id = _log_run(connect, context.conversation_id, started, call, "success")
     return ToolStep(next_action=result.next_action, directive=tool_directive(result),
-                    tools_used=[result.name], agent_run_id=run_id)
+                    tools_used=[result.name], agent_run_id=run_id, reply=result.reply)
+
+
+def expects_workflow_step(workflow_state: dict | None, message: str, actor_role: str) -> bool:
+    """Vrai si ce message sera traité par une étape de parcours (réponse écrite par le Backend) :
+    la recherche dans les documents (et la reformulation par le LLM) est alors inutile."""
+    state = workflow_state or {}
+    if actor_role != "candidate":
+        return False
+    if state.get(tools.CANCELLED_ACTION) and action_guard.read_confirmation(message) == "yes":
+        return True
+    if not _workflow_active(state):
+        return tool_selection.detect_need(message) in {tool_selection.NEED_PREREGISTRATION,
+                                                       tool_selection.NEED_APPOINTMENT}
+    if action_guard.wants_to_stop(message) or action_guard.read_confirmation(message):
+        return True
+    need = tool_selection.detect_need(message)
+    if state.get(tools.APPOINTMENT_ACTIVE):
+        return need in {None, tool_selection.NEED_APPOINTMENT}
+    return need not in {tool_selection.NEED_FEES, tool_selection.NEED_ADMISSION, tool_selection.NEED_CURRICULUM,
+                        tool_selection.NEED_DETAILS, tool_selection.NEED_COMPARE, tool_selection.NEED_HANDOVER,
+                        tool_selection.NEED_APPOINTMENT}
+
+
+def _clear_workflows(conn: psycopg.Connection, context: tools.ToolContext) -> None:
+    tools._clear_workflow_state(conn, context, tools.PREREGISTRATION_ACTIVE)
+    tools._clear_workflow_state(conn, context, tools.APPOINTMENT_ACTIVE)
+
+
+def _workflow_active(state: dict) -> bool:
+    return bool(state.get(tools.PREREGISTRATION_ACTIVE) or state.get(tools.APPOINTMENT_ACTIVE))
 
 
 async def run_tool_step(*, message: str, search_query: str | None, history: list[dict],
@@ -159,10 +240,12 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
     started = time.perf_counter()
     call: tools.ToolCall | None = None
     conversation = _uuid_or_none(conversation_id)
+    state = workflow_state or {}
+    language = tools.workflow_language(state, language)
     context = tools.ToolContext(conversation_id=conversation, message=message, actor_role=actor_role,
                                 guest_session_id=_uuid_or_none(guest_session_id),
                                 candidate_id=_uuid_or_none(candidate_id), history=history,
-                                workflow_state=workflow_state or {})
+                                workflow_state=state, language=language)
     try:
         # 1. Une action attend-elle la confirmation de l'étudiant ?
         with connect() as conn:
@@ -171,33 +254,54 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
             calls = action_guard.recent_tool_calls(conn, context.guest_session_id, conversation,
                                                    settings.agent_tool_window_minutes,
                                                    candidate_id=context.candidate_id)
+        stops = (action_guard.wants_to_stop(message)
+                 and not tools.skips_optional_question(state, message))
         if pending:
-            answer = action_guard.read_confirmation(message)
+            answer = action_guard.read_confirmation(message) or ("no" if stops else None)
             if answer is not None:
                 return _answer_pending(pending, answer, context, connect, started)
-        elif action_guard.read_confirmation(message) == "no" and (
-            context.workflow_state.get("preregistration_workflow_active")
-            or context.workflow_state.get("appointment_workflow_active")
-        ):
+        elif state.get(tools.CANCELLED_ACTION):
+            # Le candidat vient de refuser le récapitulatif : un « en fait oui » juste après
+            # exécute l'action refusée ; tout autre message l'oublie.
+            cancelled = tools.recently_cancelled_action(state, settings.agent_confirmation_ttl_minutes)
             with connect() as conn:
-                tools._clear_workflow_state(conn, context, "preregistration_workflow_active")
-                tools._clear_workflow_state(conn, context, "appointment_workflow_active")
-            return ToolStep(directive=(
-                "\nThe candidate cancelled the in-progress data collection. Nothing was saved. "
-                "Acknowledge this and offer help with another task."
-            ))
+                tools.forget_cancelled_action(conn, context)
+                resumed = None
+                if cancelled and action_guard.read_confirmation(message) == "yes":
+                    resumed = action_guard.propose(
+                        conn, conversation,
+                        tools.ToolCall(cancelled["tool"], cancelled.get("arguments") or {}, "confirmation"),
+                        str(cancelled.get("summary") or ""), settings.agent_confirmation_ttl_minutes,
+                    )
+            if resumed is not None:
+                return _resumed(_answer_pending(resumed, "yes", context, connect, started), language)
+        if not pending and stops and _workflow_active(state):
+            # « annuler », « no need thank you » au milieu d'un parcours : on arrête tout.
+            with connect() as conn:
+                _clear_workflows(conn, context)
+            return ToolStep(reply=_cancelled_reply(language))
 
         # 2. Identifier le besoin et choisir l'outil (SA-62).
         over_budget = calls >= settings.agent_tool_calls_per_window
         decision = tool_selection.decide(
-            message, search_query, history, catalog, actor_role, context.workflow_state,
+            message, search_query, history, catalog, actor_role, state,
         )
         call = decision.call
+        if decision.login_required:
+            # SA-76 : la démarche demande un compte candidat ; le Backend le dit lui-même.
+            if ACTION_INTENT.search(tool_selection.normalize(message)):
+                return ToolStep(next_action=decision.next_action or "start_preregistration",
+                                reply=tools.login_required_reply(decision.need, language, intent=True))
         if (call is None and decision.need is None and not over_budget
                 and settings.agent_tool_llm_fallback and tool_selection.worth_asking_llm(message)):
             call = await tool_selection.select_with_llm(message, catalog, settings=settings)
 
         step = ToolStep(directive=decision.hint)
+        if decision.login_required:
+            step.reminder = tools.login_required_reply(decision.need, language, intent=False)
+        elif _workflow_active(state) and (call is None or call.name not in WORKFLOW_TOOLS):
+            # Autre question au milieu d'un parcours : le LLM répond, puis on rappelle où on en est.
+            step.reminder = tools.workflow_reminder(state, language)
         if call is None:
             if decision.next_action:
                 step.next_action = decision.next_action
@@ -206,8 +310,9 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
         if tool is None:
             raise tools.ToolError(f"Outil inconnu : {call.name}")
 
-        # 3. Appels répétitifs : budget de la session dépassé.
-        if over_budget:
+        # 3. Appels répétitifs : budget de la session dépassé (les étapes d'un parcours guidé
+        # du candidat connecté ne sont pas bloquées : elles ne font que lire et préparer).
+        if over_budget and call.name not in WORKFLOW_TOOLS:
             step.directive += action_guard.LIMITED_DIRECTIVE
             step.agent_run_id = _log_run(connect, conversation, started, call, "limited",
                                          f"budget de {settings.agent_tool_calls_per_window} appels atteint")
@@ -251,7 +356,8 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
             with connect() as conn:
                 action_guard.check_permission(conn, action_tool, context)
                 if action_guard.already_done(conn, conversation, action_call):
-                    step.directive += action_guard.ALREADY_DONE_DIRECTIVE
+                    _clear_workflows(conn, context)
+                    step.reply = _already_done_reply(action_name, language)
                     step.agent_run_id = _log_run(connect, conversation, started, action_call, "limited",
                                                  "action déjà effectuée dans cette conversation")
                     return step
@@ -259,6 +365,7 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
                     conn, conversation, action_call, result.confirmation_summary or action_tool.summary(language),
                     settings.agent_confirmation_ttl_minutes,
                 )
+            step.reply = result.reply
             step.directive += tool_directive(result)
             step.directive += action_guard.confirmation_directive(proposed.summary)
             step.confirmation_question = action_guard.confirmation_question(
@@ -274,6 +381,8 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
         step.tools_used = [result.name]
         step.next_action = decision.next_action or result.next_action
         step.agent_run_id = _log_run(connect, conversation, started, call, "success")
+        if result.reply is not None:
+            step.reply, step.reminder = result.reply, ""
         return step
     except action_guard.PermissionDenied as exc:
         logger.info("Outil refusé : %s", exc)
@@ -281,8 +390,21 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
         return ToolStep(directive=exc.directive, agent_run_id=run_id)
     except Exception as exc:  # noqa: BLE001 - l'outil est un plus : le chat continue sans lui
         logger.warning("Étape outils ignorée (%s).", exc, exc_info=True)
-        _log_run(connect, conversation, started, call, "error", str(exc))
+        run_id = _log_run(connect, conversation, started, call, "error", str(exc))
+        if call is not None and call.name in WORKFLOW_TOOLS:
+            # Sans le parcours, le LLM répondrait à côté : on préfère le dire clairement.
+            return ToolStep(reply=_technical_problem_reply(language), agent_run_id=run_id)
         return ToolStep()
+
+
+def _already_done_reply(action_name: str, language: str) -> str:
+    if action_name == "soumettre_preinscription":
+        return ("This pre-registration has already been sent: you can find it in your candidate space."
+                if language == "en" else
+                "Cette préinscription a déjà été envoyée : vous la retrouvez dans votre espace candidat.")
+    return ("This interview is already booked: you can find it in your candidate space."
+            if language == "en" else
+            "Cet entretien est déjà réservé : vous le retrouvez dans votre espace candidat.")
 
 
 def link_agent_run(conn: psycopg.Connection, saved_message: dict | None, agent_run_id: str | None) -> None:

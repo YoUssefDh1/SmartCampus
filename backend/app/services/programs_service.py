@@ -19,10 +19,15 @@ from app.services import catalog_service, tuition_admission_service
 from app.services.db_utils import fetch_page
 
 PUBLIC_SELECT = catalog_service.PROGRAM_SELECT + """,
-       (SELECT min(v.amount) FROM v_official_tuition_fee v
-         WHERE v.program_id = p.id AND v.fee_type = 'tuition') AS tuition_from,
-       (SELECT min(v.currency) FROM v_official_tuition_fee v
-         WHERE v.program_id = p.id AND v.fee_type = 'tuition') AS tuition_currency"""
+       tf.amount AS tuition_from, tf.currency AS tuition_currency"""
+
+# « À partir de » : le tarif national (TND) d'abord, sinon le plus bas ; jamais un minimum qui
+# mélangerait des devises (234 EUR n'est pas moins cher que 556 TND).
+PUBLIC_FROM = catalog_service.PROGRAM_FROM + """
+LEFT JOIN LATERAL (
+  SELECT v.amount, v.currency FROM v_official_tuition_fee v
+   WHERE v.program_id = p.id AND v.fee_type = 'tuition'
+   ORDER BY (v.currency = 'TND') DESC, v.amount LIMIT 1) tf ON true"""
 
 
 def list_institutions(conn: psycopg.Connection) -> list[InstitutionPublic]:
@@ -46,12 +51,12 @@ def list_programs(conn: psycopg.Connection, *, q: str | None = None, school: str
                   sort: str = "school", page: int = 1, size: int = 20) -> Page[Program]:
     w = catalog_service.program_filters(q, school, level, cycle, language, is_active=True)
     order = catalog_service.PROGRAM_SORTS.get(sort, "i.code, p.name")
-    rows, total = fetch_page(conn, PUBLIC_SELECT, catalog_service.PROGRAM_FROM, w, order, page, size)
+    rows, total = fetch_page(conn, PUBLIC_SELECT, PUBLIC_FROM, w, order, page, size)
     return Page[Program](items=[Program(**r) for r in rows], total=total, page=page, size=size)
 
 
 def _active_program(conn: psycopg.Connection, program_id: UUID) -> dict:
-    row = conn.execute(f"{PUBLIC_SELECT}{catalog_service.PROGRAM_FROM} WHERE p.id = %s AND p.is_active",
+    row = conn.execute(f"{PUBLIC_SELECT}{PUBLIC_FROM} WHERE p.id = %s AND p.is_active",
                        (program_id,)).fetchone()
     if not row:
         raise NotFoundError("Formation introuvable.")

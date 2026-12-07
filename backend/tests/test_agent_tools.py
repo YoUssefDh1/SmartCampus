@@ -189,7 +189,8 @@ def _run(call: ToolCall) -> tools.ToolResult:
 def test_tuition_tool_returns_official_amounts():
     result = _run(ToolCall("frais_scolarite", {"program_id": str(_real_program("ING-INFO").id)}))
     assert result.next_action == "explain_program"
-    assert "Frais de scolarité (2026-2027) : 7 800 TND" in result.text
+    assert "Frais de scolarité (2026-2027, année d'étude 1) : 778 TND" in result.text
+    assert "234 EUR" in result.text and "Frais d'inscription (2026-2027) : 800 TND" in result.text
 
 
 @requires_db
@@ -198,16 +199,17 @@ def test_admission_curriculum_and_sheet_tools():
     assert "Conditions officielles" in _run(ToolCall("conditions_admission", {"program_id": program_id})).text
     assert "Année 1" in _run(ToolCall("programme_etudes", {"program_id": program_id})).text
     sheet = _run(ToolCall("fiche_formation", {"program_id": program_id})).text
-    assert "Cycle ingénieur en génie informatique" in sheet and "IIT" in sheet
+    assert "Cycle Ingénieur en Génie Informatique" in sheet and "IIT" in sheet
 
 
 @requires_db
 def test_search_tool_falls_back_to_the_whole_catalog():
     found = _run(ToolCall("rechercher_formations", {"query": "informatique", "school": None})).text
     assert "ING-INFO" in found
-    fallback = _run(ToolCall("rechercher_formations", {"query": "civil", "school": None})).text
-    assert "Aucune formation du catalogue ne correspond à « civil »" in fallback
-    assert "MP-FIN" in fallback
+    assert "ING-GC" in _run(ToolCall("rechercher_formations", {"query": "civil", "school": None})).text
+    fallback = _run(ToolCall("rechercher_formations", {"query": "astronomie", "school": None})).text
+    assert "Aucune formation du catalogue ne correspond à « astronomie »" in fallback
+    assert "MP-FIN" in fallback and "ING-INFO" in fallback  # tout le catalogue, une ligne chacune
 
 
 @requires_db
@@ -215,7 +217,7 @@ def test_compare_tool_lists_both_programs():
     ids = [str(_real_program("LIC-GEST").id), str(_real_program("MP-FIN").id)]
     result = _run(ToolCall("comparer_formations", {"program_ids": ids}))
     assert result.next_action == "compare_programs"
-    assert "Licence en sciences de gestion" in result.text and "Master professionnel en finance" in result.text
+    assert "Licence Nationale en Gestion" in result.text and "Finance d'Entreprise" in result.text
 
 
 def test_unknown_tool_is_refused():
@@ -249,7 +251,7 @@ def test_chat_calls_the_tuition_tool_and_traces_it(guest: GuestContext, monkeypa
     assert body["sources"] == []  # les sources restent celles du RAG
     system_prompt = calls[0][0]["content"]
     assert '<tool_result name="frais_scolarite">' in system_prompt
-    assert "7 800 TND" in system_prompt
+    assert "778 TND" in system_prompt
     with get_dict_connection() as conn:
         run = conn.execute("SELECT status, tool_calls FROM agent_run WHERE conversation_id = %s",
                            (body["session_id"],)).fetchone()
@@ -290,7 +292,7 @@ def test_chat_uses_the_llm_choice_when_rules_find_nothing(guest: GuestContext, m
     body = client.post("/api/v1/chat/message", headers=guest.headers,
                        json={"message": "Je ne sais pas quoi faire après mon bac"}).json()
     assert body["tools_used"] == ["fiche_formation"]
-    assert "Cycle préparatoire intégré" in calls[0][0]["content"]
+    assert "Cycle Préparatoire aux Grandes Écoles" in calls[0][0]["content"]
 
 
 @requires_db

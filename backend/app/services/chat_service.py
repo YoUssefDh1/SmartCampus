@@ -253,6 +253,17 @@ _SOURCE_METADATA_LINE = re.compile(
 )
 
 
+# Le modèle recopie parfois son prompt système (profil interne, consignes) : on l'enlève.
+_PROMPT_BLOCK = re.compile(r"<(profile_draft|tool_result)\b[^>]*>.*?</\1>", re.S | re.I)
+_OPEN_PROMPT_BLOCK = re.compile(r"<(?:profile_draft|tool_result)\b.*\Z", re.S | re.I)
+_PROMPT_LEAK_LINE = re.compile(
+    r"profile_draft|tool_result|visitor profile extracted|profil (?:du )?visiteur extrait|internal context|"
+    r"never quote or display|i will respond in (?:english|french)|\bthe backend\b|\ble backend\b|"
+    r"\bsystem prompt\b|preregistration_workflow|appointment_workflow|agent_preregistration",
+    re.I,
+)
+
+
 def _clean_reply(reply: str, sources: list[RetrievedChunk]) -> str:
     """Garde-fou déterministe sur la réponse du LLM.
 
@@ -261,9 +272,11 @@ def _clean_reply(reply: str, sources: list[RetrievedChunk]) -> str:
     et celles qui citent une URL absente des extraits (URL inventée).
     """
     known = " ".join(source.content for source in sources).casefold()
+    reply = _PROMPT_BLOCK.sub("", reply)
+    reply = _OPEN_PROMPT_BLOCK.sub("", reply)
     kept = []
     for line in reply.splitlines():
-        if _SOURCE_METADATA_LINE.match(line):
+        if _SOURCE_METADATA_LINE.match(line) or _PROMPT_LEAK_LINE.search(line):
             continue
         urls = _URL.findall(line)
         if any(url.rstrip(".,;:!?").casefold() not in known for url in urls):
@@ -274,6 +287,9 @@ def _clean_reply(reply: str, sources: list[RetrievedChunk]) -> str:
 
 
 def _profile_directive(profile_draft: dict) -> str:
+    # L'état des parcours guidés (SA-76) n'est pas un profil : le LLM n'en a pas besoin.
+    profile_draft = {key: value for key, value in (profile_draft or {}).items()
+                     if key not in tool_agent_service.tools.WORKFLOW_KEYS}
     if not profile_draft:
         return ""
     return (
@@ -320,7 +336,8 @@ async def send_message(request: ChatRequest, principal: ChatPrincipal | str) -> 
 
     sources: list[RetrievedChunk] = []
     search_query: str | None = None
-    if settings.rag_enabled and not history_recall:
+    workflow_step = tool_agent_service.expects_workflow_step(profile_draft, request.message, actor_role)
+    if settings.rag_enabled and not history_recall and not workflow_step:
         prior_history = history[:-1] if history and history[-1].get("role") == "user" else history
         if _should_rewrite_query(settings, detection, prior_history):
             search_query = await rewrite_search_query(
@@ -338,6 +355,14 @@ async def send_message(request: ChatRequest, principal: ChatPrincipal | str) -> 
             guest_session_id=guest_session_id, candidate_id=candidate_id,
             actor_role=actor_role, language=detection.language, workflow_state=profile_draft,
         )
+
+    if reply is None and tool_step.reply is not None:
+        # SA-76 : étape d'un parcours guidé, écrite par le Backend. Pas de LLM ni de sources RAG :
+        # la question posée au candidat doit être exacte et ne rien inventer.
+        reply = tool_step.reply
+        sources = []
+        if tool_step.confirmation_question:
+            reply = f"{reply}\n\n{tool_step.confirmation_question}"
 
     if reply is None:
         # La consigne de langue vient en dernier : les petits modèles suivent surtout la
@@ -358,6 +383,8 @@ async def send_message(request: ChatRequest, principal: ChatPrincipal | str) -> 
         reply = tool_agent_service.strip_tool_mentions(
             _clean_reply(await generate_reply(messages), sources)
         )
+        if tool_step.reminder:
+            reply = f"{reply}\n\n{tool_step.reminder}"
         if tool_step.confirmation_question:
             # SA-63 : la question de confirmation est écrite par le Backend, pas par le modèle.
             reply = f"{reply}\n\n{tool_step.confirmation_question}"

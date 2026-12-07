@@ -313,6 +313,16 @@ le récapitulatif du créneau choisi. La réservation n'est créée qu'après un
 confirmation explicite; elle suit le flux SA-75 et commence au statut `proposed`.
 Le candidat peut ensuite confirmer le rendez-vous depuis son espace.
 
+Les étapes de ces deux parcours (questions, récapitulatif, liste des créneaux,
+résultat) sont écrites par le Backend, sans LLM ni extraits RAG : un petit modèle
+local oubliait sinon la consigne, répondait à côté ou recopiait son prompt. Une
+réponse courte compte pour la question posée (« 2027 », « 22 123 456 », « bac »,
+« 2 » pour la 2e formation ou le 2e créneau). Une autre question au milieu du
+parcours (« quels sont les frais ? ») reçoit une réponse normale, suivie d'un
+rappel de l'étape en cours. « annuler », « non merci », « laisse tomber » ou
+« no need » arrêtent le parcours ; « non » à la moyenne facultative veut dire
+« je passe ».
+
 Le chat candidat utilise les mêmes routes `/api/v1/chat/message`,
 `/api/v1/chat/sessions` et `/api/v1/chat/sessions/{id}/history`; les API SA-74 et
 SA-75 restent disponibles indépendamment du chat. Les actions agent sont

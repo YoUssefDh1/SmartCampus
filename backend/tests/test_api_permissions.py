@@ -16,7 +16,7 @@ import pytest
 
 from app.core.config import get_settings
 from tests.helpers import (ADMIN, ADVISOR, API, CANDIDATE, CURRENT_YEAR, DIRECTION, IIT, INTERVIEWER, ISB,
-                           assert_error, code, make_curriculum, make_fee, make_program, seed_program)
+                           assert_error, code, make_curriculum, make_fee, make_plan, make_program, seed_program)
 
 pytestmark = pytest.mark.usefixtures("catalog_cleanup")
 X, Y = str(uuid.uuid4()), str(uuid.uuid4())
@@ -93,13 +93,18 @@ def isb(client, db):
     one = lambda sql: str(db.execute(sql, (pid,)).fetchone()[0])  # noqa: E731
     data = {"program": pid,
             "specialty": one("SELECT id FROM specialty WHERE program_id = %s LIMIT 1"),
-            "fee": one("SELECT id FROM tuition_fee WHERE program_id = %s LIMIT 1"),
+            # L'ISB ne publie ni frais ni modalités de paiement : le responsable ISB en crée pour le test.
+            "fee": make_fee(client, pid, headers=ISB, academic_year="2034-2035")["id"],
             "requirement": one("SELECT id FROM admission_requirement WHERE program_id = %s LIMIT 1"),
-            "plan": one("SELECT id FROM payment_plan WHERE program_id = %s LIMIT 1"),
+            "plan": make_plan(client, pid, headers=ISB, academic_year="2034-2035")["id"],
             "curriculum": make_curriculum(client, pid, headers=ISB, academic_year="2034-2035")["id"],
-            "institution_id": one("SELECT institution_id FROM program WHERE id = %s")}
+            "institution_id": one("SELECT institution_id FROM program WHERE id = %s"),
+            "snapshot": db.execute("SELECT name, description, capacity FROM program WHERE id = %s",
+                                   (pid,)).fetchone()}
     yield data
-    db.execute("DELETE FROM curriculum WHERE id = %s", (data["curriculum"],))   # formation du seed : nettoyer
+    # Formation officielle : nettoyer ce que le test a ajouté.
+    for table, key in (("curriculum", "curriculum"), ("tuition_fee", "fee"), ("payment_plan", "plan")):
+        db.execute(f"DELETE FROM {table} WHERE id = %s", (data[key],))
 
 
 def test_responsable_iit_ne_touche_pas_a_l_isb(client, isb):
@@ -127,7 +132,8 @@ def test_responsable_iit_ne_touche_pas_a_l_isb(client, isb):
         r = client.request(method, API + path, headers=IIT, json=body)
         assert r.status_code == 403, f"{method} {path} : {r.status_code} {r.text}"
     # Rien n'a changé côté ISB
-    assert client.get(f"{API}/catalog/programs/{isb['program']}", headers=ISB).json()["capacity"] == 150
+    after = client.get(f"{API}/catalog/programs/{isb['program']}", headers=ISB).json()
+    assert (after["name"], after["description"], after["capacity"]) == tuple(isb["snapshot"])
 
 
 @pytest.mark.parametrize("path", ["programs", "specialties", "curricula", "tuition-fees", "admission-requirements",

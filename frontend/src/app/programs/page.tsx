@@ -87,11 +87,11 @@ function Programs() {
               {p.level}{p.duration_years ? ` · ${p.duration_years} an${p.duration_years > 1 ? "s" : ""}` : ""}
               {p.teaching_languages.length ? ` · ${p.teaching_languages.map((l) => LANGUAGES[l] ?? l).join(", ")}` : ""}
             </p>
-            {p.description && <p style={{ margin: 0 }}>{p.description}</p>}
+            {p.description && <p className="program-card-desc" style={{ margin: 0 }}>{p.description}</p>}
             <div className="spread" style={{ marginTop: "auto" }}>
               <span className="small">
                 {p.tuition_from != null
-                  ? <>À partir de <span className="price">{money(p.tuition_from, p.tuition_currency ?? "TND")}</span> par an</>
+                  ? <>À partir de <span className="price">{money(p.tuition_from, p.tuition_currency ?? "TND")}</span></>
                   : <span className="muted">Tarifs bientôt disponibles</span>}
               </span>
               <span className="back">Voir la fiche <span aria-hidden="true">→</span></span>

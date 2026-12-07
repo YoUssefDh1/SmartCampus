@@ -194,6 +194,38 @@ it("asks the backend for a fresh conversation after « Nouvelle conversation »"
   expect(screen.queryByText("Première question")).toBeNull();
 });
 
+it("keeps the new empty conversation after a page reload instead of reopening the old one", async () => {
+  tokenStore.set("guest-token");
+  chatSessionStore.set("old");
+  api.history.mockResolvedValue({ id: "old", messages: [{ id: "m1", role: "user", content: "Ancienne question" }] });
+  api.sessions.mockResolvedValue({ items: [{ id: "old", status: "active" }], total: 1 });
+
+  const first = render(<ChatBox />);
+  await screen.findByText("Ancienne question");
+  fireEvent.click(screen.getByRole("button", { name: "Nouvelle conversation" }));
+  expect(localStorage.getItem("smartcampus_conversation_fresh")).toBe("1");
+
+  // F5 : le composant repart de zéro et relit le stockage.
+  first.unmount();
+  api.history.mockClear();
+  api.sessions.mockClear();
+  render(<ChatBox />);
+  await waitFor(() => expect(screen.queryByText("Restauration de la conversation…")).toBeNull());
+  expect(screen.queryByText("Ancienne question")).toBeNull();
+  expect(api.sessions).not.toHaveBeenCalled();
+  expect(api.history).not.toHaveBeenCalled();
+
+  api.sendMessage.mockResolvedValue({
+    session_id: "new", reply: "Réponse neuve.", language: "fr", sources: [], profile_updates: {},
+    next_action: "ask_question",
+  });
+  await sendText("Autre sujet");
+  await screen.findByText("Réponse neuve.");
+  expect(api.sendMessage.mock.calls[0][0]).toEqual({ session_id: undefined, message: "Autre sujet", new_conversation: true });
+  expect(localStorage.getItem("smartcampus_conversation_fresh")).toBeNull();
+  expect(localStorage.getItem("smartcampus_conversation_id")).toBe("new");
+});
+
 it("offers starter questions in several languages before the first message", async () => {
   render(<ChatBox />);
   expect(await screen.findByRole("button", { name: /^Chnowa chourout el admission fel ISB\s\?$/ })).toBeTruthy();

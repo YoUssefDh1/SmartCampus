@@ -156,3 +156,37 @@ it("saves the form, records consent, and displays the submitted request", async 
   expect(screen.getByText("Cycle ingénieur informatique")).toBeTruthy();
   expect(screen.queryByText("Aucun brouillon enregistré.")).toBeTruthy();
 });
+
+it("groups programmes by school and shows the chosen programme's official conditions and fees", async () => {
+  setup();
+  const isb = { id: "program-2", name: "Licence Nationale en Gestion", school: "ISB",
+                institution_name: "International School of Business", level: "Licence", cycle: "bachelor" };
+  mocks.listPrograms.mockResolvedValue({
+    items: [{ ...program, institution_name: "Institut International de Technologie", level: "Ingénierie" }, isb],
+    total: 2, page: 1, size: 100,
+  });
+  mocks.getProgram.mockResolvedValue({
+    ...program, institution_name: "Institut International de Technologie", level: "Ingénierie",
+    duration_years: 3, teaching_languages: ["fr", "en"],
+    specialties: [{ id: "spec-1", name: "Science de Données et Intelligence Artificielle (SDIA)", description: null }],
+    admission_requirements: [{ id: "req-1", description: "Diplôme du cycle préparatoire (MP, PC ou PT).",
+                               is_mandatory: false }],
+    tuition_fees: [{ id: "fee-1", fee_type: "tuition", study_year: 1, amount: 778, currency: "TND",
+                     description: "Étudiants tunisiens." }],
+    payment_plans: [],
+  });
+
+  render(<CandidatePreregistration />);
+  await screen.findByText("candidate@example.com");
+  const select = screen.getByLabelText(/Formation choisie/);
+  expect(select.querySelector('optgroup[label="International School of Business"]')?.textContent)
+    .toContain("Licence Nationale en Gestion (Licence)");
+
+  fireEvent.change(select, { target: { value: program.id } });
+
+  expect(await screen.findByText("Diplôme du cycle préparatoire (MP, PC ou PT).")).toBeTruthy();
+  expect(screen.getByText("778 TND")).toBeTruthy();
+  expect(screen.getByRole("option", { name: "Science de Données et Intelligence Artificielle (SDIA)" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Voir la fiche complète de la formation" }).getAttribute("href"))
+    .toBe(`/programs/${program.id}`);
+});

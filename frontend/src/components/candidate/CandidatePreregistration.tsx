@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "@/lib/api/errors";
 import {
   authApi,
@@ -13,9 +14,10 @@ import type {
   PreregistrationDraft,
   PreregistrationDraftInput,
   Program,
-  SpecialtyPublic,
+  ProgramDetail,
 } from "@/types/api";
 import ErrorBanner from "@/components/ErrorBanner";
+import { FEE_TYPES, LANGUAGES, money } from "@/lib/catalog";
 
 type DraftForm = {
   program_id: string;
@@ -94,7 +96,7 @@ export default function CandidatePreregistration() {
   const formElement = useRef<HTMLFormElement>(null);
   const [candidate, setCandidate] = useState<AuthUser | null>(null);
   const [programs, setPrograms] = useState<Program[]>([]);
-  const [specialties, setSpecialties] = useState<SpecialtyPublic[]>([]);
+  const [programDetail, setProgramDetail] = useState<ProgramDetail | null>(null);
   const [drafts, setDrafts] = useState<PreregistrationDraft[]>([]);
   const [submissions, setSubmissions] = useState<Preregistration[]>([]);
   const [form, setForm] = useState<DraftForm>({ ...EMPTY_FORM });
@@ -108,6 +110,15 @@ export default function CandidatePreregistration() {
   const [error, setError] = useState<ApiError | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  // Une liste par établissement : avec une vingtaine de formations, le choix reste lisible.
+  const programsBySchool = useMemo(() => {
+    const groups = new Map<string, Program[]>();
+    for (const program of programs) {
+      const label = program.institution_name || program.school;
+      groups.set(label, [...(groups.get(label) ?? []), program]);
+    }
+    return [...groups.entries()];
+  }, [programs]);
 
   useEffect(() => {
     let active = true;
@@ -140,7 +151,7 @@ export default function CandidatePreregistration() {
   useEffect(() => {
     let active = true;
     if (!form.program_id) {
-      setSpecialties([]);
+      setProgramDetail(null);
       setLoadingSpecialties(false);
       return () => { active = false; };
     }
@@ -149,7 +160,7 @@ export default function CandidatePreregistration() {
       setLoadingSpecialties(true);
       try {
         const detail = await programsApi.get(form.program_id);
-        if (active) setSpecialties(detail.specialties);
+        if (active) setProgramDetail(detail);
       } catch (caught) {
         if (active) setError(toApiError(caught));
       } finally {
@@ -233,6 +244,8 @@ export default function CandidatePreregistration() {
 
   const selectedDraft = drafts.find((draft) => draft.id === draftId);
   const selectedProgram = programs.find((program) => program.id === form.program_id);
+  const detail = programDetail?.id === form.program_id ? programDetail : null;
+  const specialties = detail?.specialties ?? [];
 
   return (
     <section id="candidate-preregistration" className="candidate-preregistration">
@@ -294,10 +307,14 @@ export default function CandidatePreregistration() {
                         {selectedDraft?.program_name ?? "Formation inactive ou indisponible"}
                       </option>
                     )}
-                    {programs.map((program) => (
-                      <option key={program.id} value={program.id}>
-                        {program.name} · {program.school}
-                      </option>
+                    {programsBySchool.map(([school, items]) => (
+                      <optgroup key={school} label={school}>
+                        {items.map((program) => (
+                          <option key={program.id} value={program.id}>
+                            {program.name} ({program.level})
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
                 </label>
@@ -385,11 +402,7 @@ export default function CandidatePreregistration() {
                   un brouillon et le compléter plus tard.
                 </p>
               )}
-              {selectedProgram && (
-                <p className="muted small">
-                  {selectedProgram.cycle} · {selectedProgram.degree ?? "Diplôme non précisé"}
-                </p>
-              )}
+              {selectedProgram && <ProgramSummary program={selectedProgram} detail={detail} />}
               <label className="check candidate-preregistration-consent">
                 <input
                   type="checkbox"
@@ -464,6 +477,66 @@ export default function CandidatePreregistration() {
           </section>
         </>
       )}
+    </section>
+  );
+}
+
+/** Ce que le candidat doit savoir avant de soumettre : conditions et frais officiels de la formation choisie. */
+function ProgramSummary({ program, detail }: { program: Program; detail: ProgramDetail | null }) {
+  const facts = [
+    program.institution_name || program.school,
+    program.level,
+    program.duration_years ? `${program.duration_years} an${program.duration_years > 1 ? "s" : ""}` : null,
+    (program.teaching_languages ?? []).map((code) => LANGUAGES[code] ?? code).join(", ") || null,
+  ].filter(Boolean);
+  const requirements = detail?.admission_requirements ?? [];
+  const fees = detail?.tuition_fees ?? [];
+  return (
+    <section className="prereg-program-summary" aria-label="Formation choisie">
+      <div className="prereg-program-summary-head">
+        <strong>{program.name}</strong>
+        <span className="muted small">{facts.join(" · ")}</span>
+      </div>
+      {!detail ? (
+        <p className="muted small" role="status">Chargement des conditions…</p>
+      ) : (
+        <>
+          {requirements.length > 0 && (
+            <div>
+              <h4>Conditions d’admission</h4>
+              <ul>
+                {requirements.slice(0, 5).map((requirement) => (
+                  <li key={requirement.id}>
+                    {requirement.description}
+                    {!requirement.is_mandatory && <span className="muted"> (selon le profil)</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div>
+            <h4>Frais</h4>
+            {fees.length > 0 ? (
+              <ul>
+                {fees.map((fee) => (
+                  <li key={fee.id}>
+                    {FEE_TYPES[fee.fee_type]}{fee.study_year === 1 ? " (1re année)" : ""} :{" "}
+                    <strong>{money(fee.amount, fee.currency)}</strong>
+                    {fee.description && <span className="muted"> — {fee.description}</span>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted small">
+                Frais non publiés par l’établissement : ils vous seront communiqués lors du traitement de votre demande.
+              </p>
+            )}
+          </div>
+        </>
+      )}
+      <Link href={`/programs/${program.id}`} className="prereg-program-summary-link" target="_blank" rel="noopener">
+        Voir la fiche complète de la formation
+      </Link>
     </section>
   );
 }

@@ -476,3 +476,10 @@ textarea { min-height:70px; resize:vertical; } input[type=checkbox] { width:16px
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; }
 }
+.prereg-program-summary { display:grid; gap:10px; padding:12px 14px; border:1px solid var(--border); border-radius:10px; font-size:14px; }
+.prereg-program-summary-head { display:grid; gap:2px; }
+.prereg-program-summary h4 { margin:0 0 4px; font-size:13px; }
+.prereg-program-summary ul { margin:0; padding-left:18px; display:grid; gap:3px; }
+.prereg-program-summary p { margin:0; }
+.prereg-program-summary-link { justify-self:start; font-size:13px; }
+.program-card-desc { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }

@@ -50,7 +50,7 @@ export default function ProgramDetailPage() {
           <div className="program-price">
             <div className="muted small">Frais de scolarité à partir de</div>
             <div className="kpi">{money(p.tuition_from, p.tuition_currency ?? "TND")}</div>
-            <div className="muted small">par an</div>
+            <div className="muted small">1re année, à titre indicatif</div>
           </div>
         )}
       </div>
@@ -109,7 +109,7 @@ export default function ProgramDetailPage() {
                         {FEE_TYPES[f.fee_type]}
                         {f.description && f.description !== FEE_TYPES[f.fee_type] && <div className="muted small">{f.description}</div>}
                       </td>
-                      {showStudyYear && <td data-label="Année d'études">{f.study_year ? `${f.study_year}e année` : "Toutes"}</td>}
+                      {showStudyYear && <td data-label="Année d'études">{f.study_year ? (f.study_year === 1 ? "1re année" : `${f.study_year}e année`) : "Toutes"}</td>}
                       <td data-label="Montant" className="num price">{money(f.amount, f.currency)}</td>
                       <td data-label="Validité" className="small">{validity(f.valid_from, f.valid_until)}</td>
                     </tr>
@@ -172,7 +172,7 @@ function Requirement({ r }: { r: AdmissionRequirementPublic }) {
     <li>
       <span className="dot" />
       <div>
-        <div>{r.description}{!r.is_mandatory && <span className="muted small"> (souhaité)</span>}</div>
+        <div>{r.description}{!r.is_mandatory && <span className="muted small"> (selon le profil)</span>}</div>
         <div className="muted small">
           {REQUIREMENT_KINDS[r.kind]}
           {r.min_average != null && ` · ${r.min_average}/20 minimum`}
