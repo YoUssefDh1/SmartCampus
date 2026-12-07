@@ -1,15 +1,25 @@
+"use client";
 import Link from "next/link";
-
-// Coordonnées publiées par les établissements (base de connaissances). Pas de logo : SmartCampus
-// reste une plateforme neutre au service des deux écoles.
-const SCHOOLS = [
-  { code: "IIT", name: "Institut International de Technologie", email: "info@iit.tn", phone: "74 465 020",
-    tel: "+21674465020", address: null },
-  { code: "ISB", name: "International School of Business", email: "info@isb.ens.tn", phone: "+216 74 248 222",
-    tel: "+21674248222", address: "Route de Tunis Km 10, Sfax" },
-];
+import { usePathname } from "next/navigation";
+import { SchoolLogo } from "@/components/SchoolMark";
+import { SCHOOLS } from "@/lib/schools";
 
 export default function SiteFooter() {
+  const pathname = usePathname();
+  // Écrans du personnel : un pied de page discret, sans les contacts destinés aux candidats. Le dossier
+  // candidat affiche déjà les contacts de son école dans son bloc d'aide : inutile de les répéter.
+  if (pathname === "/manager" || pathname.startsWith("/manager/") || pathname === "/candidate") {
+    return (
+      <footer className="site-footer site-footer-slim">
+        <div className="site-footer-inner">
+          <p className="site-footer-brand">Smart<span>Campus</span></p>
+          <nav className="site-footer-links" aria-label="Informations">
+            <Link href="/confidentialite">Données personnelles</Link>
+          </nav>
+        </div>
+      </footer>
+    );
+  }
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
@@ -22,7 +32,7 @@ export default function SiteFooter() {
         </div>
         {SCHOOLS.map((school) => (
           <address className="site-footer-school" key={school.code}>
-            <p className="site-footer-title">{school.code}<span>{school.name}</span></p>
+            <SchoolLogo code={school.code} height={44} />
             <a href={`mailto:${school.email}`}>{school.email}</a>
             <a href={`tel:${school.tel}`}>{school.phone}</a>
             {school.address && <span>{school.address}</span>}

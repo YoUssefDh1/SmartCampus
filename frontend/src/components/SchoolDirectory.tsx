@@ -1,6 +1,7 @@
 "use client";
 // Établissements présents dans le catalogue, lus dans la base : aucun nom n'est écrit ici.
 import Link from "next/link";
+import { SchoolLogo } from "@/components/SchoolMark";
 import { programsApi } from "@/lib/api/services";
 import { useApi } from "@/lib/api/useApi";
 
@@ -36,8 +37,8 @@ export default function SchoolDirectory() {
       <div className="home-schools">
         {data.map((school) => (
           <Link key={school.id} href={`/programs?school=${encodeURIComponent(school.code)}`} className="home-school">
-            <span className="home-school-code">{school.code}</span>
-            {school.name !== school.code && <span className="home-school-name">{school.name}</span>}
+            <SchoolLogo code={school.code} height={72} />
+            <span className="home-school-name">{school.name !== school.code ? school.name : school.code}</span>
             <span className="home-school-offer">
               {school.programs_count} formation{school.programs_count > 1 ? "s" : ""} au catalogue
             </span>

@@ -56,36 +56,68 @@ export default function ProgramsManager() {
           <option value="">Tous les niveaux</option>
           {Object.entries(CYCLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        <select value={active} onChange={(e) => reset(setActive)(e.target.value)} aria-label="État">
-          <option value="">Actives et inactives</option><option value="true">Actives</option><option value="false">Inactives</option>
-        </select>
-        <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Tri">
-          <option value="name">Nom A→Z</option><option value="code">Code</option><option value="school">École</option>
-          <option value="-updated_at">Dernières modifiées</option>
-        </select>
+        <details className="filters-more">
+          <summary className="btn btn-light btn-sm">Plus de filtres{active || sort !== "name" ? " (actifs)" : ""}</summary>
+          <div className="filters-more-body">
+            <select value={active} onChange={(e) => reset(setActive)(e.target.value)} aria-label="État">
+              <option value="">Actives et archivées</option><option value="true">Actives</option><option value="false">Archivées</option>
+            </select>
+            <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Tri">
+              <option value="name">Nom A→Z</option><option value="code">Code</option><option value="school">École</option>
+              <option value="-updated_at">Dernières modifiées</option>
+            </select>
+          </div>
+        </details>
         {ctx.canWrite && <button className="btn" onClick={() => setEditing("new")}>+ Nouvelle formation</button>}
       </div>
 
       {(error || action.error) && <ErrorBanner error={(action.error ?? error)!} onRetry={error ? reload : undefined} />}
       <div className="table-wrap">
-        <table className="table table-stack">
-          <thead><tr><th>Formation</th><th>École</th><th>Niveau</th><th>Durée</th><th>Langues</th><th>Spécialités</th><th>État</th><th><span className="sr-only">Actions</span></th></tr></thead>
+        <table className="table table-stack catalog-programs-table">
+          <thead><tr><th>Formation</th>{ctx.isAdmin && <th>École</th>}<th>Niveau</th><th>Durée</th><th>Langues</th><th>Spécialités</th><th>État</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {data?.items.map((p) => (
               <tr key={p.id}>
-                <td data-label="Formation"><strong>{p.name}</strong><div className="code">{p.code}</div></td>
-                <td data-label="École">{p.school}</td>
-                <td data-label="Niveau">{p.level}</td>
-                <td data-label="Durée">{p.duration_years ? `${p.duration_years} an${p.duration_years > 1 ? "s" : ""}` : "—"}</td>
-                <td data-label="Langues">{p.teaching_languages.map((l) => l.toUpperCase()).join(", ") || "—"}</td>
-                <td data-label="Spécialités"><button className="btn btn-ghost btn-sm" onClick={() => setSpecialtiesOf(p)}>{p.specialties_count} spécialité{p.specialties_count > 1 ? "s" : ""}</button></td>
-                <td data-label="État"><ActiveBadge active={p.is_active} /></td>
+                <td data-label="Formation">
+                  <strong>{p.name}</strong><div className="code">{p.code}</div>
+                  {/* Sur mobile, les colonnes secondaires tiennent en une ligne sous le nom. */}
+                  <div className="catalog-row-meta muted small">
+                    {[p.level, p.duration_years ? `${p.duration_years} an${p.duration_years > 1 ? "s" : ""}` : null,
+                      p.teaching_languages.map((l) => l.toUpperCase()).join(", ") || null].filter(Boolean).join(" · ")}
+                  </div>
+                </td>
+                {ctx.isAdmin && <td data-label="École">{p.school}</td>}
+                <td data-label="Niveau" className="catalog-secondary">{p.level}</td>
+                <td data-label="Durée" className="catalog-secondary">{p.duration_years ? `${p.duration_years} an${p.duration_years > 1 ? "s" : ""}` : "—"}</td>
+                <td data-label="Langues" className="catalog-secondary">{p.teaching_languages.map((l) => l.toUpperCase()).join(", ") || "—"}</td>
+                <td data-label="Spécialités">
+                  {p.specialties_count > 0 ? (
+                    <button className="btn btn-ghost btn-sm" onClick={() => setSpecialtiesOf(p)}>{p.specialties_count} spécialité{p.specialties_count > 1 ? "s" : ""}</button>
+                  ) : ctx.canWrite ? (
+                    <button className="btn btn-ghost btn-sm muted" onClick={() => setSpecialtiesOf(p)}>Aucune · ajouter</button>
+                  ) : <span className="muted">Aucune</span>}
+                </td>
+                <td data-label="État"><ActiveBadge active={p.is_active} inactiveLabel="Archivée" /></td>
                 <td className="actions">
-                  {ctx.canWrite && <>
-                    <button className="btn btn-ghost btn-sm" onClick={() => setEditing(p)}>Modifier</button>
-                    <button className="btn btn-ghost btn-sm" onClick={() => void toggleActive(p)}>{p.is_active ? "Archiver" : "Réactiver"}</button>
-                    <button className="btn btn-ghost btn-sm danger" onClick={() => remove(p)}>Supprimer</button>
-                  </>}
+                  {ctx.canWrite && <button className="btn btn-ghost btn-sm" onClick={() => setEditing(p)}>Modifier</button>}
+                  {/* Les sections de la formation, puis archiver (réversible) et supprimer (définitif), loin de « Modifier ». */}
+                  <details className="row-menu">
+                    <summary className="btn btn-ghost btn-sm" aria-label={`Gérer ${p.name} : sections, archivage`}>
+                      Gérer
+                      <svg className="row-menu-chevron" aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" /></svg>
+                    </summary>
+                    <div className="row-menu-list">
+                      <button className="btn btn-ghost btn-sm" onClick={() => ctx.openProgramSection(p.id, "curricula")}>Programme pédagogique</button>
+                      <button className="btn btn-ghost btn-sm" onClick={() => ctx.openProgramSection(p.id, "admission")}>Conditions d&apos;admission</button>
+                      <button className="btn btn-ghost btn-sm" onClick={() => ctx.openProgramSection(p.id, "tuition")}>Frais de scolarité</button>
+                      <button className="btn btn-ghost btn-sm" onClick={() => ctx.openProgramSection(p.id, "payment")}>Modalités de paiement</button>
+                      {ctx.canWrite && <>
+                        <hr />
+                        <button className="btn btn-ghost btn-sm" onClick={() => void toggleActive(p)}>{p.is_active ? "Archiver" : "Réactiver"}</button>
+                        <button className="btn btn-ghost btn-sm danger" onClick={() => remove(p)}>Supprimer définitivement</button>
+                      </>}
+                    </div>
+                  </details>
                 </td>
               </tr>
             ))}
@@ -140,8 +172,11 @@ function ProgramForm({ program, onClose, onSaved }: { program: Program | null; o
           </select>
         </Field>
       )}
-      <Field label="Code *" hint="Lettres, chiffres et tirets (ex. ING-INFO)">
-        <input value={f.code} onChange={(e) => set("code", e.target.value.toUpperCase())} required maxLength={30} />
+      <Field label="Code *" hint={program
+        ? "Fixé à la création : il sert de référence aux demandes, rapports et documents."
+        : "Lettres, chiffres et tirets (ex. ING-INFO). Il ne pourra plus être changé."}>
+        <input value={f.code} onChange={(e) => set("code", e.target.value.toUpperCase())} required maxLength={30}
+               readOnly={!!program} aria-readonly={!!program || undefined} />
       </Field>
       <Field label="Nom *" full><input value={f.name} onChange={(e) => set("name", e.target.value)} required minLength={2} maxLength={200} /></Field>
       <Field label="Niveau (cycle) *">

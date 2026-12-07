@@ -198,6 +198,24 @@ def test_candidate_comparison_persists_report_and_manager_decides(
         )
         assert duplicate_decision.status_code == 409
 
+        # A decision taken by mistake can be reopened, then decided again.
+        assert client.post(
+            f"/api/v1/equivalence-reports/{report_id}/reopen", headers=isb_headers,
+        ).status_code == 403
+        reopened = client.post(f"/api/v1/equivalence-reports/{report_id}/reopen", headers=manager_headers)
+        assert reopened.status_code == 200, reopened.text
+        assert reopened.json()["status"] == "to_review"
+        assert reopened.json()["decision_comment"] is None
+        assert client.post(
+            f"/api/v1/equivalence-reports/{report_id}/reopen", headers=manager_headers,
+        ).status_code == 409
+        corrected = client.patch(
+            f"/api/v1/equivalence-reports/{report_id}/decision",
+            headers=manager_headers,
+            json={"status": "validated", "decision_comment": "Pièces vérifiées."},
+        )
+        assert corrected.status_code == 200, corrected.text
+
         stranger = make_account("candidate", email=f"stranger-{marker}@example.com")
         stranger_login = client.post("/api/v1/auth/login", json={
             "email": stranger.email,

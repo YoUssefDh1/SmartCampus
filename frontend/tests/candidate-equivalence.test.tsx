@@ -5,12 +5,14 @@ const mocks = vi.hoisted(() => ({
   listPrograms: vi.fn(),
   curriculum: vi.fn(),
   compare: vi.fn(),
+  preview: vi.fn(),
   listMine: vi.fn(),
 }));
 
 vi.mock("@/lib/api/services", () => ({
   programsApi: { list: mocks.listPrograms, curriculum: mocks.curriculum },
-  candidateEquivalenceApi: { compare: mocks.compare, listMine: mocks.listMine },
+  candidateEquivalenceApi: { compare: mocks.compare, preview: mocks.preview, listMine: mocks.listMine },
+  candidatePreregistrationApi: { listMine: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, size: 20 }) },
   candidateDocumentsApi: { list: vi.fn().mockResolvedValue({ items: [], total: 1, page: 1, size: 1 }) },
 }));
 
@@ -39,7 +41,7 @@ it("compares candidate subjects and shows the indicative rate and missing offici
     }],
   });
   mocks.listMine.mockResolvedValue({ items: [], total: 0, page: 1, size: 20 });
-  mocks.compare.mockResolvedValue({
+  const comparison = {
     program_id: "program-1",
     program_name: "Cycle ingénieur",
     curriculum_id: "curriculum-1",
@@ -83,17 +85,31 @@ it("compares candidate subjects and shows the indicative rate and missing offici
     decided_at: null,
     decision_comment: null,
     decided_by_name: null,
-  });
+  };
+  mocks.compare.mockResolvedValue(comparison);
+  const { id: _id, candidate_id: _c, candidate_name: _n, candidate_email: _e, status: _s, created_at: _t,
+          decided_at: _d, decision_comment: _m, decided_by_name: _b, ...preview } = comparison;
+  mocks.preview.mockResolvedValue(preview);
 
   render(<CandidateEquivalenceComparison />);
   const compareButton = await screen.findByRole("button", { name: "Comparer mes matières" });
   await waitFor(() => expect(compareButton.hasAttribute("disabled")).toBe(false));
   fireEvent.click(compareButton);
 
+  // Auto-évaluation : rien n'est transmis tant que le candidat ne joint pas le rapport.
   expect((await screen.findAllByText(/50\s*%/)).length).toBeGreaterThan(0);
   expect(screen.getByText("Electronique")).toBeTruthy();
+  expect(mocks.preview).toHaveBeenCalledWith({ program_id: "program-1", curriculum_id: "curriculum-1" });
+  expect(mocks.compare).not.toHaveBeenCalled();
+  expect(screen.getByText(/Résultat privé/)).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Joindre à mon dossier" }));
+  // Envoi irréversible : une confirmation est demandée avant de transmettre le résultat.
+  expect(mocks.compare).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Oui, joindre à mon dossier" }));
   await waitFor(() => expect(mocks.compare).toHaveBeenCalledWith({
     program_id: "program-1",
     curriculum_id: "curriculum-1",
   }));
+  expect(await screen.findByText(/Joint à votre dossier/)).toBeTruthy();
 });

@@ -4,12 +4,13 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import ErrorBanner from "@/components/ErrorBanner";
 import SchoolFilter from "@/components/SchoolFilter";
+import SchoolMark from "@/components/SchoolMark";
 import Pagination from "@/components/ui/Pagination";
 import { programsApi } from "@/lib/api/services";
 import { useApi } from "@/lib/api/useApi";
-import { CYCLES, LANGUAGES, looksEnglish, money } from "@/lib/catalog";
+import { CYCLES, LANGUAGES, looksEnglish, money, splitOutcomes } from "@/lib/catalog";
 
-const SIZE = 12;
+const SIZE = 24;
 
 export default function ProgramsPage() {
   return (
@@ -88,32 +89,59 @@ function Programs() {
         </div>
       )}
 
+      {data && data.total > 0 && (
+        <p className="results-count" role="status">
+          {data.total} formation{data.total > 1 ? "s" : ""}{q || school || cycle || language ? " correspondent à vos critères" : ""}
+        </p>
+      )}
+
       <div className="grid" aria-busy={loading}>
         {data?.items.map((p) => (
           <Link href={`/programs/${p.id}`} className="card link-card stack program-card" key={p.id}>
-            <div className="card-head"><h2 className="card-title">{p.name}</h2><span className="tag">{p.school}</span></div>
+            <div className="card-head"><h2 className="card-title">{p.name}</h2><SchoolMark code={p.school} /></div>
             <p className="muted small" style={{ margin: 0 }}>
               {p.level}{p.duration_years ? ` · ${p.duration_years} an${p.duration_years > 1 ? "s" : ""}` : ""}
               {p.teaching_languages.length ? ` · ${p.teaching_languages.map((l) => LANGUAGES[l] ?? l).join(", ")}` : ""}
               {p.specialties_count > 0 ? ` · ${p.specialties_count} spécialité${p.specialties_count > 1 ? "s" : ""}` : ""}
+              {isEnglishSheet(p.description, p.career_outcomes) && <> · <span className="program-card-lang">description en anglais</span></>}
             </p>
-            {p.description && (looksEnglish(p.description)
-              ? <p className="program-card-desc" style={{ margin: 0 }} lang="en"><span className="program-card-lang" lang="fr">En anglais · </span>{p.description}</p>
-              : <p className="program-card-desc" style={{ margin: 0 }}>{p.description}</p>)}
-            <div className="spread" style={{ marginTop: "auto" }}>
+            <CardSummary description={p.description} outcomes={p.career_outcomes} />
+            <div className="spread program-card-foot">
               <span className="small">
                 {p.tuition_from != null
                   ? <>À partir de <span className="price">{money(p.tuition_from, p.tuition_currency ?? "TND")}</span></>
-                  : <span className="muted">Tarifs sur demande auprès de l&apos;établissement</span>}
+                  : <span className="muted">Tarifs sur demande</span>}
               </span>
               <span className="back">Voir la fiche <span aria-hidden="true">→</span></span>
             </div>
           </Link>
         ))}
       </div>
-      {data && <Pagination page={page} size={SIZE} total={data.total} onChange={(next) => update({ page: next > 1 ? String(next) : "" }, false)} />}
+      {data && <Pagination page={page} size={SIZE} total={data.total} showCount={false} onChange={(next) => update({ page: next > 1 ? String(next) : "" }, false)} />}
     </>
   );
+}
+
+function isEnglishSheet(description: string | null, outcomes: string | null): boolean {
+  return [description, outcomes].some((text) => !!text && looksEnglish(text));
+}
+
+/**
+ * Une seule règle pour toutes les cartes : les débouchés en français s'il y en a au moins deux,
+ * sinon la présentation. Un texte anglais garde sa langue (attribut lang) et la ligne d'informations
+ * le signale (« description en anglais »), sans libellé inséré dans la phrase.
+ */
+function CardSummary({ description, outcomes }: { description: string | null; outcomes: string | null }) {
+  const jobs = outcomes ? splitOutcomes(outcomes).filter((job) => !looksEnglish(job)) : [];
+  if (jobs.length >= 2 && !looksEnglish(outcomes ?? "")) {
+    return (
+      <p className="program-card-desc" style={{ margin: 0 }}>
+        Débouchés : {jobs.slice(0, 3).map((job) => job.replace(/^Parcours\s+/, "")).join(" · ")}
+      </p>
+    );
+  }
+  if (!description) return null;
+  return <p className="program-card-desc" style={{ margin: 0 }} lang={looksEnglish(description) ? "en" : undefined}>{description}</p>;
 }
 
 function ProgramsSkeleton() {

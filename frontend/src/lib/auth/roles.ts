@@ -26,13 +26,18 @@ export interface StaffTool {
 /** Outils réellement disponibles, par rôle. Un outil absent d'ici n'est montré à personne. */
 export const STAFF_TOOLS: StaffTool[] = [
   {
+    href: "/manager/preregistrations", label: "Préinscriptions", title: "Préinscriptions",
+    description: "Étudier les demandes des candidats, consulter leur dossier et rendre une décision motivée.",
+    roles: ["admin", "iit_manager", "isb_manager", "direction", "advisor"],
+  },
+  {
     href: "/manager/catalog", label: "Catalogue", title: "Catalogue des formations",
     description: "Formations, spécialités, programmes, matières, conditions d'admission, frais et modalités de paiement.",
     roles: ["admin", "iit_manager", "isb_manager", "direction"],
   },
   {
-    href: "/manager/equivalence-reports", label: "Équivalences", title: "Rapports d'équivalence",
-    description: "Examiner les pré-analyses des candidats et rendre une décision sur chaque rapport.",
+    href: "/manager/equivalence-reports", label: "Pré-analyses", title: "Pré-analyses d'équivalence",
+    description: "Examiner les pré-analyses jointes par les candidats et valider ou refuser chacune.",
     roles: ["admin", "iit_manager", "isb_manager"],
   },
   {

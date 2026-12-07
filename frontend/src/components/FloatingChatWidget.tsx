@@ -12,12 +12,21 @@ export default function FloatingChatWidget() {
   const [hasOpened, setHasOpened] = useState(false);
   // Sur téléphone, le bouton s'efface quand on fait défiler vers le bas pour ne pas cacher le contenu.
   const [tucked, setTucked] = useState(false);
+  // Au pied de page, le bouton s'efface : il ne cache plus les liens (contacts, données personnelles).
+  const [atFooter, setAtFooter] = useState(false);
   const launcher = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
   const wasOpen = useRef(false);
   const isChatPage = pathname === CHAT_ROUTE || pathname.startsWith(`${CHAT_ROUTE}/`);
   // Les écrans de gestion du personnel n'ont pas besoin de l'assistant des candidats.
   const isStaffPage = pathname === "/manager" || pathname.startsWith("/manager/");
+  // L'accueil propose déjà l'assistant (bouton et exemples de questions) : pas de troisième entrée.
+  const isHome = pathname === "/";
+  // Pages de tâche (dossier, connexion) : le menu offre déjà l'assistant, et le bouton flottant
+  // recouvrait les boutons d'envoi et les champs du formulaire.
+  const isTaskPage = ["/candidate", "/login", "/register", "/reinitialiser"].some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
 
   useEffect(() => {
     setIsOpen(false);
@@ -35,6 +44,14 @@ export default function FloatingChatWidget() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => {
+    const footer = document.querySelector(".site-footer");
+    if (!footer || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setAtFooter(entry.isIntersecting));
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, [pathname]);
 
   useEffect(() => {
     if (isOpen) {
@@ -56,7 +73,7 @@ export default function FloatingChatWidget() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen]);
 
-  if (isChatPage || isStaffPage) return null;
+  if (isChatPage || isStaffPage || isHome || isTaskPage) return null;
 
   function toggleWidget() {
     if (!isOpen) setHasOpened(true);
@@ -78,7 +95,8 @@ export default function FloatingChatWidget() {
       <button
         ref={launcher}
         type="button"
-        className={`chat-widget-launcher${isOpen ? " chat-widget-launcher-open" : ""}${tucked && !isOpen ? " chat-widget-launcher-tucked" : ""}`}
+        className={`chat-widget-launcher${isOpen ? " chat-widget-launcher-open" : ""}${tucked && !isOpen ? " chat-widget-launcher-tucked" : ""}${atFooter && !isOpen ? " chat-widget-launcher-away" : ""}`}
+        title={isOpen ? undefined : "Assistant d’orientation"}
         aria-label={isOpen ? "Fermer l’assistant d’orientation" : "Ouvrir l’assistant d’orientation"}
         aria-controls="smartcampus-chat-panel"
         aria-expanded={isOpen}

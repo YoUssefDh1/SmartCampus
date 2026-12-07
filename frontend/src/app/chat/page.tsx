@@ -4,7 +4,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
   const { q } = await searchParams;
   const draft = typeof q === "string" ? q : "";
   return (
-    <>
+    <div className="chat-page">
       <div className="page-intro">
         <h1>Assistant d&apos;orientation</h1>
         <p>
@@ -13,6 +13,6 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
         </p>
       </div>
       <ChatBox key={draft} initialDraft={draft} />
-    </>
+    </div>
   );
 }

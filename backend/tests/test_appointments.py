@@ -285,3 +285,20 @@ def test_interviewer_cancels_with_a_reason_and_records_the_outcome(
     done = client.patch(f"{API}/appointments/{second['id']}", headers=headers, json={"status": "no_show"})
     assert done.status_code == 200, done.text
     assert done.json()["status"] == "no_show"
+
+    # Erreur de clic : l'intervieweur revient sur l'issue puis rend son avis.
+    undone = client.post(f"{API}/appointments/{second['id']}/undo-outcome", headers=headers)
+    assert undone.status_code == 200, undone.text
+    assert undone.json()["status"] == "confirmed"
+    assert_error(client.patch(f"{API}/appointments/{second['id']}", headers=headers,
+                              json={"status": "completed"}), 422, "VALIDATION_ERROR")
+    completed = client.patch(f"{API}/appointments/{second['id']}", headers=headers,
+                             json={"status": "completed", "assessment": "favorable", "comment": "Motivé."})
+    assert completed.status_code == 200, completed.text
+    assert completed.json()["assessment"] == "favorable"
+    # Le candidat ne voit jamais l'avis.
+    mine = client.get(f"{API}/appointments", headers=candidate["headers"]).json()["items"]
+    assert all(item["assessment"] is None and item["assessment_comment"] is None for item in mine)
+    db.execute("UPDATE interview SET outcome_at = now() - interval '1 hour' WHERE id = %s", (second["id"],))
+    assert_error(client.post(f"{API}/appointments/{second['id']}/undo-outcome", headers=headers),
+                 409, "CONFLICT")

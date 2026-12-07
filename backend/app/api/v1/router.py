@@ -18,3 +18,4 @@ for module in (health, auth, programs, catalog, catalog_pricing, candidates, can
                equivalence_comparisons, chat, documents, preregistrations, qcm, appointments, stats, admin):
     api_router.include_router(module.router)
 api_router.include_router(equivalence_comparisons.review_router)
+api_router.include_router(preregistrations.review_router)

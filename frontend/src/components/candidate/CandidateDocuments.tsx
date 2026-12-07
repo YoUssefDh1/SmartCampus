@@ -8,6 +8,7 @@ import type {
   CandidateDocumentType,
 } from "@/types/api";
 import ErrorBanner from "@/components/ErrorBanner";
+import Modal from "@/components/ui/Modal";
 import { notifyDossierChanged } from "@/lib/candidate/dossierEvents";
 
 type SubjectDraft = {
@@ -95,11 +96,13 @@ function DocumentEditor({
   saving,
   onCorrect,
   onDownload,
+  onDelete,
 }: {
   document: CandidateDocument;
   saving: boolean;
   onCorrect: (id: string, data: Record<string, unknown>) => Promise<void>;
   onDownload: (document: CandidateDocument) => Promise<void>;
+  onDelete: (document: CandidateDocument) => void;
 }) {
   const [subjects, setSubjects] = useState(() => toSubjectDrafts(document.extracted_data));
   const [metadata, setMetadata] = useState(() =>
@@ -338,6 +341,14 @@ function DocumentEditor({
           >
             Télécharger l’original
           </button>
+          <button
+            className="btn btn-ghost danger candidate-editor-delete"
+            type="button"
+            disabled={saving}
+            onClick={() => onDelete(document)}
+          >
+            Supprimer le document
+          </button>
         </div>
       </form>
 
@@ -364,6 +375,8 @@ export default function CandidateDocuments() {
   const [notice, setNotice] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [deleting, setDeleting] = useState<CandidateDocument | null>(null);
+  const [removing, setRemoving] = useState(false);
 
   const loadDocuments = useCallback(async (page = 1, append = false) => {
     setLoading(true);
@@ -382,7 +395,30 @@ export default function CandidateDocuments() {
 
   useEffect(() => {
     void loadDocuments();
+    // Retour sur l'onglet : la liste se remet à jour seule (extraction terminée entre-temps).
+    const refresh = () => { if (document.visibilityState === "visible") void loadDocuments(); };
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
   }, [loadDocuments]);
+
+  async function deleteDocument() {
+    if (!deleting) return;
+    setRemoving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await candidateDocumentsApi.remove(deleting.id);
+      setDocuments((current) => current.filter((item) => item.id !== deleting.id));
+      setTotalDocuments((current) => Math.max(0, current - 1));
+      setNotice(`« ${deleting.original_filename} » a été supprimé.`);
+      notifyDossierChanged();
+    } catch (caught) {
+      setError(toApiError(caught));
+    } finally {
+      setRemoving(false);
+      setDeleting(null);
+    }
+  }
 
   async function uploadDocument(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -444,7 +480,7 @@ export default function CandidateDocuments() {
     <section className="candidate-documents">
       <header className="page-intro">
         <h2>Mes documents</h2>
-        <p>Déposez vos relevés de notes et descriptifs de matières. Vérifiez ensuite les matières lues et corrigez-les si besoin.</p>
+        <p>Relevés de notes et descriptifs de matières, que l&apos;établissement consulte pour étudier votre demande.</p>
       </header>
 
       {error && <ErrorBanner error={error} onRetry={() => void loadDocuments()} />}
@@ -452,10 +488,10 @@ export default function CandidateDocuments() {
 
       <section className="card candidate-upload">
         <div>
-          <h2>Déposer un document</h2>
+          <h3>Déposer un document</h3>
           <p className="muted small">
-            PDF, JPEG ou PNG. Les matières sont lues automatiquement dans un PDF créé par ordinateur ;
-            pour un scan ou une photo, vous les saisirez vous-même après le dépôt.
+            PDF, JPEG ou PNG. Les matières d&apos;un PDF créé par ordinateur sont lues automatiquement ;
+            pour un scan ou une photo, vous les saisirez après le dépôt.
           </p>
         </div>
         <form className="candidate-upload-form" onSubmit={uploadDocument}>
@@ -489,7 +525,7 @@ export default function CandidateDocuments() {
               />
               <span className="file-drop-button">Choisir un fichier</span>
               <span className="file-drop-name">
-                {file ? `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} Mo` : "ou glissez-le ici"}
+                {file ? `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} Mo` : <span className="file-drop-hint">ou glissez-le ici</span>}
               </span>
             </label>
           </div>
@@ -501,18 +537,12 @@ export default function CandidateDocuments() {
 
       <section className="candidate-document-list">
         <div className="candidate-list-heading">
-          <h2>Mes documents académiques</h2>
-          <button className="btn btn-light btn-sm" type="button" onClick={() => void loadDocuments()} disabled={loading}>
-            {loading ? "Actualisation…" : "Actualiser"}
-          </button>
+          <h3>Documents déposés{totalDocuments > 0 ? ` (${totalDocuments})` : ""}</h3>
         </div>
         {loading && documents.length === 0 ? (
           <p className="muted" role="status">Chargement des documents…</p>
         ) : documents.length === 0 ? (
-          <p className="card empty">
-            Aucun document pour l&apos;instant. Commencez par votre dernier relevé de notes : il sert à la
-            pré-analyse de vos matières et à l&apos;étude de votre demande.
-          </p>
+          <p className="card empty">Aucun document pour l&apos;instant : votre dernier relevé de notes est le plus utile.</p>
         ) : (
           <div className="candidate-document-stack">
             {documents.map((document) => (
@@ -522,6 +552,7 @@ export default function CandidateDocuments() {
                 saving={savingId === document.id}
                 onCorrect={correctDocument}
                 onDownload={downloadDocument}
+                onDelete={setDeleting}
               />
             ))}
           </div>
@@ -537,6 +568,21 @@ export default function CandidateDocuments() {
           </button>
         )}
       </section>
+
+      {deleting && (
+        <Modal title="Supprimer ce document ?" onClose={() => setDeleting(null)}>
+          <p>
+            « {deleting.original_filename} » et les matières lues seront effacés. L&apos;établissement ne
+            pourra plus le consulter.
+          </p>
+          <div className="modal-actions">
+            <button className="btn btn-light" type="button" onClick={() => setDeleting(null)}>Garder</button>
+            <button className="btn btn-danger" type="button" disabled={removing} onClick={() => void deleteDocument()}>
+              {removing ? "Suppression…" : "Supprimer"}
+            </button>
+          </div>
+        </Modal>
+      )}
     </section>
   );
 }

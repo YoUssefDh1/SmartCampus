@@ -4,7 +4,8 @@ import { Fragment, type ReactNode } from "react";
 // gras, liens et renvois aux sources « [1] ». Aucun HTML brut n'est interprété :
 // tout passe par des éléments React, le texte reste échappé.
 
-const INLINE = /\*\*([^*]+)\*\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])|\[(\d{1,2})\]/g;
+// Ordre : gras, lien [texte](url), lien entre chevrons <https://…>, adresse nue, renvoi [n].
+const INLINE = /\*\*([^*]+)\*\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|<(https?:\/\/[^\s<>]+)>|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])|\[(\d{1,2})\]/g;
 
 function inline(text: string, keyPrefix: string, sourceCount: number): ReactNode[] {
   const nodes: ReactNode[] = [];
@@ -14,9 +15,11 @@ function inline(text: string, keyPrefix: string, sourceCount: number): ReactNode
     const start = match.index ?? 0;
     if (start > last) nodes.push(text.slice(last, start));
     const key = `${keyPrefix}-${index++}`;
-    const [, bold, label, href, bare, citation] = match;
+    const [, bold, label, href, angled, plain, citation] = match;
+    const bare = angled ?? plain;
     if (bold) nodes.push(<strong key={key}>{bold}</strong>);
-    else if (href) nodes.push(<a key={key} href={href} target="_blank" rel="noopener noreferrer">{label}</a>);
+    // « [<https://…>](https://…) » : les chevrons ne font pas partie du texte du lien.
+    else if (href) nodes.push(<a key={key} href={href} target="_blank" rel="noopener noreferrer">{label.replace(/^<(.+)>$/, "$1")}</a>);
     else if (bare) nodes.push(<a key={key} href={bare} target="_blank" rel="noopener noreferrer">{bare}</a>);
     else if (citation) {
       const n = Number(citation);

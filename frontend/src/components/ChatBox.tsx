@@ -9,7 +9,8 @@ import { tokenStore } from "@/lib/api/token";
 import { sessionStore } from "@/lib/auth/session";
 import type { ChatSource } from "@/types/api";
 
-type MessageRole = "user" | "assistant" | "error";
+// « notice » : information neutre (réponse interrompue), distincte d'une vraie erreur du service.
+type MessageRole = "user" | "assistant" | "error" | "notice";
 interface Msg {
   id: string;
   role: MessageRole;
@@ -53,6 +54,26 @@ function isRetryable(error: unknown): boolean {
 
 function describe(error: unknown): string {
   return error instanceof ApiError ? error.userMessage : "Une erreur est survenue. Réessayez.";
+}
+
+/**
+ * Sources citées dans la réponse ([1], [2]…), avec leur numéro d'origine. Les autres documents
+ * consultés ne sont pas présentés comme des sources : ils restent dans « Documents consultés ».
+ */
+function splitSources(text: string, sources: ChatSource[]) {
+  const all = sources.map((source, index) => ({ source, number: index + 1 }));
+  const cited = new Set([...text.matchAll(/\[(\d{1,2})\]/g)].map((match) => Number(match[1])));
+  return { cited: all.filter((item) => cited.has(item.number)), consulted: all.filter((item) => !cited.has(item.number)) };
+}
+
+function SourceItem({ source, number }: { source: ChatSource; number: number }) {
+  return (
+    <li value={number}>
+      {/^https?:\/\//.test(source.origin)
+        ? <a href={source.origin} target="_blank" rel="noopener noreferrer">{sourceLabel(source)}</a>
+        : sourceLabel(source)}
+    </li>
+  );
 }
 
 function sourceLabel(source: ChatSource): string {
@@ -125,6 +146,14 @@ export default function ChatBox({
           ? []
           : [{ id: message.id, role: message.role, text: message.content, sources: message.sources ?? undefined }],
       );
+      // Dernière question restée sans réponse : la page a été rechargée ou quittée avant la fin de la
+      // réponse. Ce n'est pas une panne : on le dit sobrement et on propose de la renvoyer.
+      const last = restored[restored.length - 1];
+      if (last?.role === "user") {
+        restored.push(createMessage("notice",
+          "La réponse à cette question a été interrompue : la page a été rechargée ou quittée avant la fin.",
+          { retryMessage: last.text }));
+      }
       setMessages(restored.length ? restored : [welcome()]);
     } catch (error) {
       if (attempt !== restoreAttempt.current) return;
@@ -276,19 +305,28 @@ export default function ChatBox({
             {message.role === "assistant"
               ? <ChatMarkdown text={message.text} sourceCount={message.sources?.length ?? 0} />
               : <div className="bubble-text" dir="auto">{message.text}</div>}
-            {message.role === "assistant" && message.sources && message.sources.length > 0 && (
-              <div className="bubble-sources">
-                <span className="bubble-sources-label">Sources</span>
-                <ol>
-                  {message.sources.map((source, index) => (
-                    <li key={`${source.source_id}-${index}`}>{sourceLabel(source)}</li>
-                  ))}
-                </ol>
-              </div>
-            )}
+            {message.role === "assistant" && message.sources && message.sources.length > 0 && (() => {
+              const { cited, consulted } = splitSources(message.text, message.sources);
+              return (
+                <div className="bubble-sources">
+                  {cited.length > 0 && (
+                    <>
+                      <span className="bubble-sources-label">Sources</span>
+                      <ol>{cited.map((item) => <SourceItem key={`${item.source.source_id}-${item.number}`} {...item} />)}</ol>
+                    </>
+                  )}
+                  {consulted.length > 0 && (
+                    <details className="bubble-consulted">
+                      <summary>Documents consultés ({consulted.length})</summary>
+                      <ol>{consulted.map((item) => <SourceItem key={`${item.source.source_id}-${item.number}`} {...item} />)}</ol>
+                    </details>
+                  )}
+                </div>
+              );
+            })()}
             {message.retryMessage && (
               <button className="btn btn-light btn-sm retry-button" onClick={() => retryMessage(message)}>
-                Réessayer
+                {message.role === "notice" ? "Reposer la question" : "Réessayer"}
               </button>
             )}
             {message.retryHistory && (

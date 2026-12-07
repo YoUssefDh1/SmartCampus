@@ -5,10 +5,11 @@ import type {
   CandidateDocumentPage, CandidateDocumentType, Appointment, AppointmentInput, AppointmentPage,
   AppointmentUpdateInput, ChatRequest, ChatResponse, ChatHistoryResponse, ChatSessionsResponse,
   Curriculum, CurriculumDetail, CurriculumInput, CurriculumSubjectInput,
-  EquivalenceComparisonRequest, EquivalenceReport, EquivalenceReportPage, EquivalenceReportStatus,
+  EquivalenceComparison, EquivalenceComparisonRequest, EquivalenceReport, EquivalenceReportPage, EquivalenceReportStatus,
   HealthResponse, Institution, InstitutionPublic, Page,
   AppointmentDossier, InterviewSlot, InterviewSlotInput, InterviewSlotUpdateInput, PaymentPlan, PaymentPlanInput, Preregistration, PreregistrationDraft, PreregistrationDraftInput,
-  PreregistrationDraftPage, PreregistrationPage, Program, ProgramCurriculum, ProgramDetail, ProgramInput,
+  PreregistrationDraftPage, PreregistrationPage, PreregistrationDecisionStatus, PreregistrationReview,
+  PreregistrationReviewItem, Program, ProgramCurriculum, ProgramDetail, ProgramInput,
   PublicationStatus, Specialty, SpecialtyInput, Subject, SubjectInput, TuitionFee, TuitionFeeInput,
 } from "@/types/api";
 
@@ -119,6 +120,14 @@ export const authApi = {
   logout: (refresh_token: string) =>
     request<void>("/auth/logout", { method: "POST", body: { refresh_token } }),
   me: () => request<AuthUser>("/auth/me"),
+  requestPasswordReset: (email: string) =>
+    request<void>("/auth/password-reset", { method: "POST", body: { email } }),
+  checkPasswordReset: (token: string) =>
+    request<void>("/auth/password-reset/check", { method: "POST", body: { token } }),
+  confirmPasswordReset: (token: string, password: string) =>
+    request<void>("/auth/password-reset/confirm", { method: "POST", body: { token, password } }),
+  deleteAccount: (password: string) =>
+    request<void>("/auth/me", { method: "DELETE", body: { password } }),
 };
 
 export const candidateDocumentsApi = {
@@ -137,9 +146,13 @@ export const candidateDocumentsApi = {
     }),
   download: (id: string) =>
     requestFile(`/candidates/me/documents/${encodeURIComponent(id)}/download`),
+  remove: (id: string) =>
+    request<void>(`/candidates/me/documents/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };
 
 export const candidateEquivalenceApi = {
+  preview: (body: EquivalenceComparisonRequest) =>
+    request<EquivalenceComparison>("/candidates/me/equivalence-comparisons/preview", { method: "POST", body }),
   compare: (body: EquivalenceComparisonRequest) =>
     request<EquivalenceReport>("/candidates/me/equivalence-comparisons", { method: "POST", body }),
   listMine: (page = 1, size = 20) =>
@@ -153,6 +166,8 @@ export const candidateEquivalenceApi = {
       method: "PATCH",
       body: { status, decision_comment: decision_comment.trim() || null },
     }),
+  reopen: (id: string) =>
+    request<EquivalenceReport>(`/equivalence-reports/${encodeURIComponent(id)}/reopen`, { method: "POST" }),
 };
 
 export const candidatePreregistrationApi = {
@@ -174,6 +189,23 @@ export const candidatePreregistrationApi = {
     }),
   listMine: (page = 1, size = 100) =>
     request<PreregistrationPage>("/preregistrations/me", { query: { page, size } }),
+  withdraw: (id: string) =>
+    request<Preregistration>(`/preregistrations/${encodeURIComponent(id)}/withdraw`, { method: "POST" }),
+};
+
+export const preregistrationReviewApi = {
+  list: (params?: { status?: string; q?: string; page?: number; size?: number; sort?: "oldest" | "newest" | "program" }) =>
+    request<Page<PreregistrationReviewItem>>("/preregistration-reviews", { query: params }),
+  get: (id: string) => request<PreregistrationReview>(`/preregistration-reviews/${encodeURIComponent(id)}`),
+  decide: (id: string, status: PreregistrationDecisionStatus, comment: string, acknowledgeMissing = false) =>
+    request<PreregistrationReview>(`/preregistration-reviews/${encodeURIComponent(id)}/decision`, {
+      method: "PATCH",
+      body: { status, comment: comment.trim() || null, acknowledge_missing: acknowledgeMissing },
+    }),
+  undo: (id: string) =>
+    request<PreregistrationReview>(`/preregistration-reviews/${encodeURIComponent(id)}/decision/undo`, { method: "POST" }),
+  download: (id: string, documentId: string) =>
+    requestFile(`/preregistration-reviews/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}/download`),
 };
 
 export const appointmentsApi = {
@@ -193,4 +225,6 @@ export const appointmentsApi = {
     request<Appointment>("/appointments", { method: "POST", body }),
   update: (id: string, body: AppointmentUpdateInput) =>
     request<Appointment>(`/appointments/${encodeURIComponent(id)}`, { method: "PATCH", body }),
+  undoOutcome: (id: string) =>
+    request<Appointment>(`/appointments/${encodeURIComponent(id)}/undo-outcome`, { method: "POST" }),
 };

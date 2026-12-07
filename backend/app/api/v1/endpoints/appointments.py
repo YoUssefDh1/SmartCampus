@@ -106,3 +106,13 @@ def update_appointment(
     conn: psycopg.Connection = Depends(get_db),
 ) -> AppointmentOut:
     return svc.update_appointment(conn, actor, appointment_id, data)
+
+
+@router.post("/{appointment_id}/undo-outcome", response_model=AppointmentOut,
+             summary="Revenir sur l'issue d'un entretien juste indiquée")
+def undo_outcome(
+    appointment_id: UUID,
+    actor: Actor = Depends(get_current_actor),
+    conn: psycopg.Connection = Depends(get_db),
+) -> AppointmentOut:
+    return svc.undo_outcome(conn, actor, appointment_id)

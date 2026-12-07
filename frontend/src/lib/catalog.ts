@@ -73,9 +73,23 @@ export const toNumber = (v: string): number | null => (v.trim() === "" ? null : 
 export const str = (v: string | number | null | undefined): string => (v === null || v === undefined ? "" : String(v));
 
 /** Quelques descriptions sont fournies en anglais par l'établissement : on le signale (lecteurs d'écran compris). */
+const EN_WORDS = new Set(["the", "and", "of", "with", "for", "students", "program", "is", "a", "an", "to", "in", "on",
+  "provides", "careers", "career", "foundation", "skills", "such", "as", "their", "this", "that", "are"]);
+const FR_WORDS = new Set(["le", "la", "les", "et", "des", "du", "pour", "une", "est", "en", "un", "aux", "au", "dans", "sur"]);
+
 export function looksEnglish(text: string): boolean {
   const words = text.toLowerCase().split(/[^a-zà-ÿ']+/);
-  const en = words.filter((w) => ["the", "and", "of", "with", "for", "students", "program", "is"].includes(w)).length;
-  const fr = words.filter((w) => ["le", "la", "les", "et", "des", "du", "pour", "une", "est"].includes(w)).length;
-  return en > fr * 2 && en >= 3;
+  const en = words.filter((w) => EN_WORDS.has(w)).length;
+  const fr = words.filter((w) => FR_WORDS.has(w)).length;
+  // Courts textes (« Provides a foundation for… ») : deux mots-outils anglais et aucun français suffisent.
+  return en > fr * 2 && (en >= 3 || (en >= 2 && fr === 0));
+}
+
+/** Débouchés saisis en un seul paragraphe (« a ; b ; c » ou une ligne par métier) : on en fait une liste. */
+export function splitOutcomes(text: string): string[] {
+  // Débouchés regroupés par parcours (« Parcours GLID : … Parcours ARSI : … ») : un élément par parcours.
+  const tracks = text.split(/(?=\bParcours\s+[A-Z])/).map((part) => part.trim().replace(/\.$/, "")).filter(Boolean);
+  if (tracks.length > 1) return tracks;
+  const parts = text.split(/\n+|;|•|\s-\s/).map((part) => part.replace(/^[\s\-–*]+|[\s.]+$/g, "")).filter(Boolean);
+  return parts.length > 2 ? parts : [];
 }

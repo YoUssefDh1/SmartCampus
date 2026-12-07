@@ -3,11 +3,27 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "@/lib/api/errors";
 import { appointmentsApi } from "@/lib/api/services";
-import type { Appointment, AppointmentDossier, InterviewSlot } from "@/types/api";
+import type { Appointment, AppointmentDossier, InterviewAssessment, InterviewSlot } from "@/types/api";
 import ErrorBanner from "@/components/ErrorBanner";
 import Modal from "@/components/ui/Modal";
 import BackLink from "@/components/manager/BackLink";
 import { formatDay, formatSlot } from "@/lib/dates";
+import { formatGrade, formatPhone } from "@/lib/format";
+
+const ASSESSMENTS: { value: InterviewAssessment; label: string; hint: string }[] = [
+  { value: "favorable", label: "Favorable", hint: "Le profil correspond à la formation." },
+  { value: "reserved", label: "Réservé", hint: "Des points restent à vérifier." },
+  { value: "unfavorable", label: "Défavorable", hint: "Le profil ne correspond pas." },
+];
+/** Délai pendant lequel l'issue peut être annulée (même règle que le serveur). */
+const UNDO_MS = 10 * 60_000;
+
+/** Date en toutes lettres sous le champ : le sélecteur du navigateur suit parfois une autre langue. */
+function longDay(value: string): string {
+  if (!value) return "";
+  const date = new Date(`${value}T12:00:00`);
+  return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date);
+}
 
 function toApiError(error: unknown): ApiError {
   return error instanceof ApiError
@@ -18,14 +34,27 @@ function toApiError(error: unknown): ApiError {
 const DURATIONS = [30, 45, 60, 90];
 const REPEATS = [0, 1, 2, 3, 4, 6, 8];
 
-/** Le même créneau, répété chaque semaine : date locale + heure + durée, sans calcul d'heure de fin. */
-function slotTimes(day: string, time: string, minutes: number, weeks: number) {
-  return Array.from({ length: weeks + 1 }, (_, week) => {
+/**
+ * Créneaux d'une plage : de l'heure de début jusqu'à l'heure de fin (facultative), découpée selon la
+ * durée, puis répétée chaque semaine. Sans heure de fin, un seul créneau par jour.
+ */
+function slotTimes(day: string, time: string, minutes: number, weeks: number, until = "") {
+  if (!day || !time) return [];
+  const slots: { starts_at: string; ends_at: string }[] = [];
+  for (let week = 0; week <= weeks; week += 1) {
     const start = new Date(`${day}T${time}`);
     start.setDate(start.getDate() + week * 7);
-    const end = new Date(start.getTime() + minutes * 60_000);
-    return { starts_at: start.toISOString(), ends_at: end.toISOString() };
-  });
+    const limit = until ? new Date(`${day}T${until}`) : null;
+    limit?.setDate(limit.getDate() + week * 7);
+    let cursor = start;
+    do {
+      const end = new Date(cursor.getTime() + minutes * 60_000);
+      if (limit && end > limit) break;
+      slots.push({ starts_at: cursor.toISOString(), ends_at: end.toISOString() });
+      cursor = end;
+    } while (limit && slots.length < 200);
+  }
+  return slots;
 }
 
 function pad(value: number) {
@@ -64,6 +93,7 @@ const DOC_TYPES: Record<string, string> = {
 const REPORT_STATUS: Record<string, string> = { to_review: "À examiner", validated: "Validé", refused: "Refusé" };
 
 type Cancel = { appointment: Appointment; reason: string; error: boolean };
+type Outcome = { appointment: Appointment; status: "completed" | "no_show"; assessment: InterviewAssessment | null; comment: string; error: boolean };
 type SlotEdit = { slot: InterviewSlot; day: string; time: string; duration: number; location: string };
 
 export default function InterviewerAppointments() {
@@ -73,6 +103,7 @@ export default function InterviewerAppointments() {
   const [time, setTime] = useState("");
   const [duration, setDuration] = useState(60);
   const [repeat, setRepeat] = useState(0);
+  const [until, setUntil] = useState("");
   const [locationOrLink, setLocationOrLink] = useState("");
   const [cancelling, setCancelling] = useState<Cancel | null>(null);
   const [editing, setEditing] = useState<SlotEdit | null>(null);
@@ -83,6 +114,8 @@ export default function InterviewerAppointments() {
   const [error, setError] = useState<ApiError | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [outcomeForm, setOutcomeForm] = useState<Outcome | null>(null);
+  const [undoable, setUndoable] = useState<Appointment | null>(null);
 
   const reload = useCallback(async (showLoading = false) => {
     if (showLoading) setLoading(true);
@@ -103,13 +136,25 @@ export default function InterviewerAppointments() {
 
   useEffect(() => {
     void reload(true);
+    // Retour sur l'onglet : les nouvelles réservations apparaissent sans bouton « Actualiser ».
+    const refresh = () => { if (document.visibilityState === "visible") void reload(); };
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
   }, [reload]);
+
+  // Le bouton « Annuler » disparaît quand le serveur ne l'accepterait plus.
+  useEffect(() => {
+    if (!undoable) return;
+    const timer = window.setTimeout(() => setUndoable(null), UNDO_MS);
+    return () => window.clearTimeout(timer);
+  }, [undoable]);
 
   /** Action sur le serveur, puis message et rechargement ; les erreurs vont dans la bannière. */
   async function run(action: () => Promise<unknown>, success: string) {
     setWorking(true);
     setError(null);
     setMessage(null);
+    setUndoable(null);
     try {
       await action();
       setMessage(success);
@@ -127,7 +172,11 @@ export default function InterviewerAppointments() {
     event.preventDefault();
     setLocalError(null);
     setMessage(null);
-    const times = slotTimes(day, time, duration, repeat);
+    const times = slotTimes(day, time, duration, repeat, until);
+    if (times.length === 0) {
+      setLocalError("La plage est plus courte qu'un créneau : reculez l'heure de fin ou réduisez la durée.");
+      return;
+    }
     if (new Date(times[0].starts_at) <= new Date()) {
       setLocalError("Choisissez une date et une heure à venir.");
       return;
@@ -140,6 +189,7 @@ export default function InterviewerAppointments() {
     if (done) {
       setDay("");
       setTime("");
+      setUntil("");
       setRepeat(0);
     }
   }
@@ -177,9 +227,28 @@ export default function InterviewerAppointments() {
       appointment.status === "proposed" ? "Demande refusée." : "Rendez-vous annulé.");
   }
 
-  async function outcome(appointment: Appointment, status: "completed" | "no_show") {
-    await run(() => appointmentsApi.update(appointment.id, { status }),
-      status === "completed" ? "Entretien marqué comme passé." : "Absence enregistrée.");
+  async function saveOutcome() {
+    if (!outcomeForm) return;
+    if (outcomeForm.status === "completed" && !outcomeForm.assessment) {
+      setOutcomeForm({ ...outcomeForm, error: true });
+      document.querySelector<HTMLInputElement>('input[name="assessment"]')?.focus();
+      return;
+    }
+    const { appointment, status, assessment, comment } = outcomeForm;
+    setOutcomeForm(null);
+    const done = await run(() => appointmentsApi.update(appointment.id, {
+      status,
+      ...(status === "completed" && assessment ? { assessment } : {}),
+      ...(comment.trim() ? { comment: comment.trim() } : {}),
+    }), status === "completed" ? "Entretien marqué comme passé, avis transmis au responsable." : "Absence enregistrée.");
+    if (done) setUndoable(appointment);
+  }
+
+  async function undoOutcome() {
+    if (!undoable) return;
+    const appointment = undoable;
+    setUndoable(null);
+    await run(() => appointmentsApi.undoOutcome(appointment.id), "Issue annulée : l'entretien est de nouveau à clôturer.");
   }
 
   async function openDossier(appointment: Appointment) {
@@ -193,9 +262,75 @@ export default function InterviewerAppointments() {
     }
   }
 
-  const pendingCount = appointments.filter((item) => item.status === "proposed").length;
-  const freeCount = slots.filter((slot) => slot.is_available).length;
   const now = Date.now();
+  const pending = appointments.filter((item) => item.status === "proposed");
+  const agenda = appointments.filter((item) => item.status === "confirmed")
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const history = appointments.filter((item) => item.status !== "proposed" && item.status !== "confirmed");
+  const freeSlots = slots.filter((slot) => slot.is_available);
+  // Nombre de créneaux que le formulaire va créer, pour le libellé du bouton.
+  const planned = Math.max(1, slotTimes(day, time, duration, repeat, until).length || (repeat + 1));
+  const pendingCount = pending.length;
+  const freeCount = freeSlots.length;
+  const nextInterview = agenda.find((item) => new Date(item.ends_at).getTime() > now) ?? null;
+
+  function renderAppointment(appointment: Appointment) {
+    const started = new Date(appointment.starts_at).getTime() <= now;
+    return (
+      <li key={appointment.id}>
+        <div>
+          <strong>{appointment.candidate_name}</strong>
+          {" · "}{appointment.program_name}
+          <p className="muted small">
+            {formatSlot(appointment.starts_at, appointment.ends_at)} · <a href={`mailto:${appointment.candidate_email}`}>{appointment.candidate_email}</a>
+          </p>
+          <span className={`appointment-status appointment-status-${appointment.status}`}>
+            {statusLabel(appointment.status)}
+          </span>
+          {appointment.status === "cancelled" && appointment.cancellation_reason && (
+            <p className="muted small">Motif : {appointment.cancellation_reason}</p>
+          )}
+          {appointment.assessment && (
+            <p className="muted small">Votre avis : {ASSESSMENTS.find((item) => item.value === appointment.assessment)?.label}</p>
+          )}
+        </div>
+        <div className="candidate-appointment-actions">
+          <button className="btn btn-light" type="button" onClick={() => void openDossier(appointment)}>
+            Voir le dossier
+          </button>
+          {appointment.status === "proposed" && (
+            <>
+              <button className="btn" type="button" disabled={working} onClick={() => void confirm(appointment)}>
+                Confirmer
+              </button>
+              <button className="btn btn-light" type="button" disabled={working}
+                      onClick={() => setCancelling({ appointment, reason: "", error: false })}>
+                Refuser
+              </button>
+            </>
+          )}
+          {appointment.status === "confirmed" && !started && (
+            <button className="btn btn-danger-quiet" type="button" disabled={working}
+                    onClick={() => setCancelling({ appointment, reason: "", error: false })}>
+              Annuler l&apos;entretien
+            </button>
+          )}
+          {appointment.status === "confirmed" && started && (
+            <>
+              <button className="btn" type="button" disabled={working}
+                      onClick={() => setOutcomeForm({ appointment, status: "completed", assessment: null, comment: "", error: false })}>
+                Entretien passé
+              </button>
+              <button className="btn btn-light" type="button" disabled={working}
+                      onClick={() => setOutcomeForm({ appointment, status: "no_show", assessment: null, comment: "", error: false })}>
+                Candidat absent
+              </button>
+            </>
+          )}
+        </div>
+      </li>
+    );
+  }
 
   return (
     <section className="interviewer-appointments">
@@ -203,31 +338,107 @@ export default function InterviewerAppointments() {
       <header className="page-intro">
         <h1>Entretiens</h1>
         <p>
-          {pendingCount > 0
-            ? `${pendingCount} demande${pendingCount > 1 ? "s" : ""} à confirmer · `
-            : ""}
-          {freeCount} créneau{freeCount > 1 ? "x" : ""} libre{freeCount > 1 ? "s" : ""} à venir
+          {nextInterview
+            ? <>Prochain entretien : <strong>{formatSlot(nextInterview.starts_at, nextInterview.ends_at)}</strong> avec {nextInterview.candidate_name}</>
+            : "Aucun entretien confirmé à venir"}
+          {pendingCount > 0 ? ` · ${pendingCount} demande${pendingCount > 1 ? "s" : ""} à confirmer` : ""}
+          {` · ${freeCount} créneau${freeCount > 1 ? "x" : ""} libre${freeCount > 1 ? "s" : ""}`}
         </p>
       </header>
 
       {error && <ErrorBanner error={error} onRetry={() => void reload(true)} />}
-      {message && <p className="candidate-preregistration-message" role="status">{message}</p>}
+      {message && (
+        <div className="candidate-preregistration-message undo-message" role="status">
+          <span>{message}</span>
+          {undoable && (
+            <button className="btn btn-light btn-sm" type="button" disabled={working} onClick={() => void undoOutcome()}>
+              Annuler
+            </button>
+          )}
+        </div>
+      )}
       {localError && <p className="candidate-preregistration-error" role="alert">{localError}</p>}
 
-      <section className="card interviewer-slot-form-card">
-        <h2>Ajouter une disponibilité</h2>
-        <p className="muted small">Heure locale (Tunisie). Répétez le créneau pour ouvrir les semaines suivantes en une fois.</p>
+      {loading ? (
+        <p className="muted small" role="status">Chargement de vos disponibilités…</p>
+      ) : (
+        <>
+          {pending.length > 0 && (
+            <section className="card interviewer-appointments-list">
+              <h2>À confirmer ({pending.length})</h2>
+              <ul>{pending.map(renderAppointment)}</ul>
+            </section>
+          )}
+
+          <section className="card interviewer-appointments-list">
+            <h2>Agenda</h2>
+            {agenda.length === 0 ? (
+              <p className="muted small">Aucun entretien confirmé à venir.</p>
+            ) : (
+              <ul>{agenda.map(renderAppointment)}</ul>
+            )}
+            {history.length > 0 && (
+              <details className="interviewer-history">
+                <summary>Entretiens passés ou annulés ({history.length})</summary>
+                <ul>{history.map(renderAppointment)}</ul>
+              </details>
+            )}
+          </section>
+
+          <section className="card interviewer-appointments-list">
+            <h2>Créneaux libres</h2>
+            {freeSlots.length === 0 ? (
+              <p className="muted small">Aucun créneau libre : ajoutez des disponibilités pour que les candidats puissent réserver.</p>
+            ) : (
+              <ul>
+                {freeSlots.map((slot) => (
+                  <li key={slot.id}>
+                    <span>
+                      <strong>{formatSlot(slot.starts_at, slot.ends_at)}</strong>
+                      {slot.location_or_link ? ` · ${slot.location_or_link}` : ""}
+                    </span>
+                    <span className="candidate-appointment-actions">
+                      <button className="btn btn-light btn-sm" type="button" disabled={working}
+                              onClick={() => setEditing({ slot, ...slotFields(slot) })}>
+                        Modifier
+                      </button>
+                      <button className="btn btn-light btn-sm" type="button" disabled={working} onClick={() => setDeleting(slot)}>
+                        Supprimer
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+
+      <details className="card interviewer-slot-form-card" open={!loading && freeSlots.length === 0 ? true : undefined}>
+        <summary><h2>Ajouter une disponibilité</h2></summary>
+        <p className="muted small">
+          Heure locale (Tunisie). Indiquez une heure de fin pour découper toute la plage en créneaux, et répétez-la
+          pour ouvrir les semaines suivantes en une fois.
+        </p>
         <form className="interviewer-slot-form" onSubmit={(event) => void createSlot(event)}>
           <label className="field">
             Date *
-            <input type="date" required value={day} disabled={working} onChange={(event) => setDay(event.target.value)} />
+            <input type="date" lang="fr" required value={day} disabled={working} aria-describedby="slot-day-preview"
+                   onChange={(event) => setDay(event.target.value)} />
+            <span id="slot-day-preview" className="hint">{day ? longDay(day) : "Choisissez le jour dans le calendrier."}</span>
           </label>
           <label className="field">
             Heure de début *
             <input type="time" required step={900} value={time} disabled={working} onChange={(event) => setTime(event.target.value)} />
           </label>
           <label className="field">
-            Durée
+            Jusqu&apos;à (facultatif)
+            <input type="time" step={900} value={until} disabled={working} aria-describedby="slot-until-hint"
+                   onChange={(event) => setUntil(event.target.value)} />
+            <span id="slot-until-hint" className="hint">Laissez vide pour un seul créneau.</span>
+          </label>
+          <label className="field">
+            Durée de chaque créneau
             <select value={duration} disabled={working} onChange={(event) => setDuration(Number(event.target.value))}>
               {DURATIONS.map((minutes) => <option key={minutes} value={minutes}>{minutes} min</option>)}
             </select>
@@ -249,118 +460,13 @@ export default function InterviewerAppointments() {
               onChange={(event) => setLocationOrLink(event.target.value)}
             />
           </label>
-          <button className="btn" type="submit" disabled={working}>
-            {working ? "Enregistrement…" : repeat > 0 ? `Ajouter ${repeat + 1} créneaux` : "Ajouter le créneau"}
-          </button>
+          <div className="interviewer-slot-submit">
+            <button className="btn" type="submit" disabled={working}>
+              {working ? "Enregistrement…" : planned > 1 ? `Ajouter ${planned} créneaux` : "Ajouter le créneau"}
+            </button>
+          </div>
         </form>
-      </section>
-
-      {loading ? (
-        <p className="muted small" role="status">Chargement de vos disponibilités…</p>
-      ) : (
-        <>
-          <section className="card interviewer-appointments-list">
-            <div className="candidate-appointments-heading">
-              <h2>Mes créneaux futurs</h2>
-              <button className="btn btn-light btn-sm" type="button" disabled={working} onClick={() => void reload(true)}>
-                Actualiser
-              </button>
-            </div>
-            {slots.length === 0 ? (
-              <p className="muted small">Aucun créneau à venir. Ajoutez-en ci-dessus pour que les candidats puissent réserver.</p>
-            ) : (
-              <ul>
-                {slots.map((slot) => (
-                  <li key={slot.id}>
-                    <span>
-                      <strong>{formatSlot(slot.starts_at, slot.ends_at)}</strong>
-                      {slot.location_or_link ? ` · ${slot.location_or_link}` : ""}
-                    </span>
-                    <span className="candidate-appointment-actions">
-                      <span className={`appointment-status ${slot.is_available ? "appointment-status-available" : "appointment-status-reserved"}`}>
-                        {slot.is_available ? "Disponible" : "Réservé"}
-                      </span>
-                      {slot.is_available && (
-                        <>
-                          <button className="btn btn-light btn-sm" type="button" disabled={working}
-                                  onClick={() => setEditing({ slot, ...slotFields(slot) })}>
-                            Modifier
-                          </button>
-                          <button className="btn btn-light btn-sm" type="button" disabled={working} onClick={() => setDeleting(slot)}>
-                            Supprimer
-                          </button>
-                        </>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section className="card interviewer-appointments-list">
-            <h2>Demandes de rendez-vous</h2>
-            {appointments.length === 0 ? (
-              <p className="muted small">Aucune demande pour l&apos;instant. Les réservations des candidats apparaîtront ici.</p>
-            ) : (
-              <ul>
-                {appointments.map((appointment) => {
-                  const started = new Date(appointment.starts_at).getTime() <= now;
-                  return (
-                    <li key={appointment.id}>
-                      <div>
-                        <strong>{appointment.candidate_name}</strong>
-                        {" · "}{appointment.program_name}
-                        <p className="muted small">
-                          {formatSlot(appointment.starts_at, appointment.ends_at)} · <a href={`mailto:${appointment.candidate_email}`}>{appointment.candidate_email}</a>
-                        </p>
-                        <span className={`appointment-status appointment-status-${appointment.status}`}>
-                          {statusLabel(appointment.status)}
-                        </span>
-                        {appointment.status === "cancelled" && appointment.cancellation_reason && (
-                          <p className="muted small">Motif : {appointment.cancellation_reason}</p>
-                        )}
-                      </div>
-                      <div className="candidate-appointment-actions">
-                        <button className="btn btn-light" type="button" onClick={() => void openDossier(appointment)}>
-                          Voir le dossier
-                        </button>
-                        {appointment.status === "proposed" && (
-                          <>
-                            <button className="btn" type="button" disabled={working} onClick={() => void confirm(appointment)}>
-                              Confirmer
-                            </button>
-                            <button className="btn btn-light" type="button" disabled={working}
-                                    onClick={() => setCancelling({ appointment, reason: "", error: false })}>
-                              Refuser
-                            </button>
-                          </>
-                        )}
-                        {appointment.status === "confirmed" && !started && (
-                          <button className="btn btn-light" type="button" disabled={working}
-                                  onClick={() => setCancelling({ appointment, reason: "", error: false })}>
-                            Annuler
-                          </button>
-                        )}
-                        {appointment.status === "confirmed" && started && (
-                          <>
-                            <button className="btn" type="button" disabled={working} onClick={() => void outcome(appointment, "completed")}>
-                              Entretien passé
-                            </button>
-                            <button className="btn btn-light" type="button" disabled={working} onClick={() => void outcome(appointment, "no_show")}>
-                              Candidat absent
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        </>
-      )}
+      </details>
 
       {cancelling && (
         <Modal
@@ -391,6 +497,49 @@ export default function InterviewerAppointments() {
             <button className="btn btn-light" type="button" onClick={() => setCancelling(null)}>Revenir</button>
             <button className="btn btn-danger" type="button" onClick={() => void cancel()}>
               {cancelling.appointment.status === "proposed" ? "Refuser la demande" : "Annuler l'entretien"}
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {outcomeForm && (
+        <Modal
+          title={outcomeForm.status === "completed" ? "Comment s'est passé l'entretien ?" : "Le candidat ne s'est pas présenté ?"}
+          onClose={() => setOutcomeForm(null)}
+          closeOnBackdrop={false}
+        >
+          <p>
+            {outcomeForm.appointment.candidate_name} · {formatSlot(outcomeForm.appointment.starts_at, outcomeForm.appointment.ends_at)}.
+            {outcomeForm.status === "completed"
+              ? " Votre avis est lu par le responsable avant sa décision ; le candidat ne le voit pas."
+              : " L'absence est inscrite au dossier du candidat."}
+          </p>
+          {outcomeForm.status === "completed" && (
+            <fieldset className="assessment-choice" aria-describedby="assessment-error">
+              <legend>Votre avis *</legend>
+              {ASSESSMENTS.map((option) => (
+                <label key={option.value} className="assessment-option">
+                  <input type="radio" name="assessment" value={option.value}
+                         checked={outcomeForm.assessment === option.value}
+                         onChange={() => setOutcomeForm({ ...outcomeForm, assessment: option.value, error: false })} />
+                  <span><strong>{option.label}</strong><span className="muted small"> · {option.hint}</span></span>
+                </label>
+              ))}
+              {outcomeForm.error && <span id="assessment-error" className="field-error">Choisissez un avis pour clôturer l&apos;entretien.</span>}
+            </fieldset>
+          )}
+          <div className="field">
+            <label htmlFor="outcome-comment">
+              {outcomeForm.status === "completed" ? "Commentaire pour le responsable (facultatif)" : "Note (facultatif)"}
+            </label>
+            <textarea id="outcome-comment" rows={3} maxLength={2000} value={outcomeForm.comment}
+                      onChange={(event) => setOutcomeForm({ ...outcomeForm, comment: event.target.value })} />
+          </div>
+          <p className="muted small">Vous pourrez annuler pendant {UNDO_MS / 60_000} minutes en cas d&apos;erreur.</p>
+          <div className="candidate-appointment-actions modal-actions">
+            <button className="btn btn-light" type="button" onClick={() => setOutcomeForm(null)}>Revenir</button>
+            <button className="btn" type="button" onClick={() => void saveOutcome()}>
+              {outcomeForm.status === "completed" ? "Clôturer l'entretien" : "Confirmer l'absence"}
             </button>
           </div>
         </Modal>
@@ -447,8 +596,8 @@ export default function InterviewerAppointments() {
                 <div><dt>Formation</dt><dd>{dossier.data.program_name}{dossier.data.specialty_name ? ` · ${dossier.data.specialty_name}` : ""}</dd></div>
                 <div><dt>Rentrée</dt><dd>{dossier.data.academic_year}</dd></div>
                 <div><dt>Niveau actuel</dt><dd>{dossier.data.school_level}</dd></div>
-                <div><dt>Moyenne déclarée</dt><dd>{dossier.data.declared_average != null ? `${dossier.data.declared_average} / 20` : "Non renseignée"}</dd></div>
-                <div><dt>Téléphone</dt><dd><a href={`tel:${dossier.data.phone}`}>{dossier.data.phone}</a></dd></div>
+                <div><dt>Moyenne déclarée</dt><dd>{dossier.data.declared_average != null ? `${formatGrade(dossier.data.declared_average)} / 20` : "Non renseignée"}</dd></div>
+                <div><dt>Téléphone</dt><dd><a href={`tel:${dossier.data.phone.replace(/\s/g, "")}`}>{formatPhone(dossier.data.phone)}</a></dd></div>
                 <div><dt>Email</dt><dd><a href={`mailto:${dossier.data.candidate_email}`}>{dossier.data.candidate_email}</a></dd></div>
                 <div><dt>Préinscription</dt><dd>{PREREGISTRATION_STATUS[dossier.data.preregistration_status] ?? dossier.data.preregistration_status} · envoyée le {formatDay(dossier.data.submitted_at)}</dd></div>
               </dl>

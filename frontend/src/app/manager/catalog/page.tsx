@@ -18,13 +18,14 @@ import { useSession } from "@/lib/auth/useSession";
 import FeedbackHost from "@/components/ui/Feedback";
 import type { Institution, Program } from "@/types/api";
 
+// Deux listes générales (formations, matières), puis ce qui se règle pour chaque formation.
 const TABS = [
-  { id: "programs", label: "Formations", Component: ProgramsManager },
-  { id: "curricula", label: "Programmes pédagogiques", Component: CurriculaManager },
-  { id: "subjects", label: "Matières", Component: SubjectsManager },
-  { id: "admission", label: "Conditions d'admission", Component: AdmissionManager },
-  { id: "tuition", label: "Frais de scolarité", Component: TuitionManager },
-  { id: "payment", label: "Modalités de paiement", Component: PaymentPlansManager },
+  { id: "programs", label: "Formations", Component: ProgramsManager, group: "main" },
+  { id: "subjects", label: "Matières", Component: SubjectsManager, group: "main" },
+  { id: "curricula", label: "Programmes", Component: CurriculaManager, group: "program" },
+  { id: "admission", label: "Conditions", Component: AdmissionManager, group: "program" },
+  { id: "tuition", label: "Frais", Component: TuitionManager, group: "program" },
+  { id: "payment", label: "Paiement", Component: PaymentPlansManager, group: "program" },
 ] as const;
 
 const WRITE_ROLES = ["admin", "iit_manager", "isb_manager"];
@@ -44,6 +45,7 @@ function CatalogAdmin() {
   const [institutions, setInstitutions] = useState<Institution[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [error, setError] = useState<ApiError | null>(null);
+  const [focusProgramId, setFocusProgramId] = useState("");
 
   useEffect(() => {
     const syncTab = () => {
@@ -69,11 +71,13 @@ function CatalogAdmin() {
 
   const ctx: CatalogCtx = {
     role, canWrite: WRITE_ROLES.includes(role), isAdmin: ["admin", "direction"].includes(role),
-    institutions, programs, reloadPrograms,
+    institutions, programs, reloadPrograms, focusProgramId,
+    openProgramSection: (programId, section) => { setFocusProgramId(programId); selectTab(section); },
   };
   const Active = TABS.find((t) => t.id === tab)!.Component;
 
   function selectTab(id: (typeof TABS)[number]["id"], focus = false) {
+    if (id === "programs" || id === "subjects") setFocusProgramId("");
     setTab(id);
     history.pushState(null, "", `#${id}`);
     if (focus) document.getElementById(`tab-${id}`)?.focus();
@@ -104,17 +108,34 @@ function CatalogAdmin() {
       {!ctx.canWrite && <div className="banner">Consultation seule : votre rôle ne permet pas de modifier le catalogue.</div>}
       {error && <ErrorBanner error={error} onRetry={reloadPrograms} />}
 
+      <label className="field tabs-select">
+        Section
+        <select value={tab} onChange={(event) => selectTab(event.target.value as (typeof TABS)[number]["id"])}>
+          {TABS.map((t) => <option key={t.id} value={t.id}>{t.group === "program" ? `Par formation · ${t.label}` : t.label}</option>)}
+        </select>
+      </label>
       <div className="tabs" role="tablist" aria-label="Sections du catalogue" onKeyDown={onTabKey}>
-        {TABS.map((t) => (
-          <button key={t.id} id={`tab-${t.id}`} role="tab" aria-selected={tab === t.id} aria-controls="catalog-panel"
-                  tabIndex={tab === t.id ? 0 : -1} className={`tab ${tab === t.id ? "tab-active" : ""}`}
-                  onClick={() => selectTab(t.id)}>
-            {t.label}
-          </button>
+        {TABS.map((t, index) => (
+          <span key={t.id} className="tab-slot">
+            {index > 0 && TABS[index - 1].group !== t.group && (
+              <span className="tabs-group-label" aria-hidden="true">Par formation :</span>
+            )}
+            <button id={`tab-${t.id}`} role="tab" aria-selected={tab === t.id} aria-controls="catalog-panel"
+                    tabIndex={tab === t.id ? 0 : -1} className={`tab ${tab === t.id ? "tab-active" : ""}`}
+                    onClick={() => selectTab(t.id)}>
+              {t.label}
+            </button>
+          </span>
         ))}
       </div>
+      {focusProgramId && tab !== "programs" && tab !== "subjects" && (
+        <p className="catalog-focus">
+          Formation : <strong>{programs.find((p) => p.id === focusProgramId)?.name ?? "sélectionnée"}</strong>
+          {" · "}<button className="link-button" type="button" onClick={() => selectTab("programs")}>Retour aux formations</button>
+        </p>
+      )}
       {/* key : tout recharger quand le rôle change */}
-      <div key={`${role}-${tab}`} id="catalog-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}><Active /></div>
+      <div key={`${role}-${tab}-${focusProgramId}`} id="catalog-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}><Active /></div>
       <FeedbackHost />
     </CatalogContext.Provider>
   );

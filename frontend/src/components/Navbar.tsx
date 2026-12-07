@@ -6,6 +6,7 @@ import { signOut } from "@/lib/auth/actions";
 import { roleLabel, toolsFor } from "@/lib/auth/roles";
 import { homeFor } from "@/lib/auth/session";
 import { useSession } from "@/lib/auth/useSession";
+import { SCHOOLS } from "@/lib/schools";
 
 interface NavItem { href: string; label: string }
 
@@ -13,9 +14,10 @@ interface NavItem { href: string; label: string }
  * un responsable ne voit que ses outils. */
 function linksFor(role: string | null): NavItem[] {
   if (!role) return [{ href: "/", label: "Accueil" }, { href: "/programs", label: "Formations" }];
-  if (role === "candidate") return [{ href: "/programs", label: "Formations" }, { href: "/candidate", label: "Mon espace" }];
-  return [{ href: "/manager", label: "Espace responsable" },
-    ...toolsFor(role).map((tool) => ({ href: tool.href, label: tool.label }))];
+  if (role === "candidate") return [{ href: "/programs", label: "Formations" }, { href: "/candidate", label: "Mon dossier" }];
+  const tools = toolsFor(role).map((tool) => ({ href: tool.href, label: tool.label }));
+  // Un seul outil : l'accueil de l'espace y renvoie directement, inutile de l'afficher.
+  return tools.length === 1 ? tools : [{ href: "/manager", label: "Espace responsable" }, ...tools];
 }
 
 export default function Navbar() {
@@ -45,8 +47,15 @@ export default function Navbar() {
 
   return (
     <header className="nav">
-      <Link href={session ? homeFor(session.user.role) : "/"} className="brand" aria-label="SmartCampus, accueil">
+      <Link href={session ? homeFor(session.user.role) : "/"} className="brand" aria-label="SmartCampus, IIT et ISB, accueil">
         <span className="brand-wordmark">Smart<span>Campus</span></span>
+        <span className="brand-schools" aria-hidden="true">
+          {SCHOOLS.map((school) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={school.code} src={school.emblem} alt="" height={24} width={Math.round(24 * school.emblemRatio)} />
+          ))}
+          <span>IIT · ISB</span>
+        </span>
       </Link>
       <button
         className="nav-toggle"

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import SchoolDirectory from "@/components/SchoolDirectory";
+import { SCHOOLS } from "@/lib/schools";
 
 function ArrowIcon() {
   return (
@@ -12,17 +13,18 @@ function ArrowIcon() {
 // Questions réelles, dans les langues que l'assistant comprend. Ce sont des exemples :
 // les remplacer librement quand le catalogue change (mêmes exemples dans ChatBox.tsx).
 const EXAMPLES = [
-  { language: "Français", question: "Quelles sont les conditions d'admission en génie civil à l'IIT\u00a0?" },
-  { language: "Arabizi", question: "9adech el frais mta3 el genie informatique fel IIT\u00a0?" },
+  { language: "Français", question: "Quelles sont les conditions d'admission en génie civil à l'IIT ?" },
+  { language: "Arabizi", question: "9adech el frais mta3 el genie informatique fel IIT ?" },
   { language: "English", question: "What languages do I need for the ISB MBA?" },
 ];
 
-// Le parcours de candidature, tel que l'espace candidat le présente ensuite (mêmes étapes, même ordre).
+// Le parcours tel que l'espace candidat le présente ensuite : mêmes cinq étapes, même ordre.
 const STEPS = [
-  { title: "Créez votre compte", text: "Un email et un mot de passe suffisent pour ouvrir votre espace candidat." },
-  { title: "Déposez vos relevés", text: "Vos matières sont lues automatiquement ; une pré-analyse facultative les compare au programme officiel." },
-  { title: "Envoyez votre préinscription", text: "Choisissez la formation et la rentrée, vérifiez le récapitulatif, puis envoyez." },
-  { title: "Passez l'entretien", text: "Réservez un créneau proposé par l'établissement et confirmez-le." },
+  { title: "Préinscription", text: "Créez votre compte, choisissez la formation et la rentrée, vérifiez le récapitulatif puis envoyez." },
+  { title: "Documents", text: "Déposez votre relevé de notes : les matières sont lues automatiquement." },
+  { title: "Pré-analyse", text: "Pour les cycles ingénieur, comparez vos matières au programme officiel.", optional: true },
+  { title: "Entretien", text: "Réservez un créneau proposé par l'établissement et confirmez-le." },
+  { title: "Décision", text: "Un responsable de l'établissement étudie votre dossier et vous répond dans votre espace." },
 ];
 
 export default function Home() {
@@ -30,20 +32,29 @@ export default function Home() {
     <div className="home">
       <section className="home-hero" aria-labelledby="home-title">
         <div className="home-copy">
-          <h1 id="home-title">Trouvez la formation qui vous correspond.</h1>
+          <h1 id="home-title">Trouvez la formation qui vous <span className="home-title-mark">correspond</span>.</h1>
           <p className="home-intro">
-            Consultez les formations, leurs conditions d&apos;admission et leurs frais, ou posez vos questions
-            à l&apos;assistant d&apos;orientation. Il comprend le français, l&apos;anglais, le tunisien et
-            l&apos;arabizi, et cite les documents des établissements sur lesquels il s&apos;appuie.
+            Consultez les formations de l&apos;IIT et de l&apos;ISB, leurs conditions d&apos;admission et leurs
+            frais, ou posez vos questions à l&apos;assistant d&apos;orientation. Il comprend le français,
+            l&apos;anglais, le tunisien et l&apos;arabizi, et cite les documents sur lesquels il s&apos;appuie.
           </p>
           <div className="hero-actions">
-            <Link href="/programs" className="btn">
+            <Link href="/programs" className="btn btn-gold">
               Explorer les formations <ArrowIcon />
             </Link>
-            <Link href="/chat" className="btn btn-secondary">
+            <Link href="/chat" className="btn btn-on-navy">
               Poser une question
             </Link>
           </div>
+          <p className="home-schools-line">
+            {SCHOOLS.map((school) => (
+              <span key={school.code} className="home-schools-item">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={school.emblem} alt="" height={30} width={Math.round(30 * school.emblemRatio)} />
+                {school.name}
+              </span>
+            ))}
+          </p>
         </div>
 
         <aside className="home-examples" aria-labelledby="home-examples-title">
@@ -70,7 +81,7 @@ export default function Home() {
           {STEPS.map((step, index) => (
             <li key={step.title}>
               <span className="home-step-index" aria-hidden="true">{index + 1}</span>
-              <h3>{step.title}</h3>
+              <h3>{step.title}{step.optional && <span className="home-step-optional"> · facultatif</span>}</h3>
               <p>{step.text}</p>
             </li>
           ))}

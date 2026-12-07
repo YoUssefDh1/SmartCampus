@@ -101,6 +101,16 @@ class Settings(BaseSettings):
     documents_storage_dir: str = "data/official_documents"
     document_max_upload_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
 
+    # Réinitialisation du mot de passe et envoi d'e-mails (SMTP vide = lien écrit dans le journal en développement)
+    frontend_base_url: str = "http://localhost:3000"
+    password_reset_minutes: int = Field(default=30, gt=0)
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = "SmartCampus <no-reply@smartcampus.local>"
+    smtp_starttls: bool = True
+
     @property
     def dev_auth_enabled(self) -> bool:
         return self.auth_dev_mode and self.environment == "development"

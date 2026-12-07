@@ -64,13 +64,13 @@ it("lets a reviewer validate a pending report with a comment", async () => {
   fireEvent.change(screen.getByLabelText("Commentaire de décision"), {
     target: { value: "Dossier vérifié." },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Valider" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Confirmer la validation" }));
+  fireEvent.click(screen.getByRole("button", { name: "Retenir" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Confirmer : retenir" }));
 
   await waitFor(() => expect(mocks.decide).toHaveBeenCalledWith(
     "report-1",
     "validated",
     "Dossier vérifié.",
   ));
-  expect(await screen.findByText(/Rapport validé par Responsable IIT/)).toBeTruthy();
+  expect(await screen.findByText(/Pré-analyse retenue par Responsable IIT/)).toBeTruthy();
 });

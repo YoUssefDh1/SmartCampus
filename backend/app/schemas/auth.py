@@ -108,3 +108,20 @@ class TokenPairResponse(BaseModel):
 
 class LoginResponse(TokenPairResponse):
     user: UserResponse
+
+
+class PasswordResetRequest(BaseModel):
+    email: Email
+
+
+class PasswordResetCheck(BaseModel):
+    token: str = Field(min_length=16, max_length=200)
+
+
+class PasswordResetConfirm(BaseModel):
+    token: str = Field(min_length=16, max_length=200)
+    password: Password
+
+
+class AccountDeletionRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=200)

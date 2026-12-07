@@ -1,6 +1,6 @@
 """Interview availability, reservation, and confirmation workflow."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 import psycopg
@@ -22,6 +22,8 @@ from app.schemas.common import Page
 from app.services.db_utils import audit, translate_db_errors
 
 _BLOCKING_STATUSES = ("proposed", "confirmed", "completed", "no_show")
+# Délai pendant lequel l'intervieweur peut revenir sur l'issue d'un entretien (erreur de clic).
+OUTCOME_UNDO_WINDOW = timedelta(minutes=10)
 _SLOT_FROM = """
   FROM interview_slot s
   JOIN app_user interviewer ON interviewer.id = s.interviewer_id
@@ -46,7 +48,8 @@ SELECT i.id, i.preregistration_id, r.candidate_id,
        s.interviewer_id,
        interviewer.first_name || ' ' || interviewer.last_name AS interviewer_name,
        s.starts_at, s.ends_at, s.location_or_link, i.status, i.confirmed_at,
-       i.cancellation_reason, i.created_at, i.updated_at
+       i.cancellation_reason, i.assessment, i.assessment_comment, i.outcome_at,
+       i.created_at, i.updated_at
   FROM interview i
   JOIN preregistration r ON r.id = i.preregistration_id
   JOIN app_user candidate ON candidate.id = r.candidate_id
@@ -80,11 +83,18 @@ def _slot_out(conn: psycopg.Connection, slot_id: UUID) -> InterviewSlotOut:
     return InterviewSlotOut(**row)
 
 
-def _appointment_out(conn: psycopg.Connection, appointment_id: UUID) -> AppointmentOut:
+def _for_actor(row: dict, actor: Actor) -> AppointmentOut:
+    """L'avis de l'intervieweur reste interne : le candidat ne le voit jamais."""
+    if actor.role == Role.CANDIDATE:
+        row = {**row, "assessment": None, "assessment_comment": None}
+    return AppointmentOut(**row)
+
+
+def _appointment_out(conn: psycopg.Connection, appointment_id: UUID, actor: Actor) -> AppointmentOut:
     row = conn.execute(_APPOINTMENT_SELECT + " WHERE i.id = %s", (appointment_id,)).fetchone()
     if not row:
         raise NotFoundError("Rendez-vous introuvable.")
-    return AppointmentOut(**row)
+    return _for_actor(row, actor)
 
 
 def create_slot(
@@ -324,7 +334,7 @@ def create_appointment(
             conn, actor, "interview.propose", "interview", appointment_id,
             {"preregistration_id": data.preregistration_id, "slot_id": data.slot_id},
         )
-        result = _appointment_out(conn, appointment_id)
+        result = _appointment_out(conn, appointment_id, actor)
     return result
 
 
@@ -353,7 +363,7 @@ def list_appointments(
         [*params, size, (page - 1) * size],
     ).fetchall()
     return Page[AppointmentOut](
-        items=[AppointmentOut(**row) for row in rows],
+        items=[_for_actor(row, actor) for row in rows],
         total=total,
         page=page,
         size=size,
@@ -427,6 +437,11 @@ def update_appointment(
                 raise ConflictError("Seul un rendez-vous confirmé peut être marqué terminé ou absent.")
             if current["starts_at"] > datetime.now(timezone.utc):
                 raise ConflictError("L'entretien n'a pas encore commencé.")
+            if requested_status == "completed" and changes.get("assessment") is None:
+                raise UnprocessableError(
+                    "Indiquez votre avis sur l'entretien.",
+                    [{"field": "assessment", "issue": "Champ obligatoire pour clôturer l'entretien."}],
+                )
             next_status = requested_status
             confirmed_at = current["confirmed_at"]
         elif requested_status == "confirmed":
@@ -446,14 +461,20 @@ def update_appointment(
             next_status = current_status
             confirmed_at = current["confirmed_at"]
 
+        is_outcome = requested_status in {"completed", "no_show"}
         conn.execute(
             """
             UPDATE interview
                SET slot_id = %s, status = %s, confirmed_at = %s,
-                   cancellation_reason = COALESCE(%s, cancellation_reason)
+                   cancellation_reason = COALESCE(%s, cancellation_reason),
+                   assessment = CASE WHEN %s THEN %s ELSE assessment END,
+                   assessment_comment = CASE WHEN %s THEN %s ELSE assessment_comment END,
+                   outcome_at = CASE WHEN %s THEN now() ELSE outcome_at END
              WHERE id = %s
             """,
-            (new_slot_id, next_status, confirmed_at, cancellation_reason, appointment_id),
+            (new_slot_id, next_status, confirmed_at, cancellation_reason,
+             is_outcome, changes.get("assessment"), is_outcome, changes.get("comment"), is_outcome,
+             appointment_id),
         )
         if requested_status == "cancelled" and current_status in {"proposed", "confirmed"}:
             has_open_appointment = conn.execute(
@@ -496,6 +517,14 @@ def update_appointment(
                             current["preregistration_id"],
                         ),
                     )
+        if requested_status == "completed":
+            # L'entretien a eu lieu : le dossier passe en attente de décision.
+            if actor.user_id is not None:
+                conn.execute("SELECT set_config('app.user_id', %s, true)", (str(actor.user_id),))
+            conn.execute(
+                "UPDATE preregistration SET status = 'interviewed' WHERE id = %s AND status = 'interview_scheduled'",
+                (current["preregistration_id"],),
+            )
         action = {
             "confirmed": "interview.confirm",
             "cancelled": "interview.cancel",
@@ -504,7 +533,50 @@ def update_appointment(
         }.get(requested_status, "interview.reschedule")
         audit(
             conn, actor, action, "interview", appointment_id,
-            {"status": next_status, "slot_id": new_slot_id},
+            {"status": next_status, "slot_id": new_slot_id, "assessment": changes.get("assessment")},
         )
-        result = _appointment_out(conn, appointment_id)
+        result = _appointment_out(conn, appointment_id, actor)
+    return result
+
+
+def undo_outcome(conn: psycopg.Connection, actor: Actor, appointment_id: UUID) -> AppointmentOut:
+    """Revenir sur « Entretien passé » / « Candidat absent » juste après l'avoir indiqué."""
+    if actor.role not in {Role.INTERVIEWER, Role.ADMIN}:
+        raise ForbiddenError("Seul le chargé d'entretiens revient sur l'issue de l'entretien.")
+    with translate_db_errors(), conn.transaction():
+        current = conn.execute(
+            """
+            SELECT i.id, i.preregistration_id, i.status, i.outcome_at, s.interviewer_id
+              FROM interview i JOIN interview_slot s ON s.id = i.slot_id
+             WHERE i.id = %s
+             FOR UPDATE OF i
+            """,
+            (appointment_id,),
+        ).fetchone()
+        if not current:
+            raise NotFoundError("Rendez-vous introuvable.")
+        if actor.role == Role.INTERVIEWER and _require_interviewer(actor) != current["interviewer_id"]:
+            raise ForbiddenError("Ce rendez-vous ne relève pas de vos créneaux.")
+        if current["status"] not in {"completed", "no_show"} or current["outcome_at"] is None:
+            raise ConflictError("Cet entretien n'a pas d'issue à annuler.")
+        if datetime.now(timezone.utc) - current["outcome_at"] > OUTCOME_UNDO_WINDOW:
+            raise ConflictError("L'issue de cet entretien ne peut plus être modifiée.")
+        conn.execute(
+            """
+            UPDATE interview
+               SET status = 'confirmed', assessment = NULL, assessment_comment = NULL, outcome_at = NULL
+             WHERE id = %s
+            """,
+            (appointment_id,),
+        )
+        if current["status"] == "completed":
+            if actor.user_id is not None:
+                conn.execute("SELECT set_config('app.user_id', %s, true)", (str(actor.user_id),))
+            conn.execute(
+                "UPDATE preregistration SET status = 'interview_scheduled' WHERE id = %s AND status = 'interviewed'",
+                (current["preregistration_id"],),
+            )
+        audit(conn, actor, "interview.outcome_undo", "interview", appointment_id,
+              {"from_status": current["status"]})
+        result = _appointment_out(conn, appointment_id, actor)
     return result

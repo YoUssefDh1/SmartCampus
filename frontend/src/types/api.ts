@@ -212,12 +212,34 @@ export interface Preregistration {
   phone: string;
   school_level: string;
   declared_average: number | string | null;
-  status: string;
+  status: PreregistrationStatus;
   consent_id: string;
+  decision_comment?: string | null;
+  decided_at?: string | null;
   created_at: string;
   updated_at: string;
 }
 export type PreregistrationPage = Page<Preregistration>;
+export type PreregistrationStatus =
+  | "submitted" | "qcm_completed" | "validated" | "interview_scheduled" | "interviewed"
+  | "complement_required" | "accepted" | "rejected" | "enrolled" | "withdrawn" | "abandoned";
+export type PreregistrationDecisionStatus = "validated" | "complement_required" | "accepted" | "rejected";
+export interface PreregistrationReviewItem extends Preregistration {
+  institution_code: string;
+}
+export interface PreregistrationReview extends PreregistrationReviewItem {
+  decided_by_name: string | null;
+  history: { from_status: string | null; to_status: string; changed_by_name: string | null; changed_at: string }[];
+  documents: { id: string; doc_type: string; original_filename: string; extraction_status: string; created_at: string }[];
+  equivalence_reports: EquivalenceReport[];
+  interviews: {
+    id: string; status: string; starts_at: string; interviewer_name: string | null; cancellation_reason: string | null;
+    assessment: InterviewAssessment | null; assessment_comment: string | null;
+  }[];
+  /** Jusqu'à quand l'auteur de la dernière décision peut l'annuler. */
+  undo_until: string | null;
+}
+export type InterviewAssessment = "favorable" | "reserved" | "unfavorable";
 export interface InterviewSlotInput {
   starts_at: string;
   ends_at: string;
@@ -237,6 +259,9 @@ export interface AppointmentInput { preregistration_id: string; slot_id: string 
 export interface AppointmentUpdateInput {
   status?: "confirmed" | "cancelled" | "completed" | "no_show";
   slot_id?: string;
+  /** Avis de l'intervieweur à l'issue de l'entretien (jamais montré au candidat). */
+  assessment?: InterviewAssessment;
+  comment?: string;
   /** Motif d'annulation, montré au candidat. */
   reason?: string;
 }
@@ -268,6 +293,9 @@ export interface Appointment {
   status: "proposed" | "confirmed" | "cancelled" | "completed" | "no_show";
   confirmed_at: string | null;
   cancellation_reason?: string | null;
+  assessment?: InterviewAssessment | null;
+  assessment_comment?: string | null;
+  outcome_at?: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   updateAppointment: vi.fn(),
   createSlot: vi.fn(),
   dossier: vi.fn(),
+  undoOutcome: vi.fn(),
 }));
 
 vi.mock("@/lib/api/services", () => ({
@@ -19,6 +20,7 @@ vi.mock("@/lib/api/services", () => ({
     update: mocks.updateAppointment,
     createSlot: mocks.createSlot,
     dossier: mocks.dossier,
+    undoOutcome: mocks.undoOutcome,
   },
   candidatePreregistrationApi: { listMine: mocks.listPreregistrations },
 }));
@@ -184,4 +186,28 @@ it("asks interviewers for a reason before refusing a request and shows the candi
   await waitFor(() => expect(mocks.updateAppointment).toHaveBeenCalledWith(
     appointment.id, { status: "cancelled", reason: "Indisponible." },
   ));
+});
+
+it("asks interviewers for their opinion before closing an interview, then offers to undo", async () => {
+  const past = { ...appointment, status: "confirmed" as const, starts_at: "2026-01-10T10:00:00Z", ends_at: "2026-01-10T11:00:00Z" };
+  mocks.listSlots.mockResolvedValue({ items: [], total: 0, page: 1, size: 50 });
+  mocks.listAppointments.mockResolvedValue({ items: [past], total: 1, page: 1, size: 100 });
+  mocks.updateAppointment.mockResolvedValue({ ...past, status: "completed", assessment: "reserved" });
+  mocks.undoOutcome.mockResolvedValue(past);
+
+  render(<InterviewerAppointments />);
+  fireEvent.click(await screen.findByRole("button", { name: "Entretien passé" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Clôturer l'entretien" }));
+  expect(await screen.findByText("Choisissez un avis pour clôturer l'entretien.")).toBeTruthy();
+  expect(mocks.updateAppointment).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("radio", { name: /Réservé/ }));
+  fireEvent.change(screen.getByLabelText(/Commentaire pour le responsable/), { target: { value: "Bases solides, anglais à revoir." } });
+  fireEvent.click(screen.getByRole("button", { name: "Clôturer l'entretien" }));
+  await waitFor(() => expect(mocks.updateAppointment).toHaveBeenCalledWith(past.id, {
+    status: "completed", assessment: "reserved", comment: "Bases solides, anglais à revoir.",
+  }));
+
+  fireEvent.click(await screen.findByRole("button", { name: "Annuler" }));
+  await waitFor(() => expect(mocks.undoOutcome).toHaveBeenCalledWith(past.id));
 });

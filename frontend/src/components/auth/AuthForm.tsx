@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import ErrorBanner from "@/components/ErrorBanner";
 import { ApiError } from "@/lib/api/errors";
 import { signIn, signUp } from "@/lib/auth/actions";
+import { authApi } from "@/lib/api/services";
 import { homeFor, safeNext, sessionStore } from "@/lib/auth/session";
 
 // Même règle que le backend (PASSWORD_MIN_LENGTH).
@@ -16,6 +17,54 @@ function withNext(path: string, next: string | null): string {
   return next ? `${path}?next=${encodeURIComponent(next)}` : path;
 }
 
+/** Lien de réinitialisation envoyé par e-mail : la réponse est la même que le compte existe ou non. */
+function ForgotPassword({ email: typed, open, onToggle }: { email: string; open: boolean; onToggle: (open: boolean) => void }) {
+  const [email, setEmail] = useState(typed);
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
+  async function send() {
+    if (!valid) return;
+    setState("sending");
+    try {
+      await authApi.requestPasswordReset(email.trim());
+      setState("sent");
+    } catch {
+      setState("error");
+    }
+  }
+
+  return (
+    <div className="auth-forgot">
+      <button type="button" className="link-button" aria-expanded={open} aria-controls="auth-forgot-panel"
+              onClick={() => { if (!open && !email) setEmail(typed); onToggle(!open); }}>
+        Mot de passe oublié ?
+      </button>
+      {open && (
+      <div id="auth-forgot-panel" className="auth-forgot-panel">
+      {state === "sent" ? (
+        <p role="status">
+          Si un compte existe pour <strong>{email.trim()}</strong>, un lien pour choisir un nouveau mot de passe
+          vient d&apos;y être envoyé. Pensez à regarder dans les courriers indésirables.
+        </p>
+      ) : (
+        <div className="auth-forgot-form">
+          <label className="field">
+            Adresse e-mail du compte
+            <input type="email" inputMode="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+          </label>
+          <button className="btn btn-light" type="button" disabled={!valid || state === "sending"} onClick={() => void send()}>
+            {state === "sending" ? "Envoi…" : "Recevoir un lien"}
+          </button>
+          {state === "error" && <p className="field-error" role="alert">L&apos;envoi a échoué. Réessayez dans un instant.</p>}
+        </div>
+      )}
+      </div>
+      )}
+    </div>
+  );
+}
+
 export default function AuthForm({ mode, next: requestedNext }: { mode: Mode; next?: string }) {
   const router = useRouter();
   const next = safeNext(requestedNext);
@@ -25,7 +74,13 @@ export default function AuthForm({ mode, next: requestedNext }: { mode: Mode; ne
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ name?: string; email?: string; password?: string }>({});
+  const [forgotOpen, setForgotOpen] = useState(false);
   const register = mode === "register";
+
+  // Arrivé depuis un lien de réinitialisation expiré : le formulaire de demande est déjà ouvert.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("forgot") === "1") setForgotOpen(true);
+  }, []);
 
   // Déjà connecté : inutile d'afficher le formulaire.
   useEffect(() => {
@@ -74,7 +129,13 @@ export default function AuthForm({ mode, next: requestedNext }: { mode: Mode; ne
               : "Connectez-vous à votre espace candidat ou responsable."}
         </p>
 
-        {error && <ErrorBanner error={error} />}
+        {error && (
+          <ErrorBanner error={error} action={!register && error.code === "INVALID_CREDENTIALS" ? (
+            <button type="button" className="link-button" onClick={() => { setForgotOpen(true); setError(null); }}>
+              Mot de passe oublié ? Recevoir un lien pour en choisir un nouveau
+            </button>
+          ) : undefined} />
+        )}
 
         <form className="auth-form" onSubmit={submit} noValidate>
           {register && (
@@ -128,17 +189,14 @@ export default function AuthForm({ mode, next: requestedNext }: { mode: Mode; ne
             {register && (
               <span id="password-rule" className="hint">{PASSWORD_MIN_LENGTH} caractères minimum.</span>
             )}
-            {!register && (
-              <details className="auth-forgot">
-                <summary>Mot de passe oublié ?</summary>
-                <p>
-                  Écrivez à l&apos;établissement depuis l&apos;adresse de votre compte :{" "}
-                  <a href="mailto:info@iit.tn">info@iit.tn</a> (IIT) ou{" "}
-                  <a href="mailto:info@isb.ens.tn">info@isb.ens.tn</a> (ISB). Il réinitialisera votre accès.
-                </p>
-              </details>
-            )}
+            {!register && <ForgotPassword email={email} open={forgotOpen} onToggle={setForgotOpen} />}
           </div>
+          {register && (
+            <p className="muted small auth-legal">
+              Votre compte sert à suivre votre candidature. Ce que nous enregistrons et vos droits :{" "}
+              <Link href="/confidentialite" target="_blank" className="inline-link">données personnelles</Link>.
+            </p>
+          )}
           <button className="btn auth-submit" type="submit" disabled={busy}>
             {busy
               ? (register ? "Création du compte…" : "Connexion…")

@@ -18,6 +18,19 @@ function toApiError(error: unknown): ApiError {
     : new ApiError(0, "UNKNOWN", error instanceof Error ? error.message : String(error));
 }
 
+const DAY_HEADING = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+const TIME = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
+/** Créneaux regroupés par jour, dans l'ordre chronologique. */
+function byDay(slots: InterviewSlot[]): { day: string; slots: InterviewSlot[] }[] {
+  const groups = new Map<string, InterviewSlot[]>();
+  [...slots].sort((a, b) => a.starts_at.localeCompare(b.starts_at)).forEach((slot) => {
+    const day = DAY_HEADING.format(new Date(slot.starts_at));
+    groups.set(day, [...(groups.get(day) ?? []), slot]);
+  });
+  return [...groups].map(([day, items]) => ({ day, slots: items }));
+}
+
 function statusLabel(status: Appointment["status"]): string {
   switch (status) {
     case "proposed": return "À confirmer";
@@ -76,6 +89,10 @@ export default function CandidateAppointments() {
 
   useEffect(() => {
     void reload(true);
+    // Retour sur l'onglet : créneaux et confirmations à jour, sans bouton « Actualiser ».
+    const refresh = () => { if (document.visibilityState === "visible") void reload(); };
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
   }, [reload]);
 
   const bookedApplications = new Set(
@@ -125,7 +142,10 @@ export default function CandidateAppointments() {
     <section className="candidate-appointments">
       <header className="page-intro">
         <h2>Mon entretien</h2>
-        <p>Choisissez un créneau parmi les disponibilités, puis confirmez-le pour le garder.</p>
+        <p>
+          Choisissez un créneau : il est retenu pour vous. Confirmez-le ensuite dans « Mes rendez-vous »
+          pour que le chargé d&apos;entretiens sache que vous viendrez.
+        </p>
       </header>
 
       {error && <ErrorBanner error={error} onRetry={() => void reload(true)} />}
@@ -156,36 +176,47 @@ export default function CandidateAppointments() {
                 régulièrement : revenez dans quelques jours.
               </p>
             ) : (
-              <div className="candidate-appointments-form">
-                <label className="field">
-                  Préinscription
-                  <select
-                    value={preregistrationId}
-                    disabled={working}
-                    onChange={(event) => setPreregistrationId(event.target.value)}
-                  >
-                    {bookableApplications.map((application) => (
-                      <option key={application.id} value={application.id}>
-                        {application.program_name} · {application.academic_year}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field">
-                  Créneau
-                  <select
-                    value={slotId}
-                    disabled={working}
-                    onChange={(event) => setSlotId(event.target.value)}
-                  >
-                    {slots.map((slot) => (
-                      <option key={slot.id} value={slot.id}>
-                        {formatSlot(slot.starts_at, slot.ends_at)} · {slot.interviewer_name}
-                        {slot.location_or_link ? ` · ${slot.location_or_link}` : ""}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              <div className="candidate-appointments-form slot-picker">
+                {bookableApplications.length > 1 ? (
+                  <label className="field">
+                    Préinscription
+                    <select
+                      value={preregistrationId}
+                      disabled={working}
+                      onChange={(event) => setPreregistrationId(event.target.value)}
+                    >
+                      {bookableApplications.map((application) => (
+                        <option key={application.id} value={application.id}>
+                          {application.program_name} · {application.academic_year}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <p className="muted small">Pour votre demande en <strong>{bookableApplications[0].program_name}</strong>.</p>
+                )}
+                <fieldset className="slot-days">
+                  <legend>Créneau</legend>
+                  {byDay(slots).map((group) => (
+                    <div key={group.day} className="slot-day">
+                      <p className="slot-day-name">{group.day}</p>
+                      <div className="slot-options">
+                        {group.slots.map((slot) => (
+                          <label key={slot.id} className="slot-option">
+                            <input type="radio" name="slot" value={slot.id} checked={slotId === slot.id}
+                                   disabled={working} onChange={() => setSlotId(slot.id)} />
+                            <span className="slot-option-time">
+                              {TIME.format(new Date(slot.starts_at))}–{TIME.format(new Date(slot.ends_at))}
+                            </span>
+                            <span className="slot-option-meta">
+                              {slot.interviewer_name}{slot.location_or_link ? ` · ${slot.location_or_link}` : ""}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </fieldset>
                 <button
                   className="btn"
                   type="button"
@@ -201,14 +232,6 @@ export default function CandidateAppointments() {
           <section className="card candidate-appointments-list">
             <div className="candidate-appointments-heading">
               <h3>Mes rendez-vous</h3>
-              <button
-                className="btn btn-light btn-sm"
-                type="button"
-                disabled={working}
-                onClick={() => void reload(true)}
-              >
-                Actualiser
-              </button>
             </div>
             {appointments.length === 0 ? (
               <p className="muted small">Aucun entretien réservé pour l&apos;instant.</p>

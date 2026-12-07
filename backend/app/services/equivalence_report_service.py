@@ -193,3 +193,39 @@ def decide_report(
             (report_id,),
         ).fetchone()
     return _report_out(row)
+
+
+def reopen_report(conn: psycopg.Connection, actor: Actor, report_id: UUID) -> EquivalenceReportOut:
+    """Put a decided report back in the review queue (a decision taken by mistake can be corrected)."""
+    if actor.role not in (Role.IIT_MANAGER, Role.ISB_MANAGER, Role.ADMIN) or actor.user_id is None:
+        raise ForbiddenError("Un responsable académique ou un administrateur doit rouvrir le rapport.")
+    with conn.transaction():
+        current = conn.execute(
+            """
+            SELECT r.status, r.decision_comment, p.institution_id
+              FROM equivalence_report r JOIN program p ON p.id = r.program_id
+             WHERE r.id = %s
+             FOR UPDATE OF r
+            """,
+            (report_id,),
+        ).fetchone()
+        if not current:
+            raise NotFoundError("Rapport d'équivalence introuvable.")
+        if not actor.can_manage_institution(current["institution_id"]):
+            raise ForbiddenError("Vous ne pouvez rouvrir que les rapports de votre école.")
+        if current["status"] == "to_review":
+            raise ConflictError("Ce rapport est déjà en attente de décision.")
+        conn.execute(
+            """
+            UPDATE equivalence_report
+               SET status = 'to_review', decision_comment = NULL, decided_by_id = NULL, decided_at = NULL
+             WHERE id = %s
+            """,
+            (report_id,),
+        )
+        audit(
+            conn, actor, "equivalence_report.reopen", "equivalence_report", report_id,
+            {"previous_status": current["status"], "previous_comment": current["decision_comment"]},
+        )
+        row = conn.execute(_REPORT_SELECT + " WHERE r.id = %s", (report_id,)).fetchone()
+    return _report_out(row)

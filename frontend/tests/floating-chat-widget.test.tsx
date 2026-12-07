@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import FloatingChatWidget from "../src/components/FloatingChatWidget";
 
-const { mockPathname } = vi.hoisted(() => ({ mockPathname: vi.fn(() => "/") }));
+const { mockPathname } = vi.hoisted(() => ({ mockPathname: vi.fn(() => "/programs") }));
 
 vi.mock("next/navigation", () => ({
   usePathname: mockPathname,
@@ -19,7 +19,7 @@ vi.mock("../src/components/ChatBox", () => ({
 afterEach(cleanup);
 
 beforeEach(() => {
-  mockPathname.mockReturnValue("/");
+  mockPathname.mockReturnValue("/programs");
 });
 
 it("opens the chat widget and restores focus when it closes", () => {

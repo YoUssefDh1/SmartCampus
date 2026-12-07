@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ErrorBanner from "@/components/ErrorBanner";
+import SchoolMark, { SchoolLogo } from "@/components/SchoolMark";
 import { programsApi } from "@/lib/api/services";
 import { useApi } from "@/lib/api/useApi";
 import {
-  FEE_TYPES, LANGUAGES, PAYMENT_METHODS, REQUIREMENT_CATEGORIES, day, looksEnglish, money, validity,
+  FEE_TYPES, LANGUAGES, PAYMENT_METHODS, day, looksEnglish, money, splitOutcomes, validity,
 } from "@/lib/catalog";
 import type { AdmissionRequirementPublic, Installment, ProgramCurriculum, TuitionFeePublic } from "@/types/api";
 
@@ -24,21 +25,17 @@ function tuitionEstimate(fees: TuitionFeePublic[], years: number | null): { amou
   return { amount, currency: tuition[0].currency };
 }
 
-/** Débouchés saisis en un seul paragraphe (« a ; b ; c » ou une ligne par métier) : on en fait une liste. */
-function splitOutcomes(text: string): string[] {
-  // Débouchés regroupés par parcours (« Parcours GLID : … Parcours ARSI : … ») : un élément par parcours.
-  const tracks = text.split(/(?=\bParcours\s+[A-Z])/).map((part) => part.trim().replace(/\.$/, "")).filter(Boolean);
-  if (tracks.length > 1) return tracks;
-  const parts = text.split(/\n+|;|•|\s-\s/).map((part) => part.replace(/^[\s\-–*]+|[\s.]+$/g, "")).filter(Boolean);
-  return parts.length > 2 ? parts : [];
-}
-
 const AUDIENCES: Record<string, string> = { TND: "Étudiants tunisiens", EUR: "Étudiants internationaux", USD: "Étudiants internationaux" };
 
 export default function ProgramDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data: p, error, loading, reload } = useApi(() => programsApi.get(id), [id]);
   const curriculum = useApi(() => programsApi.curriculum(id), [id]);
+
+  // Titre d'onglet propre à la fiche : « Cycle Ingénieur en Génie Civil · IIT · SmartCampus ».
+  useEffect(() => {
+    if (p) document.title = `${p.name} · ${p.school} · SmartCampus`;
+  }, [p]);
 
   if (loading) return <DetailSkeleton />;
   if (error || !p) return (<><Link href="/programs" className="back">← Toutes les formations</Link>{error && <ErrorBanner error={error} onRetry={reload} />}</>);
@@ -47,6 +44,7 @@ export default function ProgramDetailPage() {
   const showStudyYear = p.tuition_fees.some((f) => f.study_year != null);
   const estimate = tuitionEstimate(p.tuition_fees, p.duration_years);
   const askHref = `/chat?q=${encodeURIComponent(`À propos de la formation « ${p.name} » (${p.school}) : `)}`;
+  const applyHref = `/candidate?program=${encodeURIComponent(p.id)}#preinscription`;
   const outcomes = p.career_outcomes ? splitOutcomes(p.career_outcomes) : [];
   const english = !!p.description && looksEnglish(p.description);
   const facts = [
@@ -61,29 +59,36 @@ export default function ProgramDetailPage() {
       <Link href="/programs" className="back">← Toutes les formations</Link>
       <div className="hero program-hero">
         <div>
-          <div className="row"><span className="tag">{p.school}</span><span className="tag">{p.level}</span></div>
+          <div className="row"><SchoolMark code={p.school} /><span className="tag">{p.level}</span></div>
           <h1 style={{ marginTop: 8 }}>{p.name}</h1>
           {p.institution_name && p.institution_name !== p.school && <p className="muted" style={{ margin: 0 }}>{p.institution_name}</p>}
-          <div className="hero-actions program-actions">
-            <Link href="/candidate#preinscription" className="btn">Candidater à cette formation</Link>
+        </div>
+        <div className="program-hero-logo"><SchoolLogo code={p.school} height={64} /></div>
+      </div>
+
+      <div className="program-layout">
+      <aside className="program-aside" aria-label="L'essentiel">
+        <div className="program-aside-card">
+          {p.tuition_from != null && (
+            <div className="program-price">
+              <div className="muted small">Frais de scolarité à partir de</div>
+              <div className="kpi">{money(p.tuition_from, p.tuition_currency ?? "TND")}</div>
+              <div className="muted small">1re année, à titre indicatif</div>
+            </div>
+          )}
+          {facts.length > 0 && (
+            <dl className="facts">
+              {facts.map((fact) => <Info key={fact.label} label={fact.label} value={fact.value} />)}
+            </dl>
+          )}
+          <div className="program-aside-actions">
+            <Link href={applyHref} className="btn">Candidater à cette formation</Link>
             <Link href={askHref} className="btn btn-secondary">Poser une question</Link>
           </div>
         </div>
-        {p.tuition_from != null && (
-          <div className="program-price">
-            <div className="muted small">Frais de scolarité à partir de</div>
-            <div className="kpi">{money(p.tuition_from, p.tuition_currency ?? "TND")}</div>
-            <div className="muted small">1re année, à titre indicatif</div>
-          </div>
-        )}
-      </div>
+      </aside>
 
-      {facts.length > 0 && (
-        <dl className="facts">
-          {facts.map((fact) => <Info key={fact.label} label={fact.label} value={fact.value} />)}
-        </dl>
-      )}
-
+      <div className="program-main">
       {p.description && (
         <section className="section">
           <h2>Présentation</h2>
@@ -103,11 +108,22 @@ export default function ProgramDetailPage() {
       {p.specialties.length > 0 && (
         <section className="section">
           <h2>Spécialités</h2>
-          <div className="grid">
-            {p.specialties.map((s) => (
-              <div className="card" key={s.id}><h3>{s.name}</h3>{s.description && <p className="muted small">{s.description}</p>}</div>
-            ))}
-          </div>
+          <ul className="specialty-list">
+            {p.specialties.map((s) => {
+              const target = curriculum.data?.curricula.find((c) => c.specialty_name === s.name);
+              return (
+                <li key={s.id}>
+                  <h3>{s.name}</h3>
+                  {s.description && <p className="muted small">{s.description}</p>}
+                  {target && (
+                    <a className="inline-link small" href={`#cursus-${target.id}`} onClick={() => openCurriculum(target.id)}>
+                      Voir son programme pédagogique
+                    </a>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
 
@@ -115,13 +131,9 @@ export default function ProgramDetailPage() {
         <h2>Conditions d&apos;admission</h2>
         {p.admission_requirements.length === 0 ? <p className="muted">Les conditions officielles ne sont pas encore publiées.</p> : (
           <div className="card admission-card">
-            <ul className="list">{byCategory("admission").map((r) => <Requirement key={r.id} r={r} />)}</ul>
-            {byCategory("prerequisite").length > 0 && (
-              <>
-                <h3 className="card-subtitle">{REQUIREMENT_CATEGORIES.prerequisite}</h3>
-                <ul className="list">{byCategory("prerequisite").map((r) => <Requirement key={r.id} r={r} />)}</ul>
-              </>
-            )}
+            {/* Une seule liste : ce qui est exigé de tous d'abord (prérequis compris), puis les voies
+                d'accès selon le parcours, expliquées une seule fois. */}
+            <RequirementList items={[...byCategory("prerequisite"), ...byCategory("admission")]} />
           </div>
         )}
       </section>
@@ -169,12 +181,19 @@ export default function ProgramDetailPage() {
 
       <CurriculumSection data={curriculum.data} />
 
-      <div className="program-footer">
-        <p className="muted small">Seules les informations publiées et en vigueur à ce jour sont affichées.</p>
-        <div className="hero-actions">
-          <Link href="/candidate#preinscription" className="btn btn-sm">Candidater</Link>
-          <Link href={askHref} className="btn btn-secondary btn-sm">Poser une question</Link>
+      <section className="program-apply" aria-labelledby="program-apply-title">
+        <div>
+          <h2 id="program-apply-title">Candidater à cette formation</h2>
+          <p className="muted">La préinscription prend quelques minutes ; votre brouillon est conservé dans votre espace.</p>
         </div>
+        <div className="program-apply-actions">
+          <Link href={applyHref} className="btn">Commencer ma préinscription</Link>
+          <Link href={askHref} className="btn btn-secondary">Poser une question</Link>
+        </div>
+      </section>
+
+      <p className="muted small program-footnote">Seules les informations publiées et en vigueur à ce jour sont affichées.</p>
+      </div>
       </div>
     </>
   );
@@ -240,12 +259,43 @@ function Info({ label, value }: { label: string; value: string }) {
   return <div className="fact"><dt className="muted small">{label}</dt><dd>{value}</dd></div>;
 }
 
+const VISIBLE_REQUIREMENTS = 6;
+
+/** Conditions obligatoires d'abord ; celles qui dépendent du parcours sont expliquées une fois. */
+function RequirementList({ items }: { items: AdmissionRequirementPublic[] }) {
+  const [all, setAll] = useState(false);
+  const required = items.filter((r) => r.is_mandatory);
+  const profile = items.filter((r) => !r.is_mandatory);
+  const ordered = [...required, ...profile];
+  const shown = all ? ordered : ordered.slice(0, VISIBLE_REQUIREMENTS);
+  const shownRequired = shown.filter((r) => r.is_mandatory);
+  const shownProfile = shown.filter((r) => !r.is_mandatory);
+  return (
+    <>
+      {shownRequired.length > 0 && <ul className="list">{shownRequired.map((r) => <Requirement key={r.id} r={r} />)}</ul>}
+      {shownProfile.length > 0 && (
+        <>
+          <p className="muted small requirement-group">
+            {required.length > 0 ? "Selon votre parcours, l'une de ces conditions s'applique aussi :" : "Selon votre parcours, l'une de ces conditions s'applique :"}
+          </p>
+          <ul className="list">{shownProfile.map((r) => <Requirement key={r.id} r={r} />)}</ul>
+        </>
+      )}
+      {ordered.length > VISIBLE_REQUIREMENTS && (
+        <button type="button" className="link-button" onClick={() => setAll((value) => !value)}>
+          {all ? "Voir moins" : `Voir les ${ordered.length} conditions`}
+        </button>
+      )}
+    </>
+  );
+}
+
 function Requirement({ r }: { r: AdmissionRequirementPublic }) {
   return (
     <li>
       <span className="dot" />
       <div>
-        <div>{r.description}{!r.is_mandatory && <span className="muted small"> (selon le profil)</span>}</div>
+        <div>{r.description}</div>
         {(r.min_average != null || (r.required_program_id && r.required_program_name)) && (
           <div className="requirement-detail">
             {r.min_average != null && <span>Moyenne minimale : {r.min_average}/20</span>}
@@ -272,13 +322,18 @@ function Step({ i, currency }: { i: Installment; currency: string }) {
   );
 }
 
+/** Ouvre l'accordéon d'un programme avant que le lien n'y fasse défiler la page. */
+function openCurriculum(id: string) {
+  document.getElementById(`cursus-${id}`)?.setAttribute("open", "");
+}
+
 function CurriculumSection({ data }: { data: ProgramCurriculum | null }) {
   if (!data || data.curricula.length === 0) return null;
   return (
     <section className="section">
       <h2>Programme pédagogique</h2>
       {data.curricula.map((c) => (
-        <details key={c.id} className="curriculum">
+        <details key={c.id} id={`cursus-${c.id}`} className="curriculum">
           <summary>
             <h3>{c.specialty_name ?? "Tronc commun"}</h3>
             <span className="muted small">

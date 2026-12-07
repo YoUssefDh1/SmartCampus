@@ -18,7 +18,8 @@ const SIZE = 25;
 
 export default function AdmissionManager() {
   const { canWrite } = useCatalog();
-  const [programId, setProgramId] = useState("");
+  // Ouvert depuis une formation : la liste est déjà filtrée sur elle.
+  const [programId, setProgramId] = useState(useCatalog().focusProgramId);
   const [category, setCategory] = useState("");
   const [kind, setKind] = useState("");
   const [visibility, setVisibility] = useState("");

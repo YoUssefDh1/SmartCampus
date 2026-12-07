@@ -15,7 +15,8 @@ const SIZE = 20;
 
 export default function CurriculaManager() {
   const { canWrite } = useCatalog();
-  const [programId, setProgramId] = useState("");
+  // Ouvert depuis une formation : la liste est déjà filtrée sur elle.
+  const [programId, setProgramId] = useState(useCatalog().focusProgramId);
   const [year, setYear] = useState("");
   const [active, setActive] = useState("");
   const [page, setPage] = useState(1);

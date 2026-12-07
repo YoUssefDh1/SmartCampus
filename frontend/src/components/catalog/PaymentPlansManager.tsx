@@ -17,7 +17,8 @@ const SIZE = 25;
 
 export default function PaymentPlansManager() {
   const { canWrite } = useCatalog();
-  const [programId, setProgramId] = useState("");
+  // Ouvert depuis une formation : la liste est déjà filtrée sur elle.
+  const [programId, setProgramId] = useState(useCatalog().focusProgramId);
   const [year, setYear] = useState("");
   const [method, setMethod] = useState("");
   const [visibility, setVisibility] = useState("");

@@ -8,8 +8,8 @@ from app.core.security import (Actor, create_guest_access_token, decode_guest_to
                                get_current_user, require_roles)
 from app.db.session import get_dict_connection
 from app.models.user import Role, UserAccount
-from app.schemas.auth import (ClaimRequest, ClaimResponse, GuestTokenResponse, LoginRequest,
-                              LoginResponse, RefreshRequest, RegisterRequest, TokenPairResponse,
+from app.schemas.auth import (AccountDeletionRequest, ClaimRequest, ClaimResponse, GuestTokenResponse, LoginRequest,
+                              LoginResponse, PasswordResetCheck, PasswordResetConfirm, PasswordResetRequest, RefreshRequest, RegisterRequest, TokenPairResponse,
                               UserResponse)
 from app.services import auth_service
 from app.services.guest_service import claim_guest_session, create_guest_session
@@ -89,3 +89,37 @@ def post_claim(request: ClaimRequest,
         transferred_messages_count=result.transferred_messages,
         merged_profile_draft=result.merged_profile,
     )
+
+
+@router.post("/password-reset", status_code=202, response_class=Response,
+             summary="Demande un lien de réinitialisation du mot de passe")
+def post_password_reset(request: PasswordResetRequest) -> Response:
+    """Réponse identique que l'adresse ait un compte ou non : rien n'est révélé."""
+    with get_dict_connection() as connection:
+        auth_service.request_password_reset(connection, request.email)
+    return Response(status_code=202)
+
+
+@router.post("/password-reset/check", status_code=204, response_class=Response,
+             summary="Vérifie qu'un lien de réinitialisation est encore valable")
+def post_password_reset_check(request: PasswordResetCheck) -> Response:
+    with get_dict_connection() as connection:
+        auth_service.check_password_reset(connection, request.token)
+    return Response(status_code=204)
+
+
+@router.post("/password-reset/confirm", status_code=204, response_class=Response,
+             summary="Choisit un nouveau mot de passe avec le lien reçu")
+def post_password_reset_confirm(request: PasswordResetConfirm) -> Response:
+    with get_dict_connection() as connection:
+        auth_service.confirm_password_reset(connection, request)
+    return Response(status_code=204)
+
+
+@router.delete("/me", status_code=204, response_class=Response, summary="Supprime son compte candidat")
+def delete_me(request: AccountDeletionRequest,
+              current_user: UserAccount = Depends(get_current_user)) -> Response:
+    """Droit à l'effacement : le compte, les documents, les demandes et les conversations."""
+    with get_dict_connection() as connection:
+        auth_service.delete_candidate_account(connection, current_user, request.password)
+    return Response(status_code=204)

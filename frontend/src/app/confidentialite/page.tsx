@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import AccountDeletion from "@/components/auth/AccountDeletion";
 
-export const metadata: Metadata = { title: "Données personnelles · SmartCampus AI" };
+export const metadata: Metadata = { title: "Données personnelles" };
 
 export default function PrivacyPage() {
   return (
@@ -14,7 +15,7 @@ export default function PrivacyPage() {
 
       <h2>Ce que nous enregistrons</h2>
       <ul>
-        <li><strong>Votre compte</strong> : nom, adresse email et mot de passe (chiffré).</li>
+        <li><strong>Votre compte</strong> : nom, adresse e-mail et mot de passe (jamais stocké en clair).</li>
         <li><strong>Votre préinscription</strong> : formation choisie, année, téléphone, niveau actuel et moyenne déclarée.</li>
         <li><strong>Vos documents</strong> : relevés de notes et descriptifs de matières, avec les matières qui en sont lues.</li>
         <li><strong>Vos pré-analyses</strong> : les comparaisons entre vos matières et un programme officiel.</li>
@@ -22,12 +23,26 @@ export default function PrivacyPage() {
         <li><strong>Vos conversations avec l&apos;assistant</strong>, pour que vous puissiez les reprendre.</li>
       </ul>
 
+      <h2>Qui les traite</h2>
+      <p>
+        L&apos;établissement auquel vous adressez votre demande (IIT ou ISB). Seul son personnel les consulte :
+        responsables académiques, chargés d&apos;entretiens et direction. Un responsable de l&apos;IIT ne voit
+        pas les demandes adressées à l&apos;ISB, et inversement.
+      </p>
+
       <h2>À quoi elles servent</h2>
       <p>
-        Uniquement à étudier votre candidature et à vous répondre. Elles sont consultées par le personnel de
-        l&apos;établissement concerné : responsables académiques, chargés d&apos;entretiens et direction. Elles
-        ne sont ni vendues ni utilisées à des fins publicitaires.
+        Uniquement à étudier votre candidature et à vous répondre. Elles ne sont ni vendues ni utilisées à des
+        fins publicitaires. L&apos;assistant ne prend aucune décision : elle revient toujours à une personne de
+        l&apos;établissement.
       </p>
+
+      <h2>Combien de temps</h2>
+      <ul>
+        <li>Les conversations d&apos;un visiteur sans compte sont effacées après 24 heures.</li>
+        <li>Les informations de votre compte sont gardées tant que le compte existe ; vous pouvez le supprimer à tout moment.</li>
+        <li>Un journal des actions du personnel (qui a consulté ou décidé quoi) est conservé pour la sécurité des dossiers.</li>
+      </ul>
 
       <h2>Votre accord</h2>
       <p>
@@ -37,10 +52,17 @@ export default function PrivacyPage() {
 
       <h2>Vos droits</h2>
       <p>
-        Vous pouvez demander à consulter, corriger ou supprimer vos informations en écrivant à
-        l&apos;établissement concerné : <a href="mailto:info@iit.tn">info@iit.tn</a> pour l&apos;IIT,{" "}
-        <a href="mailto:info@isb.ens.tn">info@isb.ens.tn</a> pour l&apos;ISB.
+        La loi organique n° 2004-63 du 27 juillet 2004 sur la protection des données à caractère personnel
+        vous permet d&apos;accéder à vos informations, de les faire corriger et de vous opposer à leur
+        traitement. Écrivez à l&apos;établissement concerné : <a href="mailto:info@iit.tn">info@iit.tn</a>{" "}
+        pour l&apos;IIT, <a href="mailto:info@isb.ens.tn">info@isb.ens.tn</a> pour l&apos;ISB. Vous pouvez aussi
+        saisir l&apos;Instance nationale de protection des données personnelles (INPDP).
       </p>
+      <p>
+        Vous pouvez supprimer vos documents un par un depuis votre dossier, retirer une demande tant
+        qu&apos;aucune décision n&apos;est prise, ou supprimer tout votre compte.
+      </p>
+      <AccountDeletion />
 
       <p><Link href="/">Retour à l&apos;accueil</Link></p>
     </article>

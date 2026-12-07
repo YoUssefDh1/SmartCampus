@@ -21,6 +21,7 @@ from app.core.config import get_settings
 from app.core.errors import (FileTooLargeError, ForbiddenError, NotFoundError, UnprocessableError,
                              UnsupportedMediaTypeError)
 from app.core.security import Actor, Role
+from app.services.db_utils import audit
 from app.schemas.candidate_document import (
     CandidateDocumentCorrection,
     CandidateDocumentOut,
@@ -434,10 +435,33 @@ def _validate_corrected_data(doc_type: str, data: dict[str, Any]) -> None:
         raise UnprocessableError("Le descriptif corrigé doit contenir un intitulé, un contenu ou une description.")
 
 
-def document_file(conn: psycopg.Connection, actor: Actor, document_id: UUID) -> tuple[Path, str, str]:
-    row = _fetch_document(conn, _candidate_id(actor), document_id)
-    root = _storage_root()
-    path = (root / Path(row["storage_path"])).resolve()
+def stored_path(storage_path: str) -> Path:
+    """Absolute path of a stored document, refused if it escapes the storage root."""
+    root = _storage_root().resolve()
+    path = (root / Path(storage_path)).resolve()
     if not path.is_relative_to(root) or not path.is_file():
         raise NotFoundError("Le fichier associé au document est introuvable.")
-    return path, row["mime_type"], row["original_filename"]
+    return path
+
+
+def document_file(conn: psycopg.Connection, actor: Actor, document_id: UUID) -> tuple[Path, str, str]:
+    row = _fetch_document(conn, _candidate_id(actor), document_id)
+    return stored_path(row["storage_path"]), row["mime_type"], row["original_filename"]
+
+
+def delete_document(conn: psycopg.Connection, actor: Actor, document_id: UUID) -> None:
+    """The candidate removes one of their documents: the row first, then the file."""
+    candidate_id = _candidate_id(actor)
+    with conn.transaction():
+        row = _fetch_document(conn, candidate_id, document_id, lock=True)
+        conn.execute("DELETE FROM candidate_document WHERE id = %s", (document_id,))
+        audit(conn, actor, "candidate_document.delete", "candidate_document", document_id,
+              {"doc_type": row["doc_type"]})
+    remove_stored_file(row["storage_path"])
+
+
+def remove_stored_file(storage_path: str) -> None:
+    try:
+        (_storage_root() / Path(storage_path)).unlink(missing_ok=True)
+    except OSError:
+        logger.exception("Could not remove candidate document file %s", storage_path)

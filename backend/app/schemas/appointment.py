@@ -77,6 +77,16 @@ class AppointmentUpdate(BaseModel):
     slot_id: UUID | None = None
     # Motif d'annulation, montré au candidat.
     reason: str | None = Field(None, max_length=500)
+    # Avis de l'intervieweur à l'issue de l'entretien, lu par le responsable seulement.
+    assessment: Literal["favorable", "reserved", "unfavorable"] | None = None
+    comment: str | None = Field(None, max_length=2000)
+
+    @field_validator("comment", mode="before")
+    @classmethod
+    def strip_comment(cls, value: str | None) -> str | None:
+        if isinstance(value, str):
+            return value.strip() or None
+        return value
 
     @model_validator(mode="after")
     def require_action(self):
@@ -86,6 +96,10 @@ class AppointmentUpdate(BaseModel):
             raise ValueError("Un rendez-vous annulé ou terminé ne peut pas être déplacé.")
         if self.reason is not None and self.status != "cancelled":
             raise ValueError("Un motif ne s'indique que pour une annulation.")
+        if self.assessment is not None and self.status != "completed":
+            raise ValueError("Un avis ne s'indique qu'à l'issue de l'entretien.")
+        if self.comment is not None and self.status not in {"completed", "no_show"}:
+            raise ValueError("Une note ne s'indique qu'à l'issue de l'entretien.")
         return self
 
 
@@ -106,6 +120,10 @@ class AppointmentOut(BaseModel):
     status: Literal["proposed", "confirmed", "cancelled", "completed", "no_show"]
     confirmed_at: datetime | None
     cancellation_reason: str | None = None
+    # Réservés au personnel : vidés avant d'être renvoyés au candidat.
+    assessment: Literal["favorable", "reserved", "unfavorable"] | None = None
+    assessment_comment: str | None = None
+    outcome_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 

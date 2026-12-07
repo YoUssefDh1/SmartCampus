@@ -24,8 +24,8 @@ function formatNumber(value: number | null, suffix = ""): string {
 function statusLabel(status: EquivalenceReportStatus): string {
   switch (status) {
     case "to_review": return "À examiner";
-    case "validated": return "Validé";
-    case "refused": return "Refusé";
+    case "validated": return "Retenue";
+    case "refused": return "Non retenue";
   }
 }
 
@@ -33,11 +33,14 @@ function ReportCard({
   report,
   saving,
   onDecision,
+  onReopen,
 }: {
   report: EquivalenceReport;
   saving: boolean;
   onDecision: (report: EquivalenceReport, status: "validated" | "refused", comment: string) => Promise<void>;
+  onReopen: (report: EquivalenceReport) => Promise<void>;
 }) {
+  const [reopening, setReopening] = useState(false);
   const [comment, setComment] = useState("");
   const [pending, setPending] = useState<"validated" | "refused" | null>(null);
   const [commentError, setCommentError] = useState(false);
@@ -80,8 +83,8 @@ function ReportCard({
         {" "}{report.missing_subjects_count} matière(s) officielle(s) manquante(s).
       </p>
 
-      <details className="equivalence-review-detail" open={report.status === "to_review"}>
-        <summary>Détail du rapport</summary>
+      <details className="equivalence-review-detail">
+        <summary>Détail de la pré-analyse</summary>
         <h3>Correspondances</h3>
         {report.matched_subjects.length === 0 ? (
           <p className="muted small">Aucune correspondance proposée.</p>
@@ -124,43 +127,63 @@ function ReportCard({
               onChange={(event) => { setComment(event.target.value); setCommentError(false); }}
             />
             <span id={`${commentId}-hint`} className={commentError ? "field-error" : "hint"}>
-              {commentError ? "Expliquez le refus : le candidat verra ce commentaire." : "Facultatif pour une validation, obligatoire pour un refus."}
+              {commentError ? "Expliquez pourquoi elle n'est pas retenue : le candidat verra ce commentaire." : "Facultatif si vous la retenez, obligatoire sinon."}
             </span>
           </div>
           <div className="equivalence-review-actions">
-            <button className="btn" type="button" disabled={saving} onClick={() => ask("validated")}>
-              {saving ? "Enregistrement…" : "Valider"}
+            <button className="btn btn-ok" type="button" disabled={saving} onClick={() => ask("validated")}>
+              {saving ? "Enregistrement…" : "Retenir"}
             </button>
-            <button className="btn btn-light" type="button" disabled={saving} onClick={() => ask("refused")}>
-              Refuser
+            <button className="btn btn-secondary" type="button" disabled={saving} onClick={() => ask("refused")}>
+              Ne pas retenir
             </button>
           </div>
           {pending && (
-            <Modal title={pending === "validated" ? "Valider ce rapport ?" : "Refuser ce rapport ?"} onClose={() => setPending(null)}>
+            <Modal title={pending === "validated" ? "Retenir cette pré-analyse ?" : "Ne pas retenir cette pré-analyse ?"} onClose={() => setPending(null)}>
               <p>
-                {report.candidate_name} · {report.program_name}. La décision est définitive et sera visible
-                par le candidat.
+                {report.candidate_name} · {report.program_name}. Le candidat verra votre choix ; il ne décide pas
+                de son admission. Vous pourrez rouvrir la pré-analyse ensuite si besoin.
               </p>
               {comment.trim() && <p className="muted small">Commentaire : {comment.trim()}</p>}
               <div className="equivalence-review-actions">
                 <button className="btn btn-light" type="button" onClick={() => setPending(null)}>Revenir</button>
                 <button
-                  className={pending === "validated" ? "btn" : "btn btn-danger"}
+                  className={pending === "validated" ? "btn btn-ok" : "btn btn-danger"}
                   type="button"
                   onClick={() => { const status = pending; setPending(null); void onDecision(report, status, comment); }}
                 >
-                  {pending === "validated" ? "Confirmer la validation" : "Confirmer le refus"}
+                  {pending === "validated" ? "Confirmer : retenir" : "Confirmer : ne pas retenir"}
                 </button>
               </div>
             </Modal>
           )}
         </div>
       ) : (
-        <p className="equivalence-review-final" role="status">
-          Rapport {statusLabel(report.status).toLowerCase()}
-          {report.decided_by_name ? ` par ${report.decided_by_name}` : ""}
-          {report.decision_comment ? ` — ${report.decision_comment}` : ""}
-        </p>
+        <div className="equivalence-review-final">
+          <p role="status">
+            Pré-analyse {statusLabel(report.status).toLowerCase()}
+            {report.decided_by_name ? ` par ${report.decided_by_name}` : ""}
+            {report.decided_at ? ` le ${formatDay(report.decided_at)}` : ""}
+            {report.decision_comment ? ` — ${report.decision_comment}` : ""}
+          </p>
+          <button className="btn btn-light btn-sm" type="button" disabled={saving} onClick={() => setReopening(true)}>
+            Corriger la décision
+          </button>
+          {reopening && (
+            <Modal title="Corriger cette décision ?" onClose={() => setReopening(false)}>
+              <p>
+                La pré-analyse de {report.candidate_name} repasse « À examiner » : vous pourrez rendre une nouvelle
+                décision. L&apos;ancienne reste dans le journal.
+              </p>
+              <div className="modal-actions">
+                <button className="btn btn-light" type="button" onClick={() => setReopening(false)}>Annuler</button>
+                <button className="btn" type="button" onClick={() => { setReopening(false); void onReopen(report); }}>
+                  Rouvrir la pré-analyse
+                </button>
+              </div>
+            </Modal>
+          )}
+        </div>
       )}
     </article>
   );
@@ -173,6 +196,7 @@ export default function EquivalenceReportsManager() {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
 
   const loadReports = useCallback(async () => {
     setLoading(true);
@@ -187,7 +211,33 @@ export default function EquivalenceReportsManager() {
     }
   }, [filter]);
 
-  useEffect(() => { void loadReports(); }, [loadReports]);
+  useEffect(() => {
+    void loadReports();
+    const refresh = () => { if (document.visibilityState === "visible") void loadReports(); };
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
+  }, [loadReports]);
+
+  async function reopen(report: EquivalenceReport) {
+    setSavingId(report.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const updated = await candidateEquivalenceApi.reopen(report.id);
+      setReports((current) => current.map((item) => item.id === report.id ? updated : item));
+      setNotice("Pré-analyse rouverte : elle attend une nouvelle décision.");
+    } catch (caught) {
+      setError(toApiError(caught));
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  const needle = search.trim().toLowerCase();
+  const shown = needle
+    ? reports.filter((report) => [report.candidate_name, report.candidate_email, report.program_name]
+        .some((value) => value.toLowerCase().includes(needle)))
+    : reports;
 
   async function decide(
     report: EquivalenceReport,
@@ -200,7 +250,7 @@ export default function EquivalenceReportsManager() {
     try {
       const updated = await candidateEquivalenceApi.decide(report.id, status, decisionComment);
       setReports((current) => current.map((item) => item.id === report.id ? updated : item));
-      setNotice(`Rapport ${statusLabel(status).toLowerCase()}.`);
+      setNotice(`Pré-analyse ${statusLabel(status).toLowerCase()}.`);
     } catch (caught) {
       setError(toApiError(caught));
     } finally {
@@ -212,41 +262,39 @@ export default function EquivalenceReportsManager() {
     <section className="equivalence-reports-manager">
       <BackLink />
       <header className="page-intro">
-        <h1>Décisions d’équivalence</h1>
+        <h1>Pré-analyses d’équivalence</h1>
         <p>
-          Examinez les rapports des candidats et enregistrez votre décision finale.
-          Les responsables ne voient que les rapports des formations de leur école.
+          Les pré-analyses que les candidats ont jointes à leur dossier. Indiquez pour chacune si vous la
+          retenez comme référence pour l&apos;entretien ; vous ne voyez que celles des formations de votre école.
         </p>
       </header>
 
       {error && <ErrorBanner error={error} onRetry={() => void loadReports()} />}
       {notice && <p className="banner banner-ok" role="status">{notice}</p>}
 
-      <div className="equivalence-report-filter">
-        <label className="field">
-          État
-          <select value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}>
-            <option value="to_review">À examiner</option>
-            <option value="validated">Validés</option>
-            <option value="refused">Refusés</option>
-            <option value="all">Tous les états</option>
-          </select>
-        </label>
-        <button className="btn btn-light" type="button" onClick={() => void loadReports()} disabled={loading}>
-          {loading ? "Actualisation…" : "Actualiser"}
-        </button>
+      <div className="filters filter-bar">
+        <input className="search" type="search" placeholder="Candidat, e-mail ou formation" value={search}
+               aria-label="Rechercher une pré-analyse" onChange={(event) => setSearch(event.target.value)} />
+        <select value={filter} aria-label="État" onChange={(event) => setFilter(event.target.value as typeof filter)}>
+          <option value="to_review">À examiner</option>
+          <option value="validated">Retenues</option>
+          <option value="refused">Non retenues</option>
+          <option value="all">Tous les états</option>
+        </select>
       </div>
 
       {loading && reports.length === 0 ? (
-        <p className="muted" role="status">Chargement des rapports…</p>
+        <p className="muted" role="status">Chargement des pré-analyses…</p>
+      ) : shown.length === 0 && needle ? (
+        <p className="card empty">Aucune pré-analyse ne correspond à « {search.trim()} ».</p>
       ) : reports.length === 0 ? (
         <p className="card empty">
-          {filter === "to_review" ? "Aucun rapport en attente : tout est à jour." : "Aucun rapport dans cet état."}
+          {filter === "to_review" ? "Aucune pré-analyse en attente : tout est à jour." : "Aucune pré-analyse dans cet état."}
         </p>
       ) : (
         <div className="equivalence-report-list">
-          {reports.map((report) => (
-            <ReportCard key={report.id} report={report} saving={savingId === report.id} onDecision={decide} />
+          {shown.map((report) => (
+            <ReportCard key={report.id} report={report} saving={savingId === report.id} onDecision={decide} onReopen={reopen} />
           ))}
         </div>
       )}

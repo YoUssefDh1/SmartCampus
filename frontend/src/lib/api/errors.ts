@@ -6,6 +6,7 @@ const FIELD_LABELS: Record<string, string> = {
   starts_at: "Début", ends_at: "Fin", location_or_link: "Salle ou lien", comment: "Commentaire",
   decision_comment: "Commentaire", name: "Nom", code: "Code", amount: "Montant", file: "Fichier",
   doc_type: "Type de document", message: "Message", description: "Description",
+  acknowledge_missing: "Dossier",
 };
 
 // Messages de validation les plus courants, traduits ; les autres restent tels quels.
@@ -20,6 +21,8 @@ const ISSUES: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Input should be a valid (?:datetime|date).*$/i, () => "date invalide"],
   [/^Input should be a valid UUID.*$/i, () => "valeur à choisir dans la liste"],
   [/^String should match pattern.*$/i, () => "format invalide"],
+  [/^no_transcript$/, () => "aucun relevé de notes déposé"],
+  [/^no_interview$/, () => "aucun entretien passé"],
 ];
 
 function translateIssue(issue: string): string {
@@ -44,6 +47,14 @@ export class ApiError extends Error {
     this.code = code;
     this.details = details;
     this.requestId = requestId;
+  }
+
+  /**
+   * La référence technique n'aide que pour une panne : une erreur de saisie (4xx) se corrige
+   * sans contacter le support, la montrer ferait croire à un incident.
+   */
+  get showsSupportReference(): boolean {
+    return !!this.requestId && (this.status === 0 || this.status >= 500);
   }
 
   /** Message lisible par le candidat, selon le type d'erreur. */

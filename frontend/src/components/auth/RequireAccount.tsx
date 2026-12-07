@@ -18,7 +18,9 @@ export default function RequireAccount({ roles, children }: { roles: string[]; c
 
   useEffect(() => {
     // Lu directement dans le stockage : évite de rediriger avant que la session soit chargée.
-    if (!sessionStore.get()) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    // On garde la requête et l'ancre (formation choisie, étape du dossier) pour y revenir après connexion.
+    const here = `${pathname}${window.location.search}${window.location.hash}`;
+    if (!sessionStore.get()) router.replace(`/login?next=${encodeURIComponent(here)}`);
   }, [session, pathname, router]);
 
   if (!hydrated || !session) return <p className="muted" role="status">Chargement…</p>;

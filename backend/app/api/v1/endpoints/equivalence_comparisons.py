@@ -7,16 +7,19 @@ import psycopg
 from fastapi import APIRouter, Depends, Query
 
 from app.schemas.common import ErrorResponse
-from app.core.security import CATALOG_WRITE_ROLES, Actor, get_current_actor, require_roles
+from app.core.errors import ForbiddenError
+from app.core.security import CATALOG_WRITE_ROLES, Actor, Role, get_current_actor, require_roles
 from app.db.session import get_db
 from app.schemas.equivalence_comparison import (
     EquivalenceComparisonRequest,
+    EquivalenceComparisonResult,
     EquivalenceReportDecision,
     EquivalenceReportOut,
     EquivalenceReportPage,
     EquivalenceReportStatus,
 )
 from app.services import equivalence_report_service as svc
+from app.services.equivalence_comparison_service import compare_candidate_curriculum
 
 router = APIRouter(prefix="/candidates/me/equivalence-comparisons", tags=["Candidats"])
 reviewer = require_roles(*CATALOG_WRITE_ROLES)
@@ -30,6 +33,19 @@ def compare_my_subjects(
     conn: psycopg.Connection = Depends(get_db),
 ) -> EquivalenceReportOut:
     return svc.create_report(conn, actor, request.program_id, request.curriculum_id)
+
+
+@router.post("/preview", response_model=EquivalenceComparisonResult,
+             summary="Comparer sans enregistrer ni transmettre le rapport")
+def preview_my_comparison(
+    request: EquivalenceComparisonRequest,
+    actor: Actor = Depends(get_current_actor),
+    conn: psycopg.Connection = Depends(get_db),
+) -> EquivalenceComparisonResult:
+    """Auto-évaluation : rien n'est transmis au responsable tant que le candidat ne joint pas le rapport."""
+    if actor.role != Role.CANDIDATE or actor.user_id is None:
+        raise ForbiddenError("Un compte candidat authentifié est requis.")
+    return compare_candidate_curriculum(conn, actor, request.program_id, request.curriculum_id)
 
 
 @router.get("", response_model=EquivalenceReportPage, summary="Lister ses rapports de comparaison")
@@ -75,3 +91,13 @@ def decide_report(
     conn: psycopg.Connection = Depends(get_db),
 ) -> EquivalenceReportOut:
     return svc.decide_report(conn, actor, report_id, decision)
+
+
+@review_router.post("/{report_id}/reopen", response_model=EquivalenceReportOut,
+                    summary="Rouvrir un rapport décidé pour corriger la décision")
+def reopen_report(
+    report_id: UUID,
+    actor: Actor = Depends(reviewer),
+    conn: psycopg.Connection = Depends(get_db),
+) -> EquivalenceReportOut:
+    return svc.reopen_report(conn, actor, report_id)

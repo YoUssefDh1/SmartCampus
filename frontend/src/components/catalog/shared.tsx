@@ -15,7 +15,12 @@ export interface CatalogCtx {
   institutions: Institution[];
   programs: Program[];       // formations accessibles (listes déroulantes)
   reloadPrograms: () => void;
+  /** Formation dont on consulte une section (programme, conditions, frais…) ; "" : toutes. */
+  focusProgramId: string;
+  openProgramSection: (programId: string, section: ProgramSection) => void;
 }
+
+export type ProgramSection = "curricula" | "admission" | "tuition" | "payment";
 
 export const CatalogContext = createContext<CatalogCtx | null>(null);
 

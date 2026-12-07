@@ -80,9 +80,10 @@ function setup(drafts: typeof draft[] = []) {
   mocks.listMine.mockResolvedValue({ items: [], total: 0, page: 1, size: 100 });
 }
 
-it("saves a candidate's form as a draft through the preregistration API", async () => {
+it("autosaves the candidate's form as a draft through the preregistration API", async () => {
   setup();
   mocks.createDraft.mockResolvedValue(draft);
+  mocks.updateDraft.mockResolvedValue(draft);
 
   render(<CandidatePreregistration />);
   expect(await screen.findByText("candidate@example.com")).toBeTruthy();
@@ -94,8 +95,8 @@ it("saves a candidate's form as a draft through the preregistration API", async 
     target: { value: "Cycle préparatoire" },
   });
   fireEvent.change(screen.getByLabelText(/Moyenne déclarée/), { target: { value: "14.5" } });
-  fireEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
 
+  // Aucun bouton « Enregistrer » : la saisie part toute seule, une fois la frappe terminée.
   await waitFor(() => expect(mocks.createDraft).toHaveBeenCalledWith({
     program_id: program.id,
     specialty_id: null,
@@ -103,15 +104,16 @@ it("saves a candidate's form as a draft through the preregistration API", async 
     phone: "+216 20 000 000",
     school_level: "Cycle préparatoire",
     declared_average: 14.5,
-  }));
-  expect(await screen.findByText("Brouillon enregistré.")).toBeTruthy();
+  }), { timeout: 3000 });
+  expect(mocks.createDraft).toHaveBeenCalledTimes(1);
+  expect(await screen.findByText(/Brouillon enregistré à/)).toBeTruthy();
 });
 
 it("requires explicit consent before submitting a saved draft", async () => {
   setup([draft]);
   render(<CandidatePreregistration />);
-  await screen.findByRole("button", { name: "Modifier" });
-  fireEvent.click(screen.getByRole("button", { name: "Modifier" }));
+  // Le dernier brouillon se rouvre tout seul.
+  await waitFor(() => expect((screen.getByLabelText(/Formation choisie/) as HTMLSelectElement).value).toBe(program.id));
 
   fireEvent.click(screen.getByRole("button", { name: "Vérifier et envoyer" }));
 
@@ -147,8 +149,8 @@ it("saves the form, records consent, and displays the submitted request", async 
   mocks.submitDraft.mockResolvedValue(submitted);
 
   render(<CandidatePreregistration />);
-  await screen.findByRole("button", { name: "Modifier" });
-  fireEvent.click(screen.getByRole("button", { name: "Modifier" }));
+  // Le dernier brouillon se rouvre tout seul.
+  await waitFor(() => expect((screen.getByLabelText(/Formation choisie/) as HTMLSelectElement).value).toBe(program.id));
   fireEvent.click(screen.getByLabelText(/J’accepte le traitement de mes données/));
   fireEvent.click(screen.getByRole("button", { name: "Vérifier et envoyer" }));
   // Récapitulatif avant l'envoi définitif.
@@ -161,7 +163,7 @@ it("saves the form, records consent, and displays the submitted request", async 
   expect(await screen.findByRole("heading", { name: "Votre demande est envoyée" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Réserver mon entretien" })).toBeTruthy();
   expect(screen.getAllByText("Cycle ingénieur informatique").length).toBeGreaterThan(0);
-  expect(screen.getByText(/Aucun brouillon./)).toBeTruthy();
+  expect(screen.queryByText("Autres demandes commencées")).toBeNull();
 });
 
 it("groups programmes by school and shows the chosen programme's official conditions and fees", async () => {
@@ -196,4 +198,25 @@ it("groups programmes by school and shows the chosen programme's official condit
   expect(screen.getByRole("option", { name: "Science de Données et Intelligence Artificielle (SDIA)" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "Voir la fiche complète de la formation" }).getAttribute("href"))
     .toBe(`/programs/${program.id}`);
+});
+
+it("preselects the programme chosen on its page and saves it as a draft", async () => {
+  window.history.replaceState(null, "", `/candidate?program=${program.id}#preinscription`);
+  setup();
+  mocks.createDraft.mockResolvedValue(draft);
+  render(<CandidatePreregistration />);
+  await waitFor(() => expect((screen.getByLabelText(/Formation choisie/) as HTMLSelectElement).value).toBe(program.id));
+  // Le choix fait sur la fiche est gardé comme brouillon, sans rien ressaisir.
+  await waitFor(() => expect(mocks.createDraft).toHaveBeenCalledWith(expect.objectContaining({ program_id: program.id })),
+                { timeout: 3000 });
+  window.history.replaceState(null, "", "/");
+});
+
+it("rejects an incomplete Tunisian phone number", async () => {
+  setup();
+  render(<CandidatePreregistration />);
+  await screen.findByText("candidate@example.com");
+  fireEvent.change(screen.getByLabelText(/Téléphone/), { target: { value: "20 123" } });
+  fireEvent.click(screen.getByRole("button", { name: "Vérifier et envoyer" }));
+  expect(await screen.findByText(/Un numéro tunisien compte 8 chiffres/)).toBeTruthy();
 });

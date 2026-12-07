@@ -8,6 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.catalog import AcademicYear, Grade20
+from app.schemas.equivalence_comparison import EquivalenceReportOut
 
 
 class PreregistrationDraftInput(BaseModel):
@@ -90,12 +91,88 @@ class PreregistrationOut(BaseModel):
     declared_average: Decimal | None
     status: str
     consent_id: UUID
+    decision_comment: str | None = None
+    decided_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 
 
 class PreregistrationPage(BaseModel):
     items: list[PreregistrationOut]
+    total: int
+    page: int
+    size: int
+
+
+PreregistrationReviewStatus = Literal["validated", "complement_required", "accepted", "rejected"]
+
+
+class PreregistrationDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: PreregistrationReviewStatus
+    comment: str | None = Field(None, max_length=2000)
+    # Accepter sans relevé de notes ou sans entretien passé exige un accord explicite (tracé).
+    acknowledge_missing: bool = False
+
+    @field_validator("comment", mode="before")
+    @classmethod
+    def strip_comment(cls, value: str | None) -> str | None:
+        if isinstance(value, str):
+            return value.strip() or None
+        return value
+
+
+class PreregistrationHistoryEntry(BaseModel):
+    from_status: str | None
+    to_status: str
+    changed_by_name: str | None
+    changed_at: datetime
+
+
+class ReviewDocument(BaseModel):
+    id: UUID
+    doc_type: str
+    original_filename: str
+    extraction_status: str
+    created_at: datetime
+
+
+class ReviewReport(BaseModel):
+    id: UUID
+    program_name: str
+    indicator_percent: float | None
+    status: str
+    created_at: datetime
+
+
+class ReviewInterview(BaseModel):
+    id: UUID
+    status: str
+    starts_at: datetime
+    interviewer_name: str | None
+    cancellation_reason: str | None
+    assessment: str | None = None
+    assessment_comment: str | None = None
+
+
+class PreregistrationReviewOut(PreregistrationOut):
+    institution_code: str
+    decided_by_name: str | None = None
+    history: list[PreregistrationHistoryEntry] = []
+    documents: list[ReviewDocument] = []
+    equivalence_reports: list[EquivalenceReportOut] = []
+    interviews: list[ReviewInterview] = []
+    # Fenêtre pendant laquelle l'auteur de la décision peut l'annuler (None : rien à annuler).
+    undo_until: datetime | None = None
+
+
+class PreregistrationReviewItem(PreregistrationOut):
+    institution_code: str
+
+
+class PreregistrationReviewPage(BaseModel):
+    items: list[PreregistrationReviewItem]
     total: int
     page: int
     size: int

@@ -82,7 +82,7 @@ def list_institutions(conn: psycopg.Connection) -> list[InstitutionOut]:
 PROGRAM_SELECT = """
 SELECT p.id, p.institution_id, i.code AS school, i.name AS institution_name, p.code, p.name, p.description,
        p.cycle, p.duration_years, p.degree, p.capacity, p.teaching_languages, p.career_outcomes, p.is_active,
-       (SELECT count(*) FROM specialty s WHERE s.program_id = p.id) AS specialties_count,
+       (SELECT count(*) FROM specialty s WHERE s.program_id = p.id AND s.is_active) AS specialties_count,
        p.created_at, p.updated_at"""
 PROGRAM_FROM = " FROM program p JOIN institution i ON i.id = p.institution_id"
 PROGRAM_SORTS = {
