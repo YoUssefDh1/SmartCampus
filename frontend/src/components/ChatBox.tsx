@@ -6,6 +6,7 @@ import { authApi, chatApi } from "@/lib/api/services";
 import { ApiError } from "@/lib/api/errors";
 import { chatSessionStore } from "@/lib/api/chatSession";
 import { tokenStore } from "@/lib/api/token";
+import { sessionStore } from "@/lib/auth/session";
 import type { ChatSource } from "@/types/api";
 
 type MessageRole = "user" | "assistant" | "error";
@@ -27,6 +28,10 @@ const WELCOME_MESSAGE =
   "Bonjour ! Je réponds à vos questions sur les formations des établissements : admission, frais, "
   + "programmes, débouchés. Écrivez en français, en anglais, en tunisien ou en arabizi.";
 
+function isCandidateSession(): boolean {
+  return sessionStore.get()?.user.role === "candidate";
+}
+
 const STARTERS = [
   "Quels sont les frais du génie informatique à l'IIT\u00a0?",
   "Chnowa chourout el admission fel ISB\u00a0?",
@@ -34,7 +39,10 @@ const STARTERS = [
 ];
 
 function welcome(): Msg {
-  return { id: "welcome", role: "assistant", text: WELCOME_MESSAGE };
+  const nextStep = isCandidateSession()
+    ? " Je peux aussi vous accompagner pour préparer une préinscription ou réserver un rendez-vous."
+    : " Connectez-vous comme candidat pour préparer une préinscription ou réserver un rendez-vous.";
+  return { id: "welcome", role: "assistant", text: WELCOME_MESSAGE + nextStep };
 }
 
 function isRetryable(error: unknown): boolean {
@@ -86,7 +94,7 @@ export default function ChatBox({
     setMessages((current) => current.filter((message) => !message.retryHistory));
 
     try {
-      if (!tokenStore.get()) {
+      if (!tokenStore.get() && !isCandidateSession()) {
         chatSessionStore.clear();
         sessionId.current = undefined;
         return;
@@ -167,7 +175,7 @@ export default function ChatBox({
     }
 
     try {
-      if (!tokenStore.get()) {
+      if (!tokenStore.get() && !isCandidateSession()) {
         const guest = await authApi.guest();
         tokenStore.set(guest.access_token);
         chatSessionStore.clear();

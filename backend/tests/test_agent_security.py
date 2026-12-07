@@ -52,6 +52,10 @@ def test_confirmation_question_names_the_action_in_the_student_language():
 
 def test_only_tools_that_change_data_need_a_confirmation():
     assert tools.TOOLS["relais_humain"].requires_confirmation
+    assert tools.TOOLS["soumettre_preinscription"].requires_confirmation
+    assert tools.TOOLS["reserver_rendezvous"].requires_confirmation
+    assert not tools.TOOLS["preparer_preinscription"].requires_confirmation
+    assert not tools.TOOLS["lister_creneaux"].requires_confirmation
     assert not any(tools.TOOLS[name].requires_confirmation
                    for name in ("rechercher_formations", "fiche_formation", "frais_scolarite",
                                 "conditions_admission", "programme_etudes", "comparer_formations"))

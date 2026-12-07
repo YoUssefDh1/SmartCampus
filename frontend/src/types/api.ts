@@ -40,6 +40,8 @@ export interface ChatResponse {
   session_id: string; reply: string; language: string; sources: ChatSource[];
   profile_updates: Record<string, unknown>;
   messages_remaining?: number | null;
+  tools_used?: string[];
+  pending_action?: { id: string; tool: string; summary: string; expires_at: string } | null;
   next_action: "ask_question" | "explain_program" | "compare_programs" | "start_preregistration" | "handover_human";
 }
 export interface ChatSessionSummary { id: string; status: string }

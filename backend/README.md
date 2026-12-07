@@ -289,3 +289,31 @@ dans `backend/migrations/`; une migration déjà appliquée ne doit pas être mo
 Une route reste fine : elle valide, appelle un service, renvoie le résultat.
 Les erreurs se lèvent avec `AppError` (voir app/core/errors.py) :
     raise NotFoundError("Dossier introuvable.")
+
+## Préinscription et rendez-vous guidés par l'agent (SA-76)
+
+Le chat accepte une session visiteur pour les questions d'orientation et un jeton
+de compte candidat pour préparer les démarches. Un visiteur doit se connecter
+comme candidat pour créer ou soumettre une préinscription et réserver un entretien.
+Les conversations de compte sont rattachées au candidat; les invités gardent leur
+quota habituel.
+
+L'agent recueille les champs requis de la préinscription au fil des réponses :
+formation active, année universitaire, téléphone et niveau d'études. Le nom et
+l'adresse e-mail sont lus depuis le compte authentifié; la moyenne déclarée est
+facultative. L'agent présente le récapitulatif et demande une confirmation
+explicite. Aucun brouillon, consentement ni dossier soumis n'est créé avant le
+« oui ». Cette confirmation confirme aussi le consentement au traitement des
+données; après accord, le brouillon est soumis via le service SA-74 dans une
+transaction. « Non » annule l'action en attente.
+
+Pour un rendez-vous, l'agent vérifie qu'une préinscription admissible existe,
+affiche les créneaux futurs disponibles, demande le choix du candidat et présente
+le récapitulatif du créneau choisi. La réservation n'est créée qu'après une
+confirmation explicite; elle suit le flux SA-75 et commence au statut `proposed`.
+Le candidat peut ensuite confirmer le rendez-vous depuis son espace.
+
+Le chat candidat utilise les mêmes routes `/api/v1/chat/message`,
+`/api/v1/chat/sessions` et `/api/v1/chat/sessions/{id}/history`; les API SA-74 et
+SA-75 restent disponibles indépendamment du chat. Les actions agent sont
+journalisées et limitées à la conversation du compte qui les a demandées.

@@ -129,7 +129,7 @@ it("closes the session when the refresh token is no longer valid", async () => {
   expect(sessionStore.get()).toBeNull();
 });
 
-it("keeps using the visitor session for the chat after signing in", async () => {
+it("uses the candidate account for chat after signing in", async () => {
   tokenStore.set("guest-token");
   sessionStore.set({ accessToken: "candidate-token", refreshToken: "r", user: USER });
   const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => String(input).includes("/chat/")
@@ -140,7 +140,7 @@ it("keeps using the visitor session for the chat after signing in", async () => 
   await chatApi.sessions();
   await request("/candidates/me/documents");
   const headers = fetchMock.mock.calls.map(([, init]) => (init?.headers as Record<string, string>).Authorization);
-  expect(headers).toEqual(["Bearer guest-token", "Bearer candidate-token"]);
+  expect(headers).toEqual(["Bearer candidate-token", "Bearer candidate-token"]);
 });
 
 it("only follows internal return paths", () => {

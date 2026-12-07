@@ -29,6 +29,7 @@ NEED_FEES = "fees"
 NEED_ADMISSION = "admission"
 NEED_CURRICULUM = "curriculum"
 NEED_PREREGISTRATION = "preregistration"
+NEED_APPOINTMENT = "appointment"
 NEED_DETAILS = "details"
 NEED_SEARCH = "search"
 
@@ -54,6 +55,9 @@ NEED_RULES: tuple[tuple[str, re.Pattern], ...] = tuple((need, re.compile(pattern
      r"\b(?:matieres?|modules?|cours|curriculum|plan d etudes?|programme d etudes?|"
      r"programme des cours|programme pedagogique|subjects?|courses?|ects|credits?|semestres?|"
      r"na9raw|nakraw|المواد|نقراو)\b"),
+    (NEED_APPOINTMENT,
+     r"\b(?:rendez vous|entretien|appointment|interview|meeting|prendre un rdv|rdv|"
+     r"موعد|مقابلة)\b"),
     (NEED_PREREGISTRATION,
      r"\b(?:pre ?inscri\w*|inscri\w*|candidater|candidature|postuler|register|registration|"
      r"apply|enrol\w*|nsajel|nsajjel|نسجل|التسجيل)\b"),
@@ -88,6 +92,10 @@ GREETING = re.compile(r"\b(?:bonjour|bonsoir|salut|merci|hello|hi|thanks|thank y
                       r"ya3tik saha|y3aychek|عسلامة|السلام|شكرا|يعطيك الصحة)\b")
 HISTORY_USER_MESSAGES = 3
 SELECTION_MAX_TOKENS = 80
+WORKFLOW_ONLY_TOOLS = {
+    "preparer_preinscription", "soumettre_preinscription", "lister_creneaux",
+    "preparer_rendezvous", "reserver_rendezvous",
+}
 
 CLARIFY_HINT = (
     "\nThe student asked about a specific program detail without naming the program. If the "
@@ -225,9 +233,18 @@ def _search_arguments(texts: list[str | None], catalog: list[CatalogProgram]) ->
 # --------------------------------------------------------------------------- décision par règles
 
 def decide(message: str, search_query: str | None, history: list[dict],
-           catalog: list[CatalogProgram]) -> Decision:
+           catalog: list[CatalogProgram], actor_role: str = "guest",
+           workflow_state: dict | None = None) -> Decision:
     texts = [message, search_query]
     need = detect_need(message) or detect_need(search_query)
+    state = workflow_state or {}
+    if (actor_role == "candidate" and state.get("appointment_workflow_active")
+            and need in {None, NEED_APPOINTMENT}):
+        return Decision(NEED_APPOINTMENT, ToolCall("preparer_rendezvous"))
+    if actor_role == "candidate" and state.get("preregistration_workflow_active"):
+        if need not in {NEED_FEES, NEED_ADMISSION, NEED_CURRICULUM, NEED_DETAILS,
+                        NEED_COMPARE, NEED_HANDOVER, NEED_APPOINTMENT}:
+            return Decision(NEED_PREREGISTRATION, ToolCall("preparer_preinscription"))
     matches = scored_matches(texts, catalog)
     if need in NEEDS_PROGRAM and not matches:
         matches = _history_matches(message, history, catalog)
@@ -237,6 +254,9 @@ def decide(message: str, search_query: str | None, history: list[dict],
 
     if need == NEED_HANDOVER:
         return Decision(need, ToolCall("relais_humain"))
+
+    if need == NEED_APPOINTMENT and actor_role == "candidate":
+        return Decision(need, ToolCall("lister_creneaux"), next_action="start_preregistration")
 
     if need == NEED_COMPARE or (need in TOOL_FOR_NEED and len(tied) > 1):
         candidates = programs if need == NEED_COMPARE else tied
@@ -253,6 +273,9 @@ def decide(message: str, search_query: str | None, history: list[dict],
         return Decision(need, None, next_action="ask_question", hint=CLARIFY_HINT)
 
     if need == NEED_PREREGISTRATION:
+        if actor_role == "candidate":
+            return Decision(need, ToolCall("preparer_preinscription"),
+                            next_action="start_preregistration")
         call = (ToolCall("conditions_admission", {"program_id": str(programs[0].id)})
                 if programs else None)
         return Decision(need, call, next_action="start_preregistration", hint=PREREGISTRATION_HINT)
@@ -280,7 +303,7 @@ def parse_selection(raw: str, catalog: list[CatalogProgram]) -> ToolCall | None:
     if not isinstance(data, dict):
         return None
     name = str(data.get("tool") or "none").strip()
-    if name not in TOOLS:
+    if name not in TOOLS or name in WORKFLOW_ONLY_TOOLS:
         return None
     by_code = {program.code.casefold(): program for program in catalog}
 
@@ -309,8 +332,10 @@ def parse_selection(raw: str, catalog: list[CatalogProgram]) -> ToolCall | None:
 
 async def select_with_llm(message: str, catalog: list[CatalogProgram], *,
                           settings: Settings) -> ToolCall | None:
-    tools_text = "\n".join(f"- {tool.name} : {tool.description} Format : {tool.arguments}"
-                           for tool in TOOLS.values())
+    tools_text = "\n".join(
+        f"- {tool.name} : {tool.description} Format : {tool.arguments}"
+        for tool in TOOLS.values() if tool.name not in WORKFLOW_ONLY_TOOLS
+    )
     programs_text = "\n".join(f"- {p.code} : {p.name} ({p.school})" for p in catalog) or "(aucune)"
     prompt = SELECTION_PROMPT.replace("@@TOOLS@@", tools_text).replace("@@PROGRAMS@@", programs_text)
     messages = [{"role": "system", "content": prompt}, {"role": "user", "content": message}]

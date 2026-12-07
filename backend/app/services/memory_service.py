@@ -19,29 +19,34 @@ _CONVERSATION_COLUMNS = """
 """
 
 
-def get_or_create_conversation(connection: psycopg.Connection, guest_session_id: str,
+def get_or_create_conversation(connection: psycopg.Connection, guest_session_id: str | None = None,
                                conversation_id: str | None = None, *,
-                               new_conversation: bool = False) -> dict:
-    """Conversation active du visiteur.
+                               new_conversation: bool = False,
+                               candidate_id: str | None = None) -> dict:
+    """Conversation active du visiteur ou du candidat connecté.
 
-    `conversation_id` n'est honoré que s'il appartient bien à cette session visiteur :
+    `conversation_id` n'est honoré que s'il appartient bien à l'identité authentifiée :
     l'ownership est filtré dans la requête, jamais déduit de la valeur fournie.
     `new_conversation` clôt la conversation active et en démarre une vide : l'historique
     précédent n'est plus envoyé au modèle ni restauré à l'écran.
     """
+    if (guest_session_id is None) == (candidate_id is None):
+        raise ValueError("Une session visiteur ou un candidat doit identifier la conversation.")
+    owner_column = "candidate_id" if candidate_id is not None else "guest_session_id"
+    owner_id = candidate_id if candidate_id is not None else guest_session_id
     if new_conversation:
         connection.execute(
-            "UPDATE conversation SET status = 'closed' WHERE guest_session_id = %s AND status = 'active'",
-            (guest_session_id,),
+            f"UPDATE conversation SET status = 'closed' WHERE {owner_column} = %s AND status = 'active'",
+            (owner_id,),
         )
         conversation_id = None
     elif conversation_id:
         row = connection.execute(
             f"""
             SELECT {_CONVERSATION_COLUMNS} FROM conversation
-            WHERE id = %s AND guest_session_id = %s
+            WHERE id = %s AND {owner_column} = %s
             """,
-            (conversation_id, guest_session_id),
+            (conversation_id, owner_id),
         ).fetchone()
         if row:
             return row
@@ -49,21 +54,21 @@ def get_or_create_conversation(connection: psycopg.Connection, guest_session_id:
     row = connection.execute(
         f"""
         SELECT {_CONVERSATION_COLUMNS} FROM conversation
-        WHERE guest_session_id = %s AND status = 'active'
+        WHERE {owner_column} = %s AND status = 'active'
         ORDER BY started_at DESC LIMIT 1
         """,
-        (guest_session_id,),
+        (owner_id,),
     ).fetchone()
     if row:
         return row
 
     return connection.execute(
         f"""
-        INSERT INTO conversation (guest_session_id, status)
+        INSERT INTO conversation ({owner_column}, status)
         VALUES (%s, 'active')
         RETURNING {_CONVERSATION_COLUMNS}
         """,
-        (guest_session_id,),
+        (owner_id,),
     ).fetchone()
 
 
@@ -82,6 +87,17 @@ def list_guest_conversations(connection: psycopg.Connection, guest_session_id: s
         ORDER BY started_at DESC
         """,
         (guest_session_id,),
+    ).fetchall()
+
+
+def list_candidate_conversations(connection: psycopg.Connection, candidate_id: str) -> list[dict]:
+    return connection.execute(
+        f"""
+        SELECT {_CONVERSATION_COLUMNS} FROM conversation
+        WHERE candidate_id = %s
+        ORDER BY started_at DESC
+        """,
+        (candidate_id,),
     ).fetchall()
 
 

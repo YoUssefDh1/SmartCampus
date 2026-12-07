@@ -31,13 +31,15 @@ const ANONYMOUS_PATHS = new Set(["/auth/login", "/auth/register", "/auth/refresh
 
 type Credential = { kind: "account" | "guest"; token: string } | null;
 
-/** Jeton à présenter : le chat n'accepte que la session visiteur ; les autres routes
- * utilisent le compte connecté s'il existe. */
+/** Le chat utilise l'identité candidat si elle existe, sinon la session visiteur. */
 function credentialFor(path: string): Credential {
   if (ANONYMOUS_PATHS.has(path)) return null;
   const guest = tokenStore.get();
-  if (path.startsWith("/chat")) return guest ? { kind: "guest", token: guest } : null;
   const account = sessionStore.get();
+  if (path.startsWith("/chat")) {
+    if (account?.user.role === "candidate") return { kind: "account", token: account.accessToken };
+    return guest ? { kind: "guest", token: guest } : null;
+  }
   if (account) return { kind: "account", token: account.accessToken };
   return guest ? { kind: "guest", token: guest } : null;
 }

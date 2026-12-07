@@ -59,6 +59,15 @@ def tool_directive(result: tools.ToolResult) -> str:
             "explicit confirmation. Tell the student what was done in one or two sentences. Do "
             f"not invent delays, names or contact details.\n{block}"
         )
+    if result.kind == "workflow":
+        return (
+            "\nThe backend is guiding a candidate workflow. Use the supplied result as the only "
+            "source for candidate-provided values, ask only for the next missing item when one is "
+            "requested, and do not claim anything has been saved. When a recap is supplied, "
+            "present it accurately and do not ask for confirmation yourself; the backend appends "
+            "the required confirmation question.\n"
+            f"{block}"
+        )
     return (
         f"\nThe SmartCampus backend called the tool `{result.name}` for this message. Its result "
         "comes from the official catalog database (information published and valid today). "
@@ -119,6 +128,12 @@ def _answer_pending(pending: action_guard.PendingAction, answer: str, context: t
     if answer == "no":
         with connect() as conn:
             action_guard.close_pending(conn, pending.id, "cancelled")
+            workflow_key = {
+                "soumettre_preinscription": "preregistration_workflow_active",
+                "reserver_rendezvous": "appointment_workflow_active",
+            }.get(pending.tool)
+            if workflow_key:
+                tools._clear_workflow_state(conn, context, workflow_key)
         run_id = _log_run(connect, context.conversation_id, started, call, "cancelled")
         return ToolStep(directive=action_guard.CANCELLED_DIRECTIVE, agent_run_id=run_id)
 
@@ -136,7 +151,8 @@ def _answer_pending(pending: action_guard.PendingAction, answer: str, context: t
 
 async def run_tool_step(*, message: str, search_query: str | None, history: list[dict],
                         conversation_id: str | None, settings: Settings, connect: Connect,
-                        guest_session_id: str | None = None, language: str = "fr",
+                        guest_session_id: str | None = None, candidate_id: str | None = None,
+                        language: str = "fr", workflow_state: dict | None = None,
                         actor_role: str = "guest") -> ToolStep:
     if not settings.agent_tools_enabled:
         return ToolStep()
@@ -144,22 +160,38 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
     call: tools.ToolCall | None = None
     conversation = _uuid_or_none(conversation_id)
     context = tools.ToolContext(conversation_id=conversation, message=message, actor_role=actor_role,
-                                guest_session_id=_uuid_or_none(guest_session_id))
+                                guest_session_id=_uuid_or_none(guest_session_id),
+                                candidate_id=_uuid_or_none(candidate_id), history=history,
+                                workflow_state=workflow_state or {})
     try:
         # 1. Une action attend-elle la confirmation de l'étudiant ?
         with connect() as conn:
             pending = action_guard.get_pending(conn, conversation) if conversation else None
             catalog = load_catalog(conn)
             calls = action_guard.recent_tool_calls(conn, context.guest_session_id, conversation,
-                                                   settings.agent_tool_window_minutes)
+                                                   settings.agent_tool_window_minutes,
+                                                   candidate_id=context.candidate_id)
         if pending:
             answer = action_guard.read_confirmation(message)
             if answer is not None:
                 return _answer_pending(pending, answer, context, connect, started)
+        elif action_guard.read_confirmation(message) == "no" and (
+            context.workflow_state.get("preregistration_workflow_active")
+            or context.workflow_state.get("appointment_workflow_active")
+        ):
+            with connect() as conn:
+                tools._clear_workflow_state(conn, context, "preregistration_workflow_active")
+                tools._clear_workflow_state(conn, context, "appointment_workflow_active")
+            return ToolStep(directive=(
+                "\nThe candidate cancelled the in-progress data collection. Nothing was saved. "
+                "Acknowledge this and offer help with another task."
+            ))
 
         # 2. Identifier le besoin et choisir l'outil (SA-62).
         over_budget = calls >= settings.agent_tool_calls_per_window
-        decision = tool_selection.decide(message, search_query, history, catalog)
+        decision = tool_selection.decide(
+            message, search_query, history, catalog, actor_role, context.workflow_state,
+        )
         call = decision.call
         if (call is None and decision.need is None and not over_budget
                 and settings.agent_tool_llm_fallback and tool_selection.worth_asking_llm(message)):
@@ -204,6 +236,38 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
             step.pending_action = {"id": proposed.id, "tool": proposed.tool, "summary": proposed.summary,
                                    "expires_at": proposed.expires_at}
             step.agent_run_id = _log_run(connect, conversation, started, call, "pending_confirmation")
+            return step
+
+        if result.action_arguments is not None:
+            step.next_action = result.next_action
+            action_name = {
+                "preparer_preinscription": "soumettre_preinscription",
+                "preparer_rendezvous": "reserver_rendezvous",
+            }.get(result.name)
+            if action_name is None:
+                raise tools.ToolError(f"Aucune action de confirmation pour {result.name}.")
+            action_call = tools.ToolCall(action_name, result.action_arguments, "rules")
+            action_tool = tools.TOOLS[action_name]
+            with connect() as conn:
+                action_guard.check_permission(conn, action_tool, context)
+                if action_guard.already_done(conn, conversation, action_call):
+                    step.directive += action_guard.ALREADY_DONE_DIRECTIVE
+                    step.agent_run_id = _log_run(connect, conversation, started, action_call, "limited",
+                                                 "action déjà effectuée dans cette conversation")
+                    return step
+                proposed = action_guard.propose(
+                    conn, conversation, action_call, result.confirmation_summary or action_tool.summary(language),
+                    settings.agent_confirmation_ttl_minutes,
+                )
+            step.directive += tool_directive(result)
+            step.directive += action_guard.confirmation_directive(proposed.summary)
+            step.confirmation_question = action_guard.confirmation_question(
+                proposed.summary, language, settings.agent_confirmation_ttl_minutes)
+            step.pending_action = {
+                "id": proposed.id, "tool": proposed.tool, "summary": proposed.summary,
+                "expires_at": proposed.expires_at,
+            }
+            step.agent_run_id = _log_run(connect, conversation, started, action_call, "pending_confirmation")
             return step
 
         step.directive += tool_directive(result)

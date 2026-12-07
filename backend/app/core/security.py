@@ -89,6 +89,18 @@ class TokenPayload:
         return self.role == Role.GUEST.value
 
 
+@dataclass(frozen=True)
+class ChatPrincipal:
+    """Identité autorisée à utiliser le chat : visiteur anonyme ou candidat connecté."""
+
+    guest_session: GuestSession | None = None
+    candidate_id: UUID | None = None
+
+    @property
+    def role(self) -> Role:
+        return Role.CANDIDATE if self.candidate_id is not None else Role.GUEST
+
+
 def hash_password(plain_password: str) -> str:
     return _password_hasher.hash(plain_password)
 
@@ -187,6 +199,43 @@ def get_current_guest_session(
             raise UnauthorizedError("Session invitée expirée ou jeton invalide.")
         touch_guest_session(connection, session.id)
     return session
+
+
+def get_current_chat_principal(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+) -> ChatPrincipal:
+    """Accepte les jetons invités existants et les comptes candidats pour le chat."""
+    if credentials is None:
+        raise UnauthorizedError("Jeton d'authentification manquant.")
+
+    payload = decode_token(credentials.credentials)
+    if payload.is_guest:
+        if not payload.session_id:
+            raise ForbiddenError("Le jeton fourni n'est pas un jeton invité valide.")
+        with get_dict_connection() as connection:
+            session = fetch_guest_session(connection, payload.session_id)
+            if session is None:
+                raise UnauthorizedError("Session invitée introuvable.")
+            if session.expired:
+                raise UnauthorizedError("Session invitée expirée ou jeton invalide.")
+            touch_guest_session(connection, session.id)
+        return ChatPrincipal(guest_session=session)
+
+    if payload.role != Role.CANDIDATE.value or not payload.sub:
+        raise ForbiddenError("Le chat est réservé aux visiteurs et aux candidats.")
+    try:
+        candidate_id = UUID(payload.sub)
+    except ValueError as exc:
+        raise UnauthorizedError("Jeton invalide ou expiré.") from exc
+    with get_dict_connection() as connection:
+        user = user_service.fetch_user_by_id(connection, str(candidate_id))
+    if user is None:
+        raise UnauthorizedError("Compte introuvable.")
+    if not user.is_active:
+        raise UnauthorizedError("Ce compte a été désactivé.", code="ACCOUNT_DISABLED")
+    if user.role != Role.CANDIDATE.value:
+        raise ForbiddenError("Le chat est réservé aux visiteurs et aux candidats.")
+    return ChatPrincipal(candidate_id=candidate_id)
 
 
 def get_current_user(

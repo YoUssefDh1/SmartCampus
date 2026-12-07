@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError } from "../src/lib/api/errors";
 import { chatSessionStore } from "../src/lib/api/chatSession";
 import { tokenStore } from "../src/lib/api/token";
+import { sessionStore } from "../src/lib/auth/session";
 
 const api = vi.hoisted(() => ({
   guest: vi.fn(),
@@ -25,6 +26,7 @@ import ChatBox from "../src/components/ChatBox";
 beforeEach(() => {
   localStorage.clear();
   tokenStore.clear();
+  sessionStore.clear();
   chatSessionStore.clear();
   api.guest.mockReset();
   api.sessions.mockReset().mockResolvedValue({ items: [], total: 0 });
@@ -35,6 +37,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   tokenStore.clear();
+  sessionStore.clear();
   chatSessionStore.clear();
 });
 
@@ -91,6 +94,41 @@ async function sendText(text: string) {
   fireEvent.change(input, { target: { value: text } });
   fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
 }
+
+it("uses the candidate account chat without creating a visitor session", async () => {
+  sessionStore.set({
+    accessToken: "candidate-token",
+    refreshToken: "refresh-token",
+    user: {
+      id: "candidate-1",
+      email: "candidate@example.test",
+      full_name: "Candidate",
+      role: "candidate",
+      school_scope: null,
+      is_active: true,
+      created_at: "2026-12-07T00:00:00Z",
+    },
+  });
+  api.sendMessage.mockResolvedValue({
+    session_id: "candidate-conversation",
+    reply: "Je peux vous aider à préparer votre préinscription.",
+    language: "fr",
+    sources: [],
+    profile_updates: {},
+    messages_remaining: null,
+    next_action: "start_preregistration",
+  });
+
+  render(<ChatBox />);
+  await sendText("Je veux préparer ma préinscription.");
+
+  expect(await screen.findByText("Je peux vous aider à préparer votre préinscription.")).toBeTruthy();
+  expect(api.guest).not.toHaveBeenCalled();
+  expect(api.sendMessage).toHaveBeenCalledWith({
+    session_id: undefined,
+    message: "Je veux préparer ma préinscription.",
+  });
+});
 
 it("renders answers as formatted text with their sources and the remaining guest messages", async () => {
   api.guest.mockResolvedValue(GUEST);
