@@ -1,4 +1,5 @@
 import Link from "next/link";
+import HomeApplySteps from "@/components/HomeApplySteps";
 import SchoolDirectory from "@/components/SchoolDirectory";
 import { SCHOOLS } from "@/lib/schools";
 
@@ -16,15 +17,6 @@ const EXAMPLES = [
   { language: "Français", question: "Quelles sont les conditions d'admission en génie civil à l'IIT ?" },
   { language: "Arabizi", question: "9adech el frais mta3 el genie informatique fel IIT ?" },
   { language: "English", question: "What languages do I need for the ISB MBA?" },
-];
-
-// Le parcours tel que l'espace candidat le présente ensuite : mêmes cinq étapes, même ordre.
-const STEPS = [
-  { title: "Préinscription", text: "Créez votre compte, choisissez la formation et la rentrée, vérifiez le récapitulatif puis envoyez." },
-  { title: "Documents", text: "Déposez votre relevé de notes : les matières sont lues automatiquement." },
-  { title: "Pré-analyse", text: "Pour les cycles ingénieur, comparez vos matières au programme officiel.", optional: true },
-  { title: "Entretien", text: "Réservez un créneau proposé par l'établissement et confirmez-le." },
-  { title: "Décision", text: "Un responsable de l'établissement étudie votre dossier et vous répond dans votre espace." },
 ];
 
 export default function Home() {
@@ -75,22 +67,7 @@ export default function Home() {
         </aside>
       </section>
 
-      <section className="home-section" aria-labelledby="home-steps-title">
-        <h2 id="home-steps-title">Comment se passe la candidature</h2>
-        <ol className="home-steps">
-          {STEPS.map((step, index) => (
-            <li key={step.title}>
-              <span className="home-step-index" aria-hidden="true">{index + 1}</span>
-              <h3>{step.title}{step.optional && <span className="home-step-optional"> · facultatif</span>}</h3>
-              <p>{step.text}</p>
-            </li>
-          ))}
-        </ol>
-        <div className="hero-actions">
-          <Link href="/register?next=/candidate" className="btn">Commencer ma candidature <ArrowIcon /></Link>
-          <Link href="/login?next=/candidate" className="btn btn-secondary">J&apos;ai déjà un compte</Link>
-        </div>
-      </section>
+      <HomeApplySteps />
 
       <SchoolDirectory />
     </div>
