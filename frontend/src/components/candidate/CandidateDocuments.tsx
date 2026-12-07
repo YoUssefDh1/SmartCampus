@@ -34,13 +34,14 @@ const TRANSCRIPT_METADATA = [
   ["academic_year", "Année universitaire"],
 ] as const;
 
+// Champs lisibles du descriptif. Le texte brut lu dans le fichier (« description ») n'est pas montré :
+// il reste enregistré tel quel et sert seulement à la pré-analyse quand le contenu manque.
 const DESCRIPTION_FIELDS = [
   ["course_name", "Intitulé de la matière", "text"],
   ["objectives", "Objectifs", "textarea"],
   ["content", "Contenu", "textarea"],
   ["hours", "Volume horaire", "number"],
   ["credits", "Crédits", "number"],
-  ["description", "Description / texte extrait", "textarea"],
 ] as const;
 
 function getString(data: Record<string, unknown>, key: string): string {
@@ -304,7 +305,7 @@ function DocumentEditor({
                 {label}
                 {type === "textarea" ? (
                   <textarea
-                    rows={key === "description" ? 6 : 3}
+                    rows={3}
                     value={description[key]}
                     onChange={(event) => setDescription((current) => ({
                       ...current,
@@ -352,12 +353,6 @@ function DocumentEditor({
         </div>
       </form>
 
-      {document.extracted_text && (
-        <details className="candidate-extracted-text">
-          <summary>Afficher le texte extrait</summary>
-          <pre>{document.extracted_text}</pre>
-        </details>
-      )}
     </article>
   );
 }

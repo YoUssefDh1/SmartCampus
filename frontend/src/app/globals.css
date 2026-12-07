@@ -347,9 +347,6 @@ textarea { min-height:70px; resize:vertical; } input[type=checkbox] { width:16px
 .candidate-description-fields textarea { width:100%; min-height:84px; }
 .candidate-editor-actions { display:flex; flex-wrap:wrap; gap:9px; }
 .candidate-doc-local-error { margin:0; color:var(--err-text); font-size:14px; }
-.candidate-extracted-text { border-top:1px solid var(--border); padding-top:10px; color:var(--muted); }
-.candidate-extracted-text summary { cursor:pointer; font-size:14px; font-weight:500; }
-.candidate-extracted-text pre { max-height:320px; overflow:auto; margin:10px 0 0; padding:12px; border:1px solid var(--border); border-radius:9px; background:var(--bg); color:var(--text); white-space:pre-wrap; overflow-wrap:anywhere; font:13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .candidate-equivalence { display:grid; gap:14px; }
 .candidate-equivalence > .page-intro { margin:8px 0 0; }
 .candidate-equivalence-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:14px; }
@@ -1068,3 +1065,4 @@ main:focus { outline:none; }
 }
 /* Le fond de la fenêtre est le conteneur qui défile ; sa marge basse (5vh) décalerait le pied collant. */
 .modal-backdrop .review-decision { bottom:-5vh; }
+.nav-home-icon { width:16px; height:16px; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }

@@ -56,6 +56,9 @@ it("uploads a transcript and saves corrected grades", async () => {
   fireEvent.submit(screen.getByRole("button", { name: "Déposer le document" }).closest("form")!);
 
   await screen.findByRole("heading", { name: "releve.pdf" });
+  // Le texte brut lu dans le fichier n'est jamais affiché au candidat.
+  expect(screen.queryByText(/texte extrait/i)).toBeNull();
+  expect(screen.queryByText("Algorithmique 15 4")).toBeNull();
   expect(mocks.upload).toHaveBeenCalledWith("transcript", file);
 
   fireEvent.change(screen.getByRole("spinbutton", { name: "Note de Algorithmique" }), {
