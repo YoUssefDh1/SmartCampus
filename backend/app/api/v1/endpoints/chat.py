@@ -4,21 +4,20 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 
 from app.core.errors import ForbiddenError, NotFoundError, NotImplementedYetError
-from app.core.security import get_current_guest_session
+from app.core.security import ChatPrincipal, get_current_chat_principal
 from app.db.session import get_dict_connection
 from app.schemas.chat import (ChatHistoryResponse, ChatRequest, ChatResponse,
                               ChatSessionListResponse)
 from app.services import memory_service
 from app.services.chat_service import send_message
-from app.services.guest_service import GuestSession
 
 router = APIRouter(prefix="/chat", tags=["Conversations"])
 
 
 @router.post("/message", response_model=ChatResponse, summary="Envoyer un message texte")
 async def post_message(request: ChatRequest,
-                       guest: GuestSession = Depends(get_current_guest_session)) -> ChatResponse:
-    return await send_message(request, guest.id)
+                       principal: ChatPrincipal = Depends(get_current_chat_principal)) -> ChatResponse:
+    return await send_message(request, principal)
 
 
 @router.post("/audio", summary="Envoyer un message vocal")
@@ -28,23 +27,35 @@ def post_audio():
 
 
 @router.get("/sessions", response_model=ChatSessionListResponse, summary="Lister ses conversations")
-def get_sessions(guest: GuestSession = Depends(get_current_guest_session)) -> ChatSessionListResponse:
+def get_sessions(principal: ChatPrincipal = Depends(get_current_chat_principal)) -> ChatSessionListResponse:
     with get_dict_connection() as connection:
-        rows = memory_service.list_guest_conversations(connection, guest.id)
+        rows = (
+            memory_service.list_candidate_conversations(connection, str(principal.candidate_id))
+            if principal.candidate_id is not None
+            else memory_service.list_guest_conversations(connection, principal.guest_session.id)
+        )
     return ChatSessionListResponse(items=rows, total=len(rows))
 
 
 @router.get("/sessions/{session_id}/history", response_model=ChatHistoryResponse, summary="Historique")
 def get_sessions_session_id_history(
     session_id: UUID,
-    guest: GuestSession = Depends(get_current_guest_session),
+    principal: ChatPrincipal = Depends(get_current_chat_principal),
 ) -> ChatHistoryResponse:
-    """Historique d'une conversation : strictement limité à la session visiteur du jeton."""
+    """Historique limité au propriétaire candidat ou visiteur du jeton."""
     with get_dict_connection() as connection:
         conversation = memory_service.get_conversation(connection, str(session_id))
         if conversation is None:
             raise NotFoundError("Conversation introuvable.")
-        if str(conversation["guest_session_id"] or "") != guest.id:
+        owns_as_guest = (
+            principal.guest_session is not None
+            and str(conversation["guest_session_id"] or "") == principal.guest_session.id
+        )
+        owns_as_candidate = (
+            principal.candidate_id is not None
+            and str(conversation["candidate_id"] or "") == str(principal.candidate_id)
+        )
+        if not (owns_as_guest or owns_as_candidate):
             raise ForbiddenError("Accès refusé : la conversation ne fait pas partie de votre session visiteur.")
         messages = memory_service.list_messages(connection, str(session_id))
 

@@ -11,6 +11,7 @@ from app.agents.profile import to_chat_language
 from app.agents.prompts import SYSTEM_PROMPT
 from app.agents.query_rewriter import rewrite_search_query
 from app.core.config import Settings, get_settings
+from app.core.security import ChatPrincipal
 from app.db.session import get_dict_connection
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.services import memory_service, tool_agent_service
@@ -283,16 +284,28 @@ def _profile_directive(profile_draft: dict) -> str:
     )
 
 
-async def send_message(request: ChatRequest, guest_session_id: str) -> ChatResponse:
+async def send_message(request: ChatRequest, principal: ChatPrincipal | str) -> ChatResponse:
     settings = get_settings()
     detection = detect_language(request.message)
     chat_language = to_chat_language(detection.language)
     signals = memory_service.collect_profile_signals(request.message, detection.language)
+    if isinstance(principal, str):
+        guest_session_id, candidate_id, actor_role = principal, None, "guest"
+    else:
+        guest_session_id = principal.guest_session.id if principal.guest_session else None
+        candidate_id = str(principal.candidate_id) if principal.candidate_id else None
+        actor_role = principal.role.value
 
     with get_dict_connection() as connection:
-        messages_remaining = check_guest_message_allowed(connection, guest_session_id)
+        messages_remaining = (
+            check_guest_message_allowed(connection, guest_session_id)
+            if guest_session_id is not None else None
+        )
         conversation = memory_service.get_or_create_conversation(
-            connection, guest_session_id, request.session_id,
+            connection,
+            guest_session_id=guest_session_id,
+            candidate_id=candidate_id,
+            conversation_id=request.session_id,
             new_conversation=request.new_conversation,
         )
         conversation_id = str(conversation["id"])
@@ -322,7 +335,8 @@ async def send_message(request: ChatRequest, guest_session_id: str) -> ChatRespo
         tool_step = await tool_agent_service.run_tool_step(
             message=request.message, search_query=search_query, history=history,
             conversation_id=conversation_id, settings=settings, connect=get_dict_connection,
-            guest_session_id=guest_session_id, language=detection.language,
+            guest_session_id=guest_session_id, candidate_id=candidate_id,
+            actor_role=actor_role, language=detection.language, workflow_state=profile_draft,
         )
 
     if reply is None:

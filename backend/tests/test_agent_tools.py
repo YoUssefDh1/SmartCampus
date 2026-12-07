@@ -13,7 +13,8 @@ from fastapi.testclient import TestClient
 
 from app.agents import tool_selection, tools
 from app.agents.tool_selection import (NEED_ADMISSION, NEED_COMPARE, NEED_CURRICULUM, NEED_DETAILS,
-                                       NEED_FEES, NEED_HANDOVER, NEED_PREREGISTRATION, NEED_SEARCH, decide,
+                                       NEED_APPOINTMENT, NEED_FEES, NEED_HANDOVER,
+                                       NEED_PREREGISTRATION, NEED_SEARCH, decide,
                                        detect_need, match_programs, parse_selection, worth_asking_llm)
 from app.agents.tool_selection import select_with_llm as real_select_with_llm
 from app.agents.tools import CatalogProgram, ToolCall, ToolContext
@@ -48,6 +49,7 @@ CATALOG = [ING_INFO, PREPA, LIC_GEST, MP_FIN]
     ("Quelles formations proposez-vous ?", NEED_SEARCH),
     ("Je veux étudier l'informatique", NEED_SEARCH),
     ("Je veux parler à un conseiller", NEED_HANDOVER),
+    ("Je veux prendre un rendez-vous", NEED_APPOINTMENT),
     ("n7eb nahki m3a insan", NEED_HANDOVER),
     ("Quelle différence entre la prépa et la licence ?", NEED_COMPARE),
 ])
@@ -116,6 +118,21 @@ def test_preregistration_gives_conditions_and_next_action():
     decision = decide("Je veux m'inscrire au master en finance", None, [], CATALOG)
     assert decision.call == ToolCall("conditions_admission", {"program_id": str(MP_FIN.id)})
     assert decision.next_action == "start_preregistration"
+
+
+def test_candidate_preregistration_and_appointment_use_workflow_tools():
+    preregistration = decide(
+        "Je veux m'inscrire en informatique", None, [], CATALOG, "candidate",
+    )
+    assert preregistration.call == ToolCall("preparer_preinscription")
+    appointment = decide(
+        "Je veux prendre un rendez-vous", None, [], CATALOG, "candidate",
+    )
+    assert appointment.call == ToolCall("lister_creneaux")
+    followup = decide(
+        "le premier", None, [], CATALOG, "candidate", {"appointment_workflow_active": True},
+    )
+    assert followup.call == ToolCall("preparer_rendezvous")
 
 
 def test_search_uses_the_student_interest_and_school():

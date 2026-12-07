@@ -77,11 +77,19 @@ def check_permission(conn: psycopg.Connection, tool: Tool, context: ToolContext)
         raise PermissionDenied(f"rôle « {context.actor_role} » non autorisé pour {tool.name}", ROLE_DIRECTIVE)
     if not tool.requires_confirmation:
         return  # outil de lecture du catalogue public
-    if not context.conversation_id or not context.guest_session_id:
+    if not context.conversation_id:
+        raise PermissionDenied("action sans conversation ou sans session identifiée", CONVERSATION_DIRECTIVE)
+    if context.actor_role == "candidate" and context.candidate_id:
+        owner_sql = "candidate_id = %s"
+        owner_id = context.candidate_id
+    elif context.guest_session_id:
+        owner_sql = "guest_session_id = %s"
+        owner_id = context.guest_session_id
+    else:
         raise PermissionDenied("action sans conversation ou sans session identifiée", CONVERSATION_DIRECTIVE)
     owned = conn.execute(
-        "SELECT 1 FROM conversation WHERE id = %s AND guest_session_id = %s AND status = 'active'",
-        (context.conversation_id, context.guest_session_id),
+        f"SELECT 1 FROM conversation WHERE id = %s AND {owner_sql} AND status = 'active'",
+        (context.conversation_id, owner_id),
     ).fetchone()
     if not owned:
         raise PermissionDenied("conversation absente, close ou d'une autre session", CONVERSATION_DIRECTIVE)
@@ -101,9 +109,12 @@ ALREADY_DONE_DIRECTIVE = (
 
 
 def recent_tool_calls(conn: psycopg.Connection, guest_session_id: str | None,
-                      conversation_id: str | None, window_minutes: int) -> int:
+                      conversation_id: str | None, window_minutes: int,
+                      candidate_id: str | None = None) -> int:
     """Appels d'outils récents de la session (toutes ses conversations), hors appels déjà bloqués."""
-    if guest_session_id:
+    if candidate_id:
+        owner_filter, owner = "c.candidate_id = %s", candidate_id
+    elif guest_session_id:
         owner_filter, owner = "c.guest_session_id = %s", guest_session_id
     elif conversation_id:
         owner_filter, owner = "c.id = %s", conversation_id

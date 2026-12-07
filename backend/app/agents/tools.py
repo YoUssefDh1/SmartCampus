@@ -10,6 +10,7 @@ la base (vues v_official_*, via programs_service), jamais du modèle.
 """
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Any, Callable
@@ -17,9 +18,16 @@ from uuid import UUID
 
 import psycopg
 from psycopg.types.json import Jsonb
+from pydantic import ValidationError
 
+from app.schemas.appointment import AppointmentCreate
 from app.schemas.catalog import CYCLE_LABELS
-from app.services import programs_service
+from app.core.security import Actor, Role
+from app.schemas.preregistration import (
+    PreregistrationDraftInput,
+    PreregistrationSubmitRequest,
+)
+from app.services import appointment_service, preregistration_service, programs_service
 
 MAX_LISTED_PROGRAMS = 10
 MAX_COMPARED_PROGRAMS = 3
@@ -77,6 +85,9 @@ class ToolContext:
     message: str
     actor_role: str = "guest"            # qui demande : « guest » (visiteur) ou « candidate »
     guest_session_id: str | None = None  # session propriétaire de la conversation (SA-63)
+    candidate_id: str | None = None
+    history: list[dict[str, Any]] = field(default_factory=list)
+    workflow_state: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -85,6 +96,8 @@ class ToolResult:
     kind: str
     text: str
     next_action: str
+    action_arguments: dict[str, Any] | None = None
+    confirmation_summary: str | None = None
 
 
 EVERYONE = frozenset({"guest", "candidate"})
@@ -95,9 +108,9 @@ class Tool:
     name: str
     description: str  # lue par le LLM quand il choisit l'outil
     arguments: str    # forme des arguments attendue du LLM
-    kind: str         # « catalog » (lecture des données officielles) ou « action » (écrit en base)
+    kind: str         # « catalog », « workflow » (lecture/collecte) ou « action » (écrit en base)
     next_action: str  # valeur de message.next_action quand l'outil est utilisé
-    run: Callable[[psycopg.Connection, dict, ToolContext], str]
+    run: Callable[[psycopg.Connection, dict, ToolContext], str | ToolResult]
     # SA-63 : rôles autorisés, et phrase montrée à l'étudiant avant une action (« je vais … »).
     allowed_roles: frozenset[str] = EVERYONE
     confirmation_fr: str = ""
@@ -322,6 +335,426 @@ def request_human(conn: psycopg.Connection, _arguments: dict, context: ToolConte
     return "Demande de relais enregistrée : un membre de l'équipe de l'école reprendra cette conversation."
 
 
+def _candidate_actor(context: ToolContext) -> Actor:
+    if context.actor_role != "candidate" or not context.candidate_id:
+        raise ToolError("Connectez-vous avec un compte candidat pour continuer.")
+    return Actor(UUID(context.candidate_id), Role.CANDIDATE)
+
+
+def _set_workflow_state(conn: psycopg.Connection, context: ToolContext, key: str, enabled: bool) -> None:
+    if not context.conversation_id:
+        return
+    if enabled:
+        conn.execute(
+            "UPDATE conversation SET profile_draft = jsonb_set(profile_draft, %s, 'true'::jsonb, true) "
+            "WHERE id = %s",
+            ([key], context.conversation_id),
+        )
+    else:
+        conn.execute(
+            "UPDATE conversation SET profile_draft = profile_draft - %s WHERE id = %s",
+            (key, context.conversation_id),
+        )
+
+
+def _set_preregistration_state(
+    conn: psycopg.Connection, context: ToolContext, values: dict[str, Any]
+) -> None:
+    if not context.conversation_id:
+        return
+    conn.execute(
+        "UPDATE conversation SET profile_draft = jsonb_set("
+        "jsonb_set(profile_draft, '{preregistration_workflow_active}', 'true'::jsonb, true), "
+        "'{agent_preregistration}', %s::jsonb, true) WHERE id = %s",
+        (Jsonb(values), context.conversation_id),
+    )
+
+
+def _clear_workflow_state(conn: psycopg.Connection, context: ToolContext, key: str) -> None:
+    if not context.conversation_id:
+        return
+    conn.execute(
+        "UPDATE conversation SET profile_draft = profile_draft - %s WHERE id = %s",
+        (key, context.conversation_id),
+    )
+    if key == "preregistration_workflow_active":
+        conn.execute(
+            "UPDATE conversation SET profile_draft = profile_draft - 'agent_preregistration' WHERE id = %s",
+            (context.conversation_id,),
+        )
+
+
+def _academic_year(messages: list[str]) -> str | None:
+    for message in reversed(messages):
+        match = re.search(r"\b(20\d{2})\s*[-/]\s*(20\d{2}|\d{2})\b", message)
+        if match:
+            start = int(match.group(1))
+            end = match.group(2)
+            end_year = int(end) if len(end) == 4 else (start // 100) * 100 + int(end)
+            if end_year == start + 1:
+                return f"{start}-{end_year}"
+    return None
+
+
+def _candidate_phone(messages: list[str]) -> str | None:
+    pattern = re.compile(
+        r"(?:t[eé]l[eé]phone|t[eé]l\b|num[eé]ro|phone|mobile)\D{0,20}?"
+        r"(\+?\d[\d\s().-]{6,}\d)",
+        re.IGNORECASE,
+    )
+    for message in reversed(messages):
+        match = pattern.search(message)
+        if match:
+            phone = re.sub(r"\s+", " ", match.group(1)).strip()
+            if 8 <= sum(char.isdigit() for char in phone) <= 15:
+                return phone
+    return None
+
+
+def _school_level(messages: list[str]) -> str | None:
+    levels = (
+        (r"baccalaur[eé]at|\bbac\b|terminale", "Baccalauréat"),
+        (r"cycle pr[eé]paratoire|\bpr[eé]pa\b", "Cycle préparatoire"),
+        (r"\blicence\b|\bbachelor\b", "Licence"),
+        (r"\bmaster\b|mast[eè]re", "Master"),
+        (r"cycle ing[eé]nieur|niveau ing[eé]nieur", "Cycle ingénieur"),
+    )
+    for message in reversed(messages):
+        normalized = re.sub(r"\s+", " ", message.casefold())
+        has_context = re.search(
+            r"\b(?:mon niveau|niveau actuel|je suis|j'étudie|j etudie|je prépare|"
+            r"je prepare|currently|my level)\b",
+            normalized,
+        )
+        for pattern, label in levels:
+            if re.search(pattern, normalized) and (
+                has_context or re.fullmatch(rf"\s*(?:en\s+)?(?:{pattern})\s*[.!]?\s*", normalized)
+            ):
+                return label
+    return None
+
+
+def prepare_preregistration(
+    conn: psycopg.Connection, _arguments: dict, context: ToolContext
+) -> ToolResult:
+    actor = _candidate_actor(context)
+    _set_workflow_state(conn, context, "appointment_workflow_active", False)
+    messages = [context.message]
+    previous = context.workflow_state.get("agent_preregistration")
+    previous = previous if isinstance(previous, dict) else {}
+    from app.agents.tool_selection import match_programs, normalize
+
+    program_page = programs_service.list_programs(conn, size=100)
+    matches = match_programs(messages, [
+        CatalogProgram(id=program.id, code=program.code, name=program.name, school=program.school)
+        for program in program_page.items
+    ])
+    program = matches[0] if matches else None
+    ambiguous_program = False
+    if len(matches) > 1:
+        from app.agents.tool_selection import scored_matches
+        scores = scored_matches(messages, [
+            CatalogProgram(id=item.id, code=item.code, name=item.name, school=item.school)
+            for item in program_page.items
+        ])
+        if len(scores) > 1 and scores[0][0] == scores[1][0]:
+            program = None
+            ambiguous_program = True
+    if program is None and not ambiguous_program and previous.get("program_id"):
+        row = conn.execute(
+            """
+            SELECT p.id, p.code, p.name, i.code AS school
+              FROM program p JOIN institution i ON i.id = p.institution_id
+             WHERE p.id = %s AND p.is_active
+            """,
+            (previous["program_id"],),
+        ).fetchone()
+        if row:
+            program = CatalogProgram(
+                id=row["id"], code=row["code"], name=row["name"], school=row["school"],
+            )
+
+    specialty_id = None
+    if program:
+        detail = programs_service.get_program_detail(conn, program.id)
+        mentioned_specialties = [
+            specialty for specialty in detail.specialties
+            if normalize(specialty.name) in normalize(context.message)
+        ]
+        if len(mentioned_specialties) == 1:
+            specialty_id = str(mentioned_specialties[0].id)
+        elif str(previous.get("program_id") or "") == str(program.id):
+            specialty_id = previous.get("specialty_id")
+
+    year = _academic_year(messages) or previous.get("academic_year")
+    phone = _candidate_phone(messages) or previous.get("phone")
+    level = _school_level(messages) or previous.get("school_level")
+    average = previous.get("declared_average")
+    match = re.search(
+        r"(?:moyenne|average)\D{0,15}(\d{1,2}(?:[.,]\d{1,2})?)",
+        context.message,
+        re.IGNORECASE,
+    )
+    if match:
+        value = float(match.group(1).replace(",", "."))
+        if 0 <= value <= 20:
+            average = value
+    missing = [
+        (program is None, "la formation souhaitée (avec son établissement)"),
+        (year is None, "l'année universitaire au format 2026-2027"),
+        (phone is None, "votre numéro de téléphone"),
+        (level is None, "votre niveau d'études actuel"),
+    ]
+    next_missing = next((label for absent, label in missing if absent), None)
+    if next_missing:
+        _set_preregistration_state(conn, context, {
+            "program_id": str(program.id) if program else None,
+            "specialty_id": specialty_id,
+            "academic_year": year,
+            "phone": phone,
+            "school_level": level,
+            "declared_average": average,
+        })
+        prompt = (
+            f"Pour préparer votre préinscription, il me manque {next_missing}. "
+            "Posez une seule question courte pour recueillir cette information. "
+            "N'enregistrez encore aucune donnée."
+        )
+        return ToolResult(
+            "preparer_preinscription", "workflow", prompt, "start_preregistration"
+        )
+
+    args = {
+        "program_id": str(program.id),
+        "program_name": program.name,
+        "specialty_id": specialty_id,
+        "academic_year": year,
+        "phone": phone,
+        "school_level": level,
+        "declared_average": average,
+    }
+    _set_preregistration_state(conn, context, {
+        "program_id": str(program.id),
+        "specialty_id": specialty_id,
+        "academic_year": year,
+        "phone": phone,
+        "school_level": level,
+        "declared_average": average,
+    })
+    account = conn.execute(
+        "SELECT first_name, last_name, email FROM app_user WHERE id = %s AND role = 'candidate'",
+        (actor.user_id,),
+    ).fetchone()
+    if not account:
+        raise ToolError("Le compte candidat est introuvable.")
+    candidate_name = f"{account['first_name']} {account['last_name']}".strip()
+    summary = (
+        f"soumettre votre préinscription au nom de {candidate_name} ({account['email']}) "
+        f"à « {program.name} »"
+    )
+    specialty_name = None
+    if specialty_id:
+        specialty_name = next(
+            (specialty.name for specialty in detail.specialties if str(specialty.id) == specialty_id),
+            None,
+        )
+    if specialty_name:
+        summary += f", spécialité « {specialty_name} »"
+    summary += f" pour {year}, avec le téléphone {phone} et le niveau {level}"
+    if average is not None:
+        summary += f" (moyenne déclarée : {average:g}/20)"
+    summary += ", en utilisant le nom et l'adresse e-mail de votre compte et en consentant au traitement des données"
+    return ToolResult(
+        "preparer_preinscription",
+        "workflow",
+        "Récapitulatif à présenter au candidat : "
+        f"nom {candidate_name}, e-mail {account['email']}, formation « {program.name} », "
+        f"année {year}, téléphone {phone}, niveau {level}"
+        + (f", spécialité « {specialty_name} »" if specialty_name else "")
+        + (f", moyenne déclarée {average:g}/20." if average is not None else ".")
+        + " Le nom et l'adresse e-mail proviennent de son compte candidat. "
+        "Présentez les champs fidèlement, puis laissez le backend ajouter la demande de confirmation.",
+        "start_preregistration",
+        action_arguments=args,
+        confirmation_summary=summary,
+    )
+
+
+def submit_preregistration(
+    conn: psycopg.Connection, arguments: dict, context: ToolContext
+) -> str:
+    actor = _candidate_actor(context)
+    try:
+        data = PreregistrationDraftInput.model_validate({
+            key: arguments.get(key)
+            for key in (
+                "program_id", "specialty_id", "academic_year", "phone", "school_level",
+                "declared_average",
+            )
+        })
+    except ValidationError as exc:
+        raise ToolError("Les informations de préinscription sont invalides.") from exc
+    draft = preregistration_service.create_draft(conn, actor, data)
+    submitted = preregistration_service.submit_draft(
+        conn, actor, draft.id,
+        PreregistrationSubmitRequest(data_processing_consent=True),
+    )
+    _clear_workflow_state(conn, context, "preregistration_workflow_active")
+    return f"Préinscription soumise pour « {submitted.program_name} » ({submitted.academic_year})."
+
+
+def list_candidate_slots(
+    conn: psycopg.Connection, _arguments: dict, context: ToolContext
+) -> ToolResult:
+    actor = _candidate_actor(context)
+    registrations = preregistration_service.list_mine(conn, actor, size=100)
+    eligible = [
+        item for item in registrations.items
+        if item.status in {"submitted", "qcm_completed", "validated", "interview_scheduled"}
+    ]
+    if not eligible:
+        return ToolResult(
+            "lister_creneaux", "workflow",
+            "Aucune préinscription admissible n'est disponible. Le candidat doit d'abord soumettre "
+            "sa préinscription avant de réserver un entretien.",
+            "start_preregistration",
+        )
+
+    appointment_page = appointment_service.list_appointments(conn, actor, size=100)
+    booked_ids = {
+        item.preregistration_id for item in appointment_page.items
+        if item.status in {"proposed", "confirmed"}
+    }
+    preregistration = next((item for item in eligible if item.id not in booked_ids), None)
+    if preregistration is None:
+        return ToolResult(
+            "lister_creneaux", "workflow",
+            "Toutes les préinscriptions admissibles ont déjà un rendez-vous actif.",
+            "start_preregistration",
+        )
+
+    _clear_workflow_state(conn, context, "preregistration_workflow_active")
+    page = appointment_service.list_slots(conn, actor, size=50)
+    if not page.items:
+        _set_workflow_state(conn, context, "appointment_workflow_active", False)
+        return ToolResult(
+            "lister_creneaux", "workflow",
+            "Aucun créneau futur n'est actuellement disponible. Invitez le candidat à réessayer plus tard.",
+            "start_preregistration",
+        )
+    _set_workflow_state(conn, context, "appointment_workflow_active", True)
+    lines = [
+        f"{index}. {slot.starts_at:%d/%m/%Y à %H:%M} — {slot.interviewer_name}"
+        + (f" — {slot.location_or_link}" if slot.location_or_link else "")
+        for index, slot in enumerate(page.items, 1)
+    ]
+    lines.append(
+        "Demandez au candidat de choisir un numéro. Aucun rendez-vous n'est encore réservé."
+    )
+    return ToolResult(
+        "lister_creneaux", "workflow",
+        f"Préinscription concernée : « {preregistration.program_name} ».\n"
+        + "\n".join(lines),
+        "start_preregistration",
+    )
+
+
+def prepare_appointment(
+    conn: psycopg.Connection, _arguments: dict, context: ToolContext
+) -> ToolResult:
+    actor = _candidate_actor(context)
+    selection = re.search(r"\b(?:slot\s*)?(\d+)(?:er|e|eme|ème)?\b", context.message.casefold())
+    if selection:
+        slot_number = int(selection.group(1))
+    else:
+        from app.agents.tool_selection import normalize
+        normalized = normalize(context.message)
+        words_to_numbers = {"premier": 1, "premiere": 1, "first": 1, "deuxieme": 2,
+                            "seconde": 2, "second": 2, "third": 3, "troisieme": 3}
+        slot_number = next(
+            (number for word, number in words_to_numbers.items()
+             if re.search(rf"\b{word}\b", normalized)),
+            0,
+        )
+    page = appointment_service.list_slots(conn, actor, size=50)
+    registrations = preregistration_service.list_mine(conn, actor, size=100)
+    appointment_page = appointment_service.list_appointments(conn, actor, size=100)
+    booked_ids = {
+        item.preregistration_id for item in appointment_page.items
+        if item.status in {"proposed", "confirmed"}
+    }
+    preregistration = next((
+        item for item in registrations.items
+        if item.status in {"submitted", "qcm_completed", "validated", "interview_scheduled"}
+        and item.id not in booked_ids
+    ), None)
+    if preregistration is None:
+        _set_workflow_state(conn, context, "appointment_workflow_active", False)
+        return ToolResult(
+            "preparer_rendezvous", "workflow",
+            "Aucune préinscription admissible sans rendez-vous actif n'est disponible.",
+            "start_preregistration",
+        )
+    if not page.items:
+        _set_workflow_state(conn, context, "appointment_workflow_active", False)
+        return ToolResult(
+            "preparer_rendezvous", "workflow",
+            "Aucun créneau futur n'est encore disponible. Demandez au candidat de réessayer plus tard.",
+            "start_preregistration",
+        )
+    if slot_number < 1 or slot_number > len(page.items):
+        lines = [
+            f"{index}. {slot.starts_at:%d/%m/%Y à %H:%M} — {slot.interviewer_name}"
+            + (f" — {slot.location_or_link}" if slot.location_or_link else "")
+            for index, slot in enumerate(page.items, 1)
+        ]
+        return ToolResult(
+            "preparer_rendezvous", "workflow",
+            "Le choix n'est pas clair ou le créneau choisi n'est plus disponible. "
+            "Demandez au candidat de choisir un numéro parmi ces créneaux actualisés :\n"
+            + "\n".join(lines),
+            "start_preregistration",
+        )
+    slot = page.items[slot_number - 1]
+    summary = (
+        f"réserver le rendez-vous pour « {preregistration.program_name} » le "
+        f"{slot.starts_at:%d/%m/%Y à %H:%M} avec {slot.interviewer_name}"
+    )
+    return ToolResult(
+        "preparer_rendezvous",
+        "workflow",
+        f"Créneau choisi : {slot.starts_at:%d/%m/%Y à %H:%M}, "
+        f"{slot.interviewer_name}"
+        + (f", {slot.location_or_link}" if slot.location_or_link else "")
+        + f", pour « {preregistration.program_name} ». Présentez ce récapitulatif fidèlement; "
+        "ne réservez rien avant la confirmation explicite ajoutée par le backend.",
+        "start_preregistration",
+        action_arguments={
+            "preregistration_id": str(preregistration.id),
+            "slot_id": str(slot.id),
+        },
+        confirmation_summary=summary,
+    )
+
+
+def book_appointment(conn: psycopg.Connection, arguments: dict, context: ToolContext) -> str:
+    actor = _candidate_actor(context)
+    result = appointment_service.create_appointment(
+        conn,
+        actor,
+        AppointmentCreate(
+            preregistration_id=UUID(arguments["preregistration_id"]),
+            slot_id=UUID(arguments["slot_id"]),
+        ),
+    )
+    _set_workflow_state(conn, context, "appointment_workflow_active", False)
+    return (
+        f"Rendez-vous réservé pour le {result.starts_at:%d/%m/%Y à %H:%M} avec "
+        f"{result.interviewer_name}. Son statut est « {result.status} »; le candidat "
+        "peut le confirmer depuis son espace candidat."
+    )
+
+
 # --------------------------------------------------------------------------- registre
 
 TOOLS: dict[str, Tool] = {tool.name: tool for tool in (
@@ -355,9 +788,31 @@ TOOLS: dict[str, Tool] = {tool.name: tool for tool in (
          "action", "handover_human", request_human,
          confirmation_fr="transmettre cette conversation à un membre de l'équipe de l'école",
          confirmation_en="pass this conversation to a member of the school team"),
-    # Une future préinscription s'ajoutera ici en action réservée aux candidats :
-    #   Tool("creer_preinscription", …, "action", "start_preregistration", …,
-    #        allowed_roles=frozenset({"candidate"}), confirmation_fr="créer votre préinscription en …")
+    Tool("preparer_preinscription",
+         "Recueillir progressivement les informations manquantes de préinscription et préparer un récapitulatif.",
+         '{"tool": "preparer_preinscription"}',
+         "workflow", "start_preregistration", prepare_preregistration,
+         allowed_roles=frozenset({"candidate"})),
+    Tool("soumettre_preinscription",
+         "Soumettre les informations de préinscription déjà récapitulées et confirmées.",
+         '{"tool": "soumettre_preinscription"}',
+         "action", "start_preregistration", submit_preregistration,
+         allowed_roles=frozenset({"candidate"})),
+    Tool("lister_creneaux",
+         "Afficher les créneaux futurs disponibles pour un candidat ayant soumis sa préinscription.",
+         '{"tool": "lister_creneaux"}',
+         "workflow", "start_preregistration", list_candidate_slots,
+         allowed_roles=frozenset({"candidate"})),
+    Tool("preparer_rendezvous",
+         "Préparer une réservation après le choix explicite d'un créneau par le candidat.",
+         '{"tool": "preparer_rendezvous"}',
+         "workflow", "start_preregistration", prepare_appointment,
+         allowed_roles=frozenset({"candidate"})),
+    Tool("reserver_rendezvous",
+         "Enregistrer la réservation du créneau récapitulé et confirmé par le candidat.",
+         '{"tool": "reserver_rendezvous"}',
+         "action", "start_preregistration", book_appointment,
+         allowed_roles=frozenset({"candidate"})),
 )}
 
 PROGRAM_TOOLS = {"fiche_formation", "frais_scolarite", "conditions_admission", "programme_etudes"}
@@ -367,7 +822,11 @@ def execute(call: ToolCall, conn: psycopg.Connection, context: ToolContext) -> T
     tool = TOOLS.get(call.name)
     if tool is None:
         raise ToolError(f"Outil inconnu : {call.name}")
-    text = tool.run(conn, call.arguments, context).strip()
-    if len(text) > MAX_TOOL_TEXT:
-        text = text[:MAX_TOOL_TEXT].rstrip() + "\n(résultat raccourci)"
-    return ToolResult(name=tool.name, kind=tool.kind, text=text, next_action=tool.next_action)
+    output = tool.run(conn, call.arguments, context)
+    if isinstance(output, ToolResult):
+        result = output
+    else:
+        result = ToolResult(name=tool.name, kind=tool.kind, text=output.strip(), next_action=tool.next_action)
+    if len(result.text) > MAX_TOOL_TEXT:
+        result.text = result.text[:MAX_TOOL_TEXT].rstrip() + "\n(résultat raccourci)"
+    return result
