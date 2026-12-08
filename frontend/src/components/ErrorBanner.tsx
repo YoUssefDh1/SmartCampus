@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api/errors";
+import Banner from "@/components/ui/Banner";
 
 export default function ErrorBanner({ error, onRetry, action }: {
   error: ApiError; onRetry?: () => void;
@@ -7,7 +8,7 @@ export default function ErrorBanner({ error, onRetry, action }: {
 }) {
   const details = error.detailMessages;
   return (
-    <div className="banner banner-error" role="alert">
+    <Banner status="error" action={onRetry && <button className="btn btn-light" onClick={onRetry}>Réessayer</button>}>
       <div>
         <strong>{error.userMessage}</strong>
         {details.length > 0 && (
@@ -18,7 +19,6 @@ export default function ErrorBanner({ error, onRetry, action }: {
           <p className="error-tech">Référence à communiquer au support : {error.requestId}</p>
         )}
       </div>
-      {onRetry && <button className="btn btn-light" onClick={onRetry}>Réessayer</button>}
-    </div>
+    </Banner>
   );
 }

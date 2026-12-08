@@ -16,6 +16,7 @@ import { ApiError } from "@/lib/api/errors";
 import { catalogApi } from "@/lib/api/services";
 import { useSession } from "@/lib/auth/useSession";
 import FeedbackHost from "@/components/ui/Feedback";
+import Banner from "@/components/ui/Banner";
 import type { Institution, Program } from "@/types/api";
 
 // Deux listes générales (formations, matières), puis ce qui se règle pour chaque formation.
@@ -105,7 +106,7 @@ function CatalogAdmin() {
         </div>
       </div>
 
-      {!ctx.canWrite && <div className="banner">Consultation seule : votre rôle ne permet pas de modifier le catalogue.</div>}
+      {!ctx.canWrite && <Banner>Consultation seule : votre rôle ne permet pas de modifier le catalogue.</Banner>}
       {error && <ErrorBanner error={error} onRetry={reloadPrograms} />}
 
       <label className="field tabs-select">

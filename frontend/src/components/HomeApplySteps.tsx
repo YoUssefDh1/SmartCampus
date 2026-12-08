@@ -29,14 +29,16 @@ export default function HomeApplySteps() {
   if (role && homeFor(role) === "/manager") return null;
 
   return (
-    <section className="home-section" aria-labelledby="home-steps-title">
+    <section className="home-section home-apply" aria-labelledby="home-steps-title">
       <h2 id="home-steps-title">Comment se passe la candidature</h2>
-      <ol className="home-steps">
+      <ol className="home-steps" role="list">
         {STEPS.map((step, index) => (
           <li key={step.title}>
             <span className="home-step-index" aria-hidden="true">{index + 1}</span>
-            <h3>{step.title}{step.optional && <span className="home-step-optional"> · facultatif</span>}</h3>
-            <p>{step.text}</p>
+            <div className="home-step-copy">
+              <h3>{step.title}{step.optional && <> <span className="home-step-optional">Facultatif</span></>}</h3>
+              <p>{step.text}</p>
+            </div>
           </li>
         ))}
       </ol>

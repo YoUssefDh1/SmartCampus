@@ -87,7 +87,7 @@ export default function AdmissionManager() {
             ))}
           </tbody>
         </table>
-        {loading && <div className="empty">Chargement…</div>}
+        {loading && <div className="empty loading-status" role="status">Chargement…</div>}
         {data && data.items.length === 0 && <div className="empty">Aucune condition d&apos;admission.</div>}
       </div>
       {data && <Pagination page={page} size={SIZE} total={data.total} onChange={setPage} />}

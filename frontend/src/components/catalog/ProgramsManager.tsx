@@ -123,7 +123,7 @@ export default function ProgramsManager() {
             ))}
           </tbody>
         </table>
-        {loading && !data && <div className="empty">Chargement des formations…</div>}
+        {loading && !data && <div className="empty loading-status" role="status">Chargement des formations…</div>}
         {data && data.items.length === 0 && <div className="empty">Aucune formation ne correspond à ces critères.</div>}
       </div>
       {data && <Pagination page={page} size={SIZE} total={data.total} onChange={setPage} />}

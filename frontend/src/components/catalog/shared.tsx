@@ -2,7 +2,8 @@
 // Briques communes des écrans de gestion du catalogue.
 import { createContext, useContext, useState } from "react";
 import ErrorBanner from "@/components/ErrorBanner";
-import { confirmAction, notify } from "@/components/ui/Feedback";
+import { confirmAction } from "@/components/ui/Feedback";
+import { notify, notifyError } from "@/components/ui/Snackbar";
 import Modal from "@/components/ui/Modal";
 import { ApiError } from "@/lib/api/errors";
 import { academicYears, STATUSES, VISIBILITIES } from "@/lib/catalog";
@@ -50,7 +51,12 @@ export function useSubmit() {
   async function run(fn: () => Promise<unknown>, successMessage = "Modifications enregistrées."): Promise<boolean> {
     setBusy(true); setError(null);
     try { await fn(); notify(successMessage); return true; }
-    catch (e) { setError(e instanceof ApiError ? e : new ApiError(0, "UNKNOWN", String(e))); return false; }
+    catch (e) {
+      const apiError = e instanceof ApiError ? e : new ApiError(0, "UNKNOWN", String(e));
+      setError(apiError);
+      notifyError(apiError);
+      return false;
+    }
     finally { setBusy(false); }
   }
   return { busy, error, setError, run };

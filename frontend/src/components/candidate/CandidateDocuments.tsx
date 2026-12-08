@@ -1,5 +1,7 @@
 "use client";
 
+import { DeleteIcon } from "@/components/ui/ActionIcons";
+import Banner from "@/components/ui/Banner";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { candidateDocumentsApi } from "@/lib/api/services";
 import { ApiError } from "@/lib/api/errors";
@@ -193,7 +195,7 @@ function DocumentEditor({
         </span>
       </div>
       {document.extraction_warning && (
-        <p className="candidate-doc-warning" role="status">{document.extraction_warning}</p>
+        <Banner status="warning">{document.extraction_warning}</Banner>
       )}
 
       <form className="candidate-editor" onSubmit={save}>
@@ -335,7 +337,7 @@ function DocumentEditor({
             {saving ? "Enregistrement…" : "Enregistrer les corrections"}
           </button>
           <button
-            className="btn btn-light"
+            className="btn btn-light action-download"
             type="button"
             disabled={saving}
             onClick={() => void onDownload(document)}
@@ -343,12 +345,13 @@ function DocumentEditor({
             Télécharger l’original
           </button>
           <button
-            className="btn btn-ghost danger candidate-editor-delete"
+            className="btn btn-ghost danger candidate-editor-delete action-delete"
             type="button"
             disabled={saving}
             onClick={() => onDelete(document)}
           >
-            Supprimer le document
+            <DeleteIcon />
+            <span className="action-delete-label">Supprimer le document</span>
           </button>
         </div>
       </form>
@@ -479,7 +482,7 @@ export default function CandidateDocuments() {
       </header>
 
       {error && <ErrorBanner error={error} onRetry={() => void loadDocuments()} />}
-      {notice && <p className="banner banner-ok" role="status">{notice}</p>}
+      {notice && <Banner status="success">{notice}</Banner>}
 
       <section className="card candidate-upload">
         <div>
@@ -535,7 +538,7 @@ export default function CandidateDocuments() {
           <h3>Documents déposés{totalDocuments > 0 ? ` (${totalDocuments})` : ""}</h3>
         </div>
         {loading && documents.length === 0 ? (
-          <p className="muted" role="status">Chargement des documents…</p>
+          <p className="muted loading-status" role="status">Chargement des documents…</p>
         ) : documents.length === 0 ? (
           <p className="card empty">Aucun document pour l&apos;instant : votre dernier relevé de notes est le plus utile.</p>
         ) : (

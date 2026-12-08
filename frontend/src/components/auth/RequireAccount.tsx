@@ -23,7 +23,7 @@ export default function RequireAccount({ roles, children }: { roles: string[]; c
     if (!sessionStore.get()) router.replace(`/login?next=${encodeURIComponent(here)}`);
   }, [session, pathname, router]);
 
-  if (!hydrated || !session) return <p className="muted" role="status">Chargement…</p>;
+  if (!hydrated || !session) return <p className="muted loading-status" role="status">Chargement…</p>;
 
   if (!roles.includes(session.user.role)) {
     return (

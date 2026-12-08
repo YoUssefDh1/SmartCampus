@@ -37,7 +37,7 @@ export default function SchoolDirectory() {
       <div className="home-schools">
         {data.map((school) => (
           <Link key={school.id} href={`/programs?school=${encodeURIComponent(school.code)}`} className="home-school">
-            <SchoolLogo code={school.code} height={72} />
+            <SchoolLogo code={school.code} height={72} loading="lazy" />
             <span className="home-school-name">{school.name !== school.code ? school.name : school.code}</span>
             <span className="home-school-offer">
               {school.programs_count} formation{school.programs_count > 1 ? "s" : ""} au catalogue

@@ -54,7 +54,7 @@ export default function SubjectsManager() {
             ))}
           </tbody>
         </table>
-        {loading && <div className="empty">Chargement…</div>}
+        {loading && <div className="empty loading-status" role="status">Chargement…</div>}
         {data && data.items.length === 0 && <div className="empty">Aucune matière.</div>}
       </div>
       {data && <Pagination page={page} size={SIZE} total={data.total} onChange={setPage} />}

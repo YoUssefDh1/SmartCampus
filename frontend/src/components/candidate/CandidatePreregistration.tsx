@@ -391,7 +391,7 @@ export default function CandidatePreregistration() {
       {localError && <p className="candidate-preregistration-error" role="alert">{localError}</p>}
 
       {loading ? (
-        <p className="muted small" role="status">Chargement de votre préinscription…</p>
+        <p className="muted small loading-status" role="status">Chargement de votre préinscription…</p>
       ) : (
         <>
           <section className="card candidate-preregistration-card">
@@ -684,7 +684,7 @@ function ProgramSummary({ program, detail }: { program: Program; detail: Program
         <span className="muted small">{facts.join(" · ")}</span>
       </div>
       {!detail ? (
-        <p className="muted small" role="status">Chargement des conditions…</p>
+        <p className="muted small loading-status" role="status">Chargement des conditions…</p>
       ) : (
         <>
           {requirements.length > 0 && (

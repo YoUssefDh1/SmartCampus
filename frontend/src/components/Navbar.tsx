@@ -1,12 +1,16 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import AccessLink from "@/components/auth/AccessLink";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "@/lib/auth/actions";
 import { roleLabel, toolsFor } from "@/lib/auth/roles";
 import { homeFor } from "@/lib/auth/session";
 import { useSession } from "@/lib/auth/useSession";
 import { SCHOOLS } from "@/lib/schools";
+import { SchoolLogo } from "@/components/SchoolMark";
+import ThemeToggle from "@/components/ui/ThemeToggle";
+import NavActiveIndicator from "@/components/ui/NavActiveIndicator";
 
 interface NavItem { href: string; label: string }
 
@@ -53,12 +57,11 @@ export default function Navbar() {
         <span className="brand-wordmark">Smart<span>Campus</span></span>
         <span className="brand-schools" aria-hidden="true">
           {SCHOOLS.map((school) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={school.code} src={school.emblem} alt="" height={24} width={Math.round(24 * school.emblemRatio)} />
+            <SchoolLogo key={school.code} code={school.code} height={24} decorative />
           ))}
-          <span>IIT · ISB</span>
         </span>
       </Link>
+      <ThemeToggle />
       <button
         className="nav-toggle"
         type="button"
@@ -74,6 +77,7 @@ export default function Navbar() {
         <span>{menuOpen ? "Fermer" : "Menu"}</span>
       </button>
       <nav id="main-navigation" aria-label="Navigation principale" className={menuOpen ? "nav-open" : ""}>
+        <NavActiveIndicator />
         {links.map((link) => {
           const current = isCurrent(link.href);
           return (
@@ -118,23 +122,25 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <Link
+              <AccessLink
                 href={pathname === "/login" ? pathname
                   : `/login${pathname === "/" || authPage ? "" : `?next=${encodeURIComponent(pathname)}`}`}
+                scroll={!authPage}
                 className={`nav-link${pathname === "/login" ? " nav-link-active" : ""}`}
                 aria-current={pathname === "/login" ? "page" : undefined}
                 onClick={close}
               >
                 Se connecter
-              </Link>
-              <Link
+              </AccessLink>
+              <AccessLink
                 href="/register"
+                scroll={!authPage}
                 className={`nav-link nav-link-cta${pathname === "/register" ? " nav-link-active" : ""}`}
                 aria-current={pathname === "/register" ? "page" : undefined}
                 onClick={close}
               >
                 Créer un compte
-              </Link>
+              </AccessLink>
             </>
           )}
         </div>

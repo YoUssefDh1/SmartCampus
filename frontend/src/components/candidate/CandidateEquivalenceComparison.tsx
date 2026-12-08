@@ -437,7 +437,7 @@ export default function CandidateEquivalenceComparison() {
       <section className="card candidate-report-history">
         <h3>Pré-analyses jointes à mon dossier</h3>
         {loadingReports ? (
-          <p className="muted small" role="status">Chargement des pré-analyses…</p>
+          <p className="muted small loading-status" role="status">Chargement des pré-analyses…</p>
         ) : reports.length === 0 ? (
           <p className="muted small">Aucune pré-analyse jointe pour l&apos;instant.</p>
         ) : (

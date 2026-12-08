@@ -1,0 +1,90 @@
+select:not([multiple], [size]) {
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' fill='none' stroke='%235e7396' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  appearance: none;
+  min-height: 44px;
+  max-width: 100%;
+  padding: .625rem 2.5rem .625rem .85rem;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-md);
+  background: var(--card) var(--select-arrow) no-repeat right .8rem center / 1.15rem;
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+:root[data-theme=dark] select:not([multiple], [size]) {
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' fill='none' stroke='%23b7cae8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+select:not([multiple], [size]):not(:disabled):hover {
+  border-color: var(--blue);
+  background-color: var(--soft);
+}
+select:not([multiple], [size]):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+select:not([multiple], [size]):disabled {
+  border-color: var(--border);
+  background-color: var(--neutral-soft);
+  color: var(--neutral-text);
+  cursor: not-allowed;
+}
+select:not([multiple], [size]):is([aria-invalid=true], :user-invalid) {
+  border-color: var(--err);
+}
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  @supports selector(::picker(select)) {
+    select:not([multiple], [size]),
+    select:not([multiple], [size])::picker(select) {
+      appearance: base-select;
+    }
+    select:not([multiple], [size]) {
+      padding-inline-end: .85rem;
+      background-image: none;
+    }
+    select:not([multiple], [size])::picker-icon { color: var(--blue); }
+    select:not([multiple], [size]):open::picker-icon { transform: rotate(180deg); }
+    select:not([multiple], [size])::picker(select) {
+      max-block-size: min(22rem, 65dvh);
+      margin-block: .35rem;
+      padding: .3rem;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--card);
+      color: var(--text);
+      box-shadow: var(--shadow-raised);
+    }
+    select:not([multiple], [size]) option {
+      min-block-size: 2.4rem;
+      padding: .5rem .7rem;
+      border-radius: var(--radius-sm);
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    select:not([multiple], [size]) option:is(:hover, :focus-visible, :checked):not(:disabled) {
+      background: var(--soft);
+      color: var(--heading);
+    }
+    select:not([multiple], [size]) option:checked { font-weight: 700; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      select:not([multiple], [size])::picker-icon {
+        transition: transform var(--motion-fast) var(--motion-ease);
+      }
+      select:not([multiple], [size]):open::picker(select) {
+        animation: enter var(--motion-fast) var(--motion-ease);
+      }
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  select:not([multiple], [size]) {
+    appearance: auto;
+    background-image: none;
+    padding-inline-end: .85rem;
+  }
+}

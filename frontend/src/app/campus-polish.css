@@ -1,0 +1,127 @@
+.campus-gallery {
+  --gallery-wave-height: clamp(2rem, 5vw, 4rem);
+  margin-inline: calc(50% - 50vw);
+}
+.campus-gallery-wave {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: var(--gallery-wave-height);
+  fill: var(--bg, #f7f9fc);
+  pointer-events: none;
+}
+.campus-gallery-wave--top { inset-block-start: -1px; transform: rotate(180deg); }
+.campus-gallery-wave--bottom { inset-block-end: -1px; }
+.campus-gallery-frame {
+  position: relative;
+  overflow: hidden;
+  background: #091f44;
+}
+.campus-gallery-images {
+  display: grid;
+  block-size: clamp(26rem, 76svh, 54rem);
+}
+.campus-gallery-slide {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.campus-gallery-slide[data-active=true] { opacity: 1; }
+.campus-gallery-slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
+body .campus-gallery button.campus-gallery-button:not(:disabled) {
+  position: absolute;
+  inset-block-start: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 1px solid #e6ab00;
+  border-radius: 50%;
+  background: #f2b705;
+  color: #16233a;
+  cursor: pointer;
+}
+body .campus-gallery button.campus-gallery-button:is(:hover, :focus-visible):not(:disabled) { background: #ffcd32; }
+.campus-gallery-button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.campus-gallery-previous { inset-inline-start: var(--gutter, 1rem); }
+.campus-gallery-next { inset-inline-end: var(--gutter, 1rem); }
+.campus-gallery-button svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.campus-gallery-counter {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: var(--gallery-wave-height);
+  transform: translateX(-50%);
+  padding: .25rem .75rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / .72);
+  color: #fff;
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .campus-gallery-images { block-size: clamp(20rem, 65svh, 34rem); }
+}
+
+.campus-nav-indicator { display: none; }
+@media (min-width: 1120px) {
+  .nav nav:has(> .campus-nav-indicator) { position: relative; }
+  .nav nav:has(> .campus-nav-indicator[data-positioned]) a[aria-current=page]::after { display: none; }
+  .campus-nav-indicator[data-positioned] {
+    display: block;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 1px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--gold, #f2b705);
+    transform: translate(var(--nav-indicator-x), var(--nav-indicator-y)) scaleX(var(--nav-indicator-scale));
+    transform-origin: left center;
+    pointer-events: none;
+  }
+}
+
+body .auth-content .auth-forgot > button.link-button:is(:enabled, :hover, :focus-visible) {
+  display: inline-flex;
+  justify-content: flex-start;
+  align-items: center;
+  min-height: 36px;
+  padding: .25rem 0;
+  border: 0;
+  border-radius: .25rem;
+  background: transparent;
+  color: var(--blue, #1e4fa3);
+  font-weight: 600;
+  text-underline-offset: .24em;
+}
+body .auth-content .auth-forgot > button.link-button:hover { text-decoration-thickness: 2px; }
+.auth-forgot > .link-button:focus-visible { outline: 2px solid var(--blue, #1e4fa3); outline-offset: 3px; }
+.auth-forgot .auth-forgot-panel {
+  padding: .9rem;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: var(--radius-md, .75rem);
+  background: var(--soft, #eaf0f9);
+}
+.auth-forgot .auth-forgot-panel p { margin: 0; }
+.auth-forgot .auth-forgot-form { margin-top: 0; }
+
+@keyframes campus-forgot-reveal {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .campus-gallery-slide { transition: opacity 420ms var(--motion-ease, ease); }
+  .campus-nav-indicator[data-positioned] {
+    transition: transform 260ms var(--motion-ease, ease);
+  }
+  .auth-forgot .auth-forgot-panel,
+  .auth-forgot .auth-forgot-panel > [role=status] {
+    animation: campus-forgot-reveal 220ms var(--motion-ease, ease) both;
+  }
+}

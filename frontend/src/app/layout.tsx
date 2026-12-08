@@ -1,15 +1,31 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Inter, IBM_Plex_Sans_Arabic, Playfair_Display } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import FloatingChatWidget from "@/components/FloatingChatWidget";
 import SiteFooter from "@/components/SiteFooter";
+import PageMotion from "@/components/ui/PageMotion";
+import SnackbarHost from "@/components/ui/Snackbar";
+import { themeBootstrap } from "@/components/ui/theme";
+import { homeIntroBootstrap } from "@/components/ui/homeIntro";
+import "./tokens.css";
 import "./globals.css";
+import "./academic.css";
+import "./motion.css";
+import "./interface.css";
+import "./select.css";
+import "./auth-access.css";
+import "./snackbar.css";
+import "./campus-polish.css";
 
 // Police sobre et lisible, avec sa déclinaison arabe pour les messages écrits en tunisien.
-const plexSans = IBM_Plex_Sans({
+const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
+  display: "swap",
+});
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  variable: "--font-serif",
   display: "swap",
 });
 const plexArabic = IBM_Plex_Sans_Arabic({
@@ -27,13 +43,18 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className={`${plexSans.variable} ${plexArabic.variable}`}>
+    <html lang="fr" className={`${inter.variable} ${playfair.variable} ${plexArabic.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootstrap + homeIntroBootstrap }} />
+      </head>
       <body>
         <a className="skip-link" href="#contenu">Aller au contenu</a>
         <Navbar />
         <main className="container" id="contenu" tabIndex={-1}>{children}</main>
+        <PageMotion />
         <SiteFooter />
         <FloatingChatWidget />
+        <SnackbarHost />
       </body>
     </html>
   );

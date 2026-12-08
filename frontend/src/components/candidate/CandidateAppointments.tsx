@@ -152,7 +152,7 @@ export default function CandidateAppointments() {
       {message && <p className="candidate-preregistration-message" role="status">{message}</p>}
 
       {loading ? (
-        <p className="muted small" role="status">Chargement des créneaux et rendez-vous…</p>
+        <p className="muted small loading-status" role="status">Chargement des créneaux et rendez-vous…</p>
       ) : (
         <>
           <section className="card candidate-appointments-booking">

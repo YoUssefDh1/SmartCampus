@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import ErrorBanner from "@/components/ErrorBanner";
+import { BackArrow } from "@/components/ui/ActionIcons";
 import SchoolMark, { SchoolLogo } from "@/components/SchoolMark";
 import { programsApi } from "@/lib/api/services";
 import { useApi } from "@/lib/api/useApi";
@@ -10,6 +11,10 @@ import {
   FEE_TYPES, LANGUAGES, PAYMENT_METHODS, day, looksEnglish, money, splitOutcomes, validity,
 } from "@/lib/catalog";
 import type { AdmissionRequirementPublic, Installment, ProgramCurriculum, TuitionFeePublic } from "@/types/api";
+
+function ProgramsBackLink() {
+  return <Link href="/programs" className="action-back"><BackArrow /><span>Toutes les formations</span></Link>;
+}
 
 /** Frais de scolarité cumulés sur la durée de la formation, si chaque année a un tarif publié. */
 function tuitionEstimate(fees: TuitionFeePublic[], years: number | null): { amount: number; currency: string } | null {
@@ -38,7 +43,7 @@ export default function ProgramDetailPage() {
   }, [p]);
 
   if (loading) return <DetailSkeleton />;
-  if (error || !p) return (<><Link href="/programs" className="back">← Toutes les formations</Link>{error && <ErrorBanner error={error} onRetry={reload} />}</>);
+  if (error || !p) return (<><ProgramsBackLink />{error && <ErrorBanner error={error} onRetry={reload} />}</>);
 
   const byCategory = (cat: string) => p.admission_requirements.filter((r) => r.category === cat);
   const showStudyYear = p.tuition_fees.some((f) => f.study_year != null);
@@ -56,7 +61,7 @@ export default function ProgramDetailPage() {
 
   return (
     <>
-      <Link href="/programs" className="back">← Toutes les formations</Link>
+      <ProgramsBackLink />
       <div className="hero program-hero">
         <div>
           <div className="row"><SchoolMark code={p.school} /><span className="tag">{p.level}</span></div>

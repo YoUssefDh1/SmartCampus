@@ -355,7 +355,7 @@ export default function ChatBox({
             <Link href="/programs" className="btn btn-sm">Consulter les formations</Link>
           </div>
         )}
-        {restoring && <div className="chat-status" role="status">Chargement de votre conversation…</div>}
+        {restoring && <div className="chat-status loading-status" role="status">Chargement de votre conversation…</div>}
         {sending && <div className="chat-status" role="status">L&apos;assistant prépare une réponse…</div>}
         <div ref={messageEnd} />
       </div>

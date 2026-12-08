@@ -11,6 +11,7 @@ import { candidateEquivalenceApi, preregistrationReviewApi } from "@/lib/api/ser
 import { preregStatusLabel, preregStatusTone } from "@/lib/candidate/status";
 import { formatDay, formatSlot } from "@/lib/dates";
 import { formatGrade, formatPhone } from "@/lib/format";
+import { notifyError } from "@/components/ui/Snackbar";
 import { useSession } from "@/lib/auth/useSession";
 import type {
   EquivalenceReport, PreregistrationDecisionStatus, PreregistrationReview, PreregistrationReviewItem,
@@ -181,7 +182,7 @@ export default function PreregistrationReviews() {
       {error && <ErrorBanner error={error} onRetry={() => void load()} />}
 
       {loading && items.length === 0 ? (
-        <p className="muted" role="status">Chargement des demandes…</p>
+        <p className="muted loading-status" role="status">Chargement des demandes…</p>
       ) : items.length === 0 ? (
         <p className="card empty">
           {query ? `Aucune demande ne correspond à « ${query} ».` : status === "open" ? "Aucune demande en attente : tout est à jour." : "Aucune demande dans cet état."}
@@ -351,7 +352,9 @@ function ReviewDossier({ id, canDecide, onClose, onDecided, neighbours, onNaviga
       setAcknowledged(false);
       onDecided();
     } catch (caught) {
-      setError(toApiError(caught));
+      const error = toApiError(caught);
+      setError(error);
+      notifyError(error);
     } finally {
       setSaving(false);
     }
@@ -364,7 +367,9 @@ function ReviewDossier({ id, canDecide, onClose, onDecided, neighbours, onNaviga
       setNotice("Décision annulée : le dossier est revenu à l'étape précédente.");
       onDecided();
     } catch (caught) {
-      setError(toApiError(caught));
+      const error = toApiError(caught);
+      setError(error);
+      notifyError(error);
     } finally {
       setSaving(false);
     }
@@ -400,7 +405,7 @@ function ReviewDossier({ id, canDecide, onClose, onDecided, neighbours, onNaviga
         </button>
       </nav>
       {error && <ErrorBanner error={error} />}
-      {!dossier && !error && <p className="muted" role="status">Chargement du dossier…</p>}
+      {!dossier && !error && <p className="muted loading-status" role="status">Chargement du dossier…</p>}
       {dossier && (
         <div className="dossier-view review-dossier">
           <div className="review-dossier-head">
@@ -477,7 +482,7 @@ function ReviewDossier({ id, canDecide, onClose, onDecided, neighbours, onNaviga
               {dossier.documents.map((document) => (
                 <li key={document.id}>
                   <span>{document.original_filename}<span className="muted small"> · {DOC_TYPES[document.doc_type] ?? document.doc_type} · {formatDay(document.created_at)}</span></span>
-                  <button className="btn btn-light btn-sm" type="button" onClick={() => void download(document.id, document.original_filename)}>
+                  <button className="btn btn-light btn-sm action-download" type="button" onClick={() => void download(document.id, document.original_filename)}>
                     Télécharger
                   </button>
                 </li>

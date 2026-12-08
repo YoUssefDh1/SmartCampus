@@ -1,12 +1,17 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import ErrorBanner from "@/components/ErrorBanner";
+import { SchoolLogo } from "@/components/SchoolMark";
+import { notify } from "@/components/ui/Snackbar";
 import { ApiError } from "@/lib/api/errors";
 import { signIn, signUp } from "@/lib/auth/actions";
 import { authApi } from "@/lib/api/services";
 import { landingFor, safeNext, sessionStore } from "@/lib/auth/session";
+import { SCHOOLS } from "@/lib/schools";
+import AccessLink from "./AccessLink";
+import { commitAccessForm } from "./authNavigation";
 
 // Même règle que le backend (PASSWORD_MIN_LENGTH).
 export const PASSWORD_MIN_LENGTH = 8;
@@ -77,6 +82,10 @@ export default function AuthForm({ mode, next: requestedNext }: { mode: Mode; ne
   const [forgotOpen, setForgotOpen] = useState(false);
   const register = mode === "register";
 
+  useLayoutEffect(() => {
+    commitAccessForm(register ? "/register" : "/login");
+  }, [register]);
+
   // Arrivé depuis un lien de réinitialisation expiré : le formulaire de demande est déjà ouvert.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("forgot") === "1") setForgotOpen(true);
@@ -106,6 +115,7 @@ export default function AuthForm({ mode, next: requestedNext }: { mode: Mode; ne
     setError(null);
     try {
       const user = register ? await signUp(fullName, email, password) : await signIn(email, password);
+      notify(register ? "Votre compte candidat a été créé." : "Connexion réussie.");
       router.replace(landingFor(user.role, next));
     } catch (caught) {
       setError(caught instanceof ApiError ? caught : new ApiError(0, "UNKNOWN", "Une erreur est survenue. Réessayez."));
@@ -114,110 +124,115 @@ export default function AuthForm({ mode, next: requestedNext }: { mode: Mode; ne
     }
   }
 
-  // Arrivé ici depuis l'espace candidat : on dit pourquoi, et on offre la création de compte à égalité.
+  // Le paramètre de retour reste le même dans les deux modes.
   const forDossier = !register && !!next?.startsWith("/candidate");
 
   return (
-    <section className="auth-page">
-      <div className="auth-panel">
-        <h1>{register ? "Créer un compte candidat" : forDossier ? "Accédez à votre dossier" : "Connexion"}</h1>
-        <p className="muted">
-          {register
-            ? "Votre compte vous permet de déposer vos relevés de notes et de suivre votre candidature."
-            : forDossier
-              ? "Connectez-vous pour reprendre votre candidature. Première visite ? Créez votre compte en une minute."
-              : "Connectez-vous à votre espace candidat ou responsable."}
-        </p>
-
-        {error && (
-          <ErrorBanner error={error} action={!register && error.code === "INVALID_CREDENTIALS" ? (
-            <button type="button" className="link-button" onClick={() => { setForgotOpen(true); setError(null); }}>
-              Mot de passe oublié ? Recevoir un lien pour en choisir un nouveau
-            </button>
-          ) : undefined} />
-        )}
-
-        <form className="auth-form" onSubmit={submit} noValidate>
-          {register && (
-            <label className="field">
-              Prénom et nom
-              <input
-                id="auth-name"
-                name="name"
-                autoComplete="name"
-                required
-                minLength={3}
-                aria-invalid={fieldErrors.name ? true : undefined}
-                aria-describedby={fieldErrors.name ? "auth-name-error" : undefined}
-                value={fullName}
-                onChange={(event) => { setFullName(event.target.value); setFieldErrors(({ name: _, ...rest }) => rest); }}
-              />
-              {fieldErrors.name && <span id="auth-name-error" className="field-error">{fieldErrors.name}</span>}
-            </label>
-          )}
-          <label className="field">
-            Adresse e-mail
-            <input
-              name="email"
-              type="email"
-              autoComplete="email"
-              inputMode="email"
-              required
-              id="auth-email"
-              aria-invalid={fieldErrors.email ? true : undefined}
-              aria-describedby={fieldErrors.email ? "auth-email-error" : undefined}
-              value={email}
-              onChange={(event) => { setEmail(event.target.value); setFieldErrors(({ email: _, ...rest }) => rest); }}
-            />
-            {fieldErrors.email && <span id="auth-email-error" className="field-error">{fieldErrors.email}</span>}
-          </label>
-          <div className="field">
-            <label htmlFor="auth-password">Mot de passe</label>
-            <input
-              id="auth-password"
-              aria-invalid={fieldErrors.password ? true : undefined}
-              name="password"
-              type="password"
-              autoComplete={register ? "new-password" : "current-password"}
-              required
-              minLength={register ? PASSWORD_MIN_LENGTH : undefined}
-              aria-describedby={[fieldErrors.password && "auth-password-error", register && "password-rule"].filter(Boolean).join(" ") || undefined}
-              value={password}
-              onChange={(event) => { setPassword(event.target.value); setFieldErrors(({ password: _, ...rest }) => rest); }}
-            />
-            {fieldErrors.password && <span id="auth-password-error" className="field-error">{fieldErrors.password}</span>}
-            {register && (
-              <span id="password-rule" className="hint">{PASSWORD_MIN_LENGTH} caractères minimum.</span>
-            )}
-            {!register && <ForgotPassword email={email} open={forgotOpen} onToggle={setForgotOpen} />}
-          </div>
-          {register && (
-            <p className="muted small auth-legal">
-              Votre compte sert à suivre votre candidature. Ce que nous enregistrons et vos droits :{" "}
-              <Link href="/confidentialite" target="_blank" className="inline-link">données personnelles</Link>.
+    <section className="auth-access" data-auth-mode={mode} aria-labelledby="auth-title">
+      <aside className="auth-admission" aria-labelledby="auth-admission-title">
+        <div className="auth-admission-logos">
+          {SCHOOLS.map((school) => <SchoolLogo key={school.code} code={school.code} height={46} />)}
+        </div>
+        <h2 id="auth-admission-title">Votre parcours d’admission</h2>
+        <ol className="auth-admission-steps" role="list">
+          <li><span aria-hidden="true">1</span> Choisir une formation</li>
+          <li><span aria-hidden="true">2</span> Déposer ses documents</li>
+          <li><span aria-hidden="true">3</span> Suivre son dossier</li>
+        </ol>
+      </aside>
+      <div className="auth-access-pane">
+        <nav className="auth-modes" aria-label="Accès au compte">
+          <span className="auth-mode-indicator" aria-hidden="true" />
+          <AccessLink href={withNext("/login", next)} scroll={false} aria-current={!register ? "page" : undefined}>Connexion</AccessLink>
+          <AccessLink href={withNext("/register", next)} scroll={false} aria-current={register ? "page" : undefined}>Créer un compte</AccessLink>
+        </nav>
+        <div className="auth-content">
+          <div className="auth-intro">
+            <h1 id="auth-title">{register ? "Créer votre compte candidat" : forDossier ? "Accéder à votre dossier" : "Accéder à votre espace"}</h1>
+            <p className="muted">
+              {register
+                ? "Votre compte vous permet de déposer vos relevés de notes et de suivre votre candidature."
+                : forDossier
+                  ? "Connectez-vous pour reprendre votre candidature."
+                  : "Connectez-vous à votre espace candidat ou responsable."}
             </p>
-          )}
-          <button className="btn auth-submit" type="submit" disabled={busy}>
-            {busy
-              ? (register ? "Création du compte…" : "Connexion…")
-              : (register ? "Créer mon compte" : "Se connecter")}
-          </button>
-        </form>
-
-        {forDossier ? (
-          <div className="auth-switch">
-            <Link href={withNext("/register", next)} className="btn btn-secondary auth-submit">
-              Créer un compte candidat
-            </Link>
           </div>
-        ) : (
-          <p className="auth-switch">
-            {register ? "Vous avez déjà un compte ? " : "Pas encore de compte ? "}
-            <Link href={withNext(register ? "/login" : "/register", next)}>
-              {register ? "Se connecter" : "Créer un compte candidat"}
-            </Link>
-          </p>
-        )}
+
+          {error && (
+            <ErrorBanner error={error} action={!register && error.code === "INVALID_CREDENTIALS" ? (
+              <button type="button" className="link-button" onClick={() => { setForgotOpen(true); setError(null); }}>
+                Mot de passe oublié ? Recevoir un lien pour en choisir un nouveau
+              </button>
+            ) : undefined} />
+          )}
+
+          <form className="auth-form" onSubmit={submit} noValidate>
+            {register && (
+              <label className="field">
+                Prénom et nom
+                <input
+                  id="auth-name"
+                  name="name"
+                  autoComplete="name"
+                  required
+                  minLength={3}
+                  aria-invalid={fieldErrors.name ? true : undefined}
+                  aria-describedby={fieldErrors.name ? "auth-name-error" : undefined}
+                  value={fullName}
+                  onChange={(event) => { setFullName(event.target.value); setFieldErrors(({ name: _, ...rest }) => rest); }}
+                />
+                {fieldErrors.name && <span id="auth-name-error" className="field-error">{fieldErrors.name}</span>}
+              </label>
+            )}
+            <label className="field">
+              Adresse e-mail
+              <input
+                name="email"
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                required
+                id="auth-email"
+                aria-invalid={fieldErrors.email ? true : undefined}
+                aria-describedby={fieldErrors.email ? "auth-email-error" : undefined}
+                value={email}
+                onChange={(event) => { setEmail(event.target.value); setFieldErrors(({ email: _, ...rest }) => rest); }}
+              />
+              {fieldErrors.email && <span id="auth-email-error" className="field-error">{fieldErrors.email}</span>}
+            </label>
+            <div className="field">
+              <label htmlFor="auth-password">Mot de passe</label>
+              <input
+                id="auth-password"
+                aria-invalid={fieldErrors.password ? true : undefined}
+                name="password"
+                type="password"
+                autoComplete={register ? "new-password" : "current-password"}
+                required
+                minLength={register ? PASSWORD_MIN_LENGTH : undefined}
+                aria-describedby={[fieldErrors.password && "auth-password-error", register && "password-rule"].filter(Boolean).join(" ") || undefined}
+                value={password}
+                onChange={(event) => { setPassword(event.target.value); setFieldErrors(({ password: _, ...rest }) => rest); }}
+              />
+              {fieldErrors.password && <span id="auth-password-error" className="field-error">{fieldErrors.password}</span>}
+              {register && (
+                <span id="password-rule" className="hint">{PASSWORD_MIN_LENGTH} caractères minimum.</span>
+              )}
+              {!register && <ForgotPassword email={email} open={forgotOpen} onToggle={setForgotOpen} />}
+            </div>
+            {register && (
+              <p className="muted small auth-legal">
+                Votre compte sert à suivre votre candidature. Ce que nous enregistrons et vos droits :{" "}
+                <Link href="/confidentialite" target="_blank" className="inline-link">données personnelles</Link>.
+              </p>
+            )}
+            <button className="btn auth-submit" type="submit" disabled={busy} aria-busy={busy || undefined}>
+              {busy
+                ? (register ? "Création du compte…" : "Connexion…")
+                : (register ? "Créer mon compte" : "Se connecter")}
+            </button>
+          </form>
+        </div>
       </div>
     </section>
   );

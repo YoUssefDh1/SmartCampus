@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import RequireAccount from "@/components/auth/RequireAccount";
 import { SchoolLogo } from "@/components/SchoolMark";
+import AnimatedCount from "@/components/ui/AnimatedCount";
 import { appointmentsApi, candidateEquivalenceApi, catalogApi, preregistrationReviewApi } from "@/lib/api/services";
 import { roleLabel, toolsFor, type StaffTool } from "@/lib/auth/roles";
 import { useSession } from "@/lib/auth/useSession";
@@ -109,8 +110,11 @@ function ManagerHome() {
               <Link href={tool.href} className="card link-card stack staff-tool" key={tool.href}>
                 <h2 className="card-title">{tool.title}</h2>
                 <p className="muted" style={{ margin: 0 }}>{tool.description}</p>
-                <p className={`staff-tool-status${status?.urgent ? " staff-tool-status-urgent" : ""}`} aria-live="polite">
-                  {status === undefined ? "Chargement…" : status?.text ?? "Ouvrir l'outil"}
+                <p
+                  className={`staff-tool-status${status === undefined ? " loading-status" : ""}${status?.urgent ? " staff-tool-status-urgent" : ""}`}
+                  aria-live="polite"
+                >
+                  {status ? <AnimatedCount key={status.text} text={status.text} /> : status === undefined ? "Chargement…" : "Ouvrir l'outil"}
                 </p>
                 <span className="staff-tool-open">
                   Ouvrir

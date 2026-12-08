@@ -70,7 +70,7 @@ export default function CandidateDecision() {
         <p>La décision revient toujours à un responsable de l&apos;établissement, jamais à l&apos;assistant.</p>
       </div>
       {error && <ErrorBanner error={error} onRetry={() => void load()} />}
-      {requests === null && !error && <p className="muted small" role="status">Chargement de vos demandes…</p>}
+      {requests === null && !error && <p className="muted small loading-status" role="status">Chargement de vos demandes…</p>}
       {requests?.length === 0 && (
         <section className="card empty-action">
           <p>Aucune demande envoyée pour l&apos;instant.</p>

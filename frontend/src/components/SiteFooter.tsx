@@ -32,7 +32,7 @@ export default function SiteFooter() {
         </div>
         {SCHOOLS.map((school) => (
           <address className="site-footer-school" key={school.code}>
-            <SchoolLogo code={school.code} height={44} />
+            <SchoolLogo code={school.code} height={56} loading="lazy" />
             <a href={`mailto:${school.email}`}>{school.email}</a>
             <a href={`tel:${school.tel}`}>{school.phone}</a>
             {school.address && <span>{school.address}</span>}

@@ -5,13 +5,10 @@
 export interface SchoolBrand {
   code: "IIT" | "ISB";
   name: string;
-  /** Logo complet (emblème + nom), pour les grandes surfaces claires. */
+  /** Logo institutionnel fourni par l’établissement. */
   logo: string;
-  /** Emblème seul, pour repérer l'école à petite taille. */
-  emblem: string;
-  /** Largeur / hauteur des deux images, pour réserver leur place avant chargement. */
+  /** Largeur / hauteur, pour réserver sa place avant le chargement. */
   logoRatio: number;
-  emblemRatio: number;
   email: string;
   phone: string;
   tel: string;
@@ -21,12 +18,12 @@ export interface SchoolBrand {
 export const SCHOOLS: SchoolBrand[] = [
   {
     code: "IIT", name: "Institut International de Technologie",
-    logo: "/brand/iit-logo.png", emblem: "/brand/iit-emblem.png", logoRatio: 433 / 240, emblemRatio: 150 / 160,
+    logo: "/brand/iit-logo.png", logoRatio: 270 / 148,
     email: "info@iit.tn", phone: "+216 74 465 020", tel: "+21674465020", address: null,
   },
   {
     code: "ISB", name: "International School of Business",
-    logo: "/brand/isb-logo.png", emblem: "/brand/isb-emblem.png", logoRatio: 350 / 240, emblemRatio: 123 / 160,
+    logo: "/brand/isb-logo.png", logoRatio: 230 / 148,
     email: "info@isb.ens.tn", phone: "+216 74 248 222", tel: "+21674248222", address: "Route de Tunis Km 10, Sfax",
   },
 ];

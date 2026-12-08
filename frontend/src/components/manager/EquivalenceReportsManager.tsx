@@ -284,7 +284,7 @@ export default function EquivalenceReportsManager() {
       </div>
 
       {loading && reports.length === 0 ? (
-        <p className="muted" role="status">Chargement des pré-analyses…</p>
+        <p className="muted loading-status" role="status">Chargement des pré-analyses…</p>
       ) : shown.length === 0 && needle ? (
         <p className="card empty">Aucune pré-analyse ne correspond à « {search.trim()} ».</p>
       ) : reports.length === 0 ? (

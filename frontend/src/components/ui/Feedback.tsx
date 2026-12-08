@@ -1,6 +1,5 @@
 "use client";
-// Confirmations et notifications des écrans de gestion, appelables depuis n'importe quel
-// gestionnaire : `await confirmAction(...)` et `notify(...)`. <FeedbackHost /> les affiche.
+// Confirmations des écrans de gestion.
 import { useEffect, useState } from "react";
 import Modal from "./Modal";
 
@@ -13,7 +12,6 @@ interface ConfirmRequest {
 }
 
 let showConfirm: ((request: ConfirmRequest) => void) | null = null;
-let showNotice: ((message: string) => void) | null = null;
 
 export function confirmAction(options: Omit<ConfirmRequest, "resolve">): Promise<boolean> {
   if (!showConfirm) {
@@ -24,25 +22,13 @@ export function confirmAction(options: Omit<ConfirmRequest, "resolve">): Promise
   return new Promise((resolve) => open({ ...options, resolve }));
 }
 
-export function notify(message: string) {
-  showNotice?.(message);
-}
-
 export default function FeedbackHost() {
   const [request, setRequest] = useState<ConfirmRequest | null>(null);
-  const [notice, setNotice] = useState<{ id: number; message: string } | null>(null);
 
   useEffect(() => {
     showConfirm = setRequest;
-    showNotice = (message) => setNotice({ id: Date.now(), message });
-    return () => { showConfirm = null; showNotice = null; };
+    return () => { showConfirm = null; };
   }, []);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 3500);
-    return () => clearTimeout(timer);
-  }, [notice]);
 
   function answer(ok: boolean) {
     request?.resolve(ok);
@@ -62,9 +48,6 @@ export default function FeedbackHost() {
           </div>
         </Modal>
       )}
-      <div className="notice-region" role="status" aria-live="polite">
-        {notice && <div className="notice" key={notice.id}>{notice.message}</div>}
-      </div>
     </>
   );
 }
