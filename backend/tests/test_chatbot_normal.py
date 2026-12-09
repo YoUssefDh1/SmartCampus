@@ -342,8 +342,8 @@ def test_history_recall_cites_previous_source_without_llm(monkeypatch):
     )
 
 
-def test_factual_followup_without_retrieved_sources_still_calls_llm(monkeypatch):
-    """Question factuelle sans source récupérée : le LLM est appelé, pas de sources."""
+def test_factual_question_without_retrieved_sources_gets_backend_answer(monkeypatch):
+    """Question factuelle sans passage fiable : phrase fixe du Backend, sans appel au LLM."""
     calls = []
 
     async def fake_generate_reply(messages):
@@ -378,9 +378,9 @@ def test_factual_followup_without_retrieved_sources_still_calls_llm(monkeypatch)
         chat_service.send_message(ChatRequest(message="Quelle est la date d'admission ?"), "guest-id")
     )
 
-    assert len(calls) == 1
+    assert calls == []
     assert response.sources == []
-    assert "No relevant official-document excerpts" in calls[0][0]["content"]
+    assert response.reply == chat_service.no_source_sentence("fr")
 
 
 # --------------------------------------------------------------------------- nettoyage de la réponse (_clean_reply)

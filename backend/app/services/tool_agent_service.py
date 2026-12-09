@@ -48,6 +48,32 @@ class ToolStep:
     reply: str | None = None
     # Phrase ajoutée après la réponse du LLM (rappel du parcours en cours, connexion requise).
     reminder: str = ""
+    # Conseil de formulation tiré des règles (« demander quel programme »), sans donnée officielle.
+    hint: str = ""
+    # Détail de formation demandé (frais, conditions…) sans formation identifiable : question
+    # écrite par le Backend, utilisée si les passages trouvés ne sont que des fiches de formation.
+    program_question: str = ""
+
+    @property
+    def contributes(self) -> bool:
+        """L'étape apporte-t-elle au LLM une donnée ou une consigne d'outil (résultat, refus,
+        confirmation) ? Le simple conseil `hint` ne compte pas : sans passage fiable, une
+        question loin des documents reçoit la réponse explicite « non trouvé »."""
+        return bool(self.directive or self.tools_used or self.confirmation_question
+                    or self.pending_action or self.reply is not None)
+
+
+def off_topic_search(call: tools.ToolCall, result: tools.ToolResult) -> bool:
+    """Recherche choisie par le LLM qui ne répond pas à la question.
+
+    Les règles n'ont reconnu aucun besoin de formation ; si le modèle lance quand même une
+    recherche sans sujet, ou dont le sujet ne correspond à aucune formation, le résultat est
+    la liste générale du catalogue : elle ne répond pas à « fama transport … ? » et pousserait
+    le LLM à présenter une réponse inventée comme tirée du catalogue.
+    """
+    if call.selected_by != "llm" or call.name != "rechercher_formations":
+        return False
+    return not call.arguments.get("query") or result.text.startswith(tools.NO_MATCHING_PROGRAM)
 
 
 WORKFLOW_TOOLS = {"preparer_preinscription", "lister_creneaux", "preparer_rendezvous"}
@@ -90,6 +116,43 @@ def load_catalog(conn: psycopg.Connection) -> list[tools.CatalogProgram]:
     page = programs_service.list_programs(conn, size=MAX_CATALOG_PROGRAMS)
     return [tools.CatalogProgram(id=p.id, code=p.code, name=p.name, school=p.school,
                                  institution_name=p.institution_name) for p in page.items]
+
+
+_PROGRAM_SUBJECTS = {
+    tool_selection.NEED_FEES: ("Les frais de scolarité dépendent", "Tuition fees depend"),
+    tool_selection.NEED_ADMISSION: ("Les conditions d'admission dépendent", "Admission requirements depend"),
+    tool_selection.NEED_CURRICULUM: ("Le programme d'études dépend", "The curriculum depends"),
+}
+MAX_LISTED_IN_QUESTION = 15
+
+
+def program_question(need: str | None, schools: list[str], catalog: list[tools.CatalogProgram],
+                     language: str) -> str:
+    """« Quelles sont les conditions d'admission ? » sans formation : on demande laquelle, avec
+    les formations de l'école citée, ou la liste des écoles. Écrit par le Backend, sans LLM."""
+    english = language == "en"
+    subject = _PROGRAM_SUBJECTS.get(need, ("Cette information dépend", "This information depends"))
+    one_school = len(schools) == 1
+    if english:
+        lines = [f"{subject[1]} on the program: which program are you interested in"
+                 + ("?" if one_school else ", and at which school?")]
+    else:
+        lines = [f"{subject[0]} de la formation : laquelle vous intéresse"
+                 + (" ?" if one_school else ", et dans quelle école ?")]
+    if one_school:
+        programs = [p for p in catalog if p.school == schools[0]][:MAX_LISTED_IN_QUESTION]
+        if programs:
+            lines.append(f"\nPrograms at {schools[0]}:" if english
+                         else f"\nFormations proposées par {schools[0]} :")
+            lines += [f"- {program.name}" for program in programs]
+    else:
+        names = {}
+        for program in catalog:
+            names.setdefault(program.school, program.institution_name)
+        if names:
+            lines.append("\nOur schools:" if english else "\nNos écoles :")
+            lines += [f"- {school}" + (f" ({name})" if name else "") for school, name in sorted(names.items())]
+    return "\n".join(lines)
 
 
 def tool_directive(result: tools.ToolResult) -> str:
@@ -296,7 +359,7 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
                 and settings.agent_tool_llm_fallback and tool_selection.worth_asking_llm(message)):
             call = await tool_selection.select_with_llm(message, catalog, settings=settings)
 
-        step = ToolStep(directive=decision.hint)
+        step = ToolStep(hint=decision.hint)
         if decision.login_required:
             step.reminder = tools.login_required_reply(decision.need, language, intent=False)
         elif _workflow_active(state) and (call is None or call.name not in WORKFLOW_TOOLS):
@@ -305,6 +368,9 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
         if call is None:
             if decision.next_action:
                 step.next_action = decision.next_action
+            if decision.hint == tool_selection.CLARIFY_HINT:
+                schools = tool_selection.mentioned_schools(f"{message} {search_query or ''}", catalog)
+                step.program_question = program_question(decision.need, schools, catalog, language)
             return step
         tool = tools.TOOLS.get(call.name)
         if tool is None:
@@ -377,6 +443,12 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
             step.agent_run_id = _log_run(connect, conversation, started, action_call, "pending_confirmation")
             return step
 
+        if off_topic_search(call, result):
+            # Tracé, mais ni transmis au LLM ni compté comme source : la réponse se fait comme
+            # si aucun outil n'avait servi (réponse explicite « non trouvé » sans passage RAG).
+            step.agent_run_id = _log_run(connect, conversation, started, call, "success",
+                                         "résultat écarté : recherche hors sujet")
+            return step
         step.directive += tool_directive(result)
         step.tools_used = [result.name]
         step.next_action = decision.next_action or result.next_action

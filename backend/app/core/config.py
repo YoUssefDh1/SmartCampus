@@ -66,7 +66,10 @@ class Settings(BaseSettings):
     rag_embedding_model: str = "nomic-embed-text-v2-moe"
     rag_documents_dir: str = "data/knowledge_base"
     rag_top_k: int = Field(default=4, gt=0, le=20)
-    rag_min_similarity: float = Field(default=0.25, ge=-1, le=1)
+    # Seuil mesuré sur data/rag_eval (questions fr/en/tunisien/arabizi) : les questions
+    # couvertes par les documents obtiennent au moins 0,60, les questions hors sujet
+    # restent presque toutes sous 0,48. Sous ce seuil, aucun passage n'est jugé fiable.
+    rag_min_similarity: float = Field(default=0.5, ge=-1, le=1)
     # Reformule le message (tunisien, arabizi, question de suivi) en requête française
     # autonome avant la recherche ; la recherche combine message original et reformulation.
     rag_query_rewrite: bool = True

@@ -454,6 +454,20 @@ def _lexical_terms(text: str) -> set[str]:
     return terms
 
 
+def program_page_name(chunk: RetrievedChunk) -> str | None:
+    """Nom de la formation d'une fiche (« iit-big-data-analyse-donnees-admission.md » ->
+    « big data analyse donnees »), ou None pour un document général (« conditions générales
+    de frais », guide téléversé…)."""
+    stem = Path(chunk.origin or chunk.source_path or "").stem
+    if not stem or _humanize_source_title(stem) == stem:
+        return None
+    return " ".join(stem.casefold().split("-")[1:-1])
+
+
+def is_program_page(chunk: RetrievedChunk) -> bool:
+    return program_page_name(chunk) is not None
+
+
 def _humanize_source_title(title: str) -> str:
     parts = title.casefold().split("-")
     # Fichiers nommés « <établissement>-<formation>-<type>.md », quel que soit l'établissement.

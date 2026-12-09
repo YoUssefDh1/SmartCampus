@@ -157,6 +157,12 @@ def _words(text: str) -> set[str]:
     return {ALIASES.get(word, word) for word in re.findall(r"\w+", normalize(text))}
 
 
+def distinctive_words(text: str) -> set[str]:
+    """Mots qui désignent une formation précise (« big », « data », « cybersecurite »), sans les
+    mots courants (« licence », « génie », « de »…)."""
+    return _words(text) - STOP_WORDS - GENERIC_WORDS
+
+
 def detect_need(text: str | None) -> str | None:
     if not text:
         return None
@@ -246,6 +252,15 @@ def _search_arguments(texts: list[str | None], catalog: list[CatalogProgram]) ->
     return {"query": query, "school": schools[0] if len(schools) == 1 else None}
 
 
+def _only_program_of_school(texts: list[str | None], catalog: list[CatalogProgram]) -> list[CatalogProgram]:
+    """« Les frais à l'ISA ? » : une école qui n'a qu'une formation désigne cette formation."""
+    schools = mentioned_schools(" ".join(text for text in texts if text), catalog)
+    if len(schools) != 1:
+        return []
+    programs = [program for program in catalog if program.school == schools[0]]
+    return programs if len(programs) == 1 else []
+
+
 # --------------------------------------------------------------------------- décision par règles
 
 def decide(message: str, search_query: str | None, history: list[dict],
@@ -290,6 +305,8 @@ def decide(message: str, search_query: str | None, history: list[dict],
         return Decision(need, ToolCall("rechercher_formations", _search_arguments(texts, catalog)))
 
     if need in TOOL_FOR_NEED:
+        if not programs:
+            programs = _only_program_of_school(texts, catalog)
         if programs:
             return Decision(need, ToolCall(TOOL_FOR_NEED[need], {"program_id": str(programs[0].id)}))
         return Decision(need, None, next_action="ask_question", hint=CLARIFY_HINT)
@@ -346,10 +363,13 @@ def parse_selection(raw: str, catalog: list[CatalogProgram]) -> ToolCall | None:
         query = data.get("query")
         school = data.get("school")
         schools = {program.school.casefold(): program.school for program in catalog}
-        return ToolCall(name, {
-            "query": query.strip()[:100] if isinstance(query, str) and query.strip() else None,
-            "school": schools.get(school.strip().casefold()) if isinstance(school, str) else None,
-        }, "llm")
+        query = query.strip()[:100] if isinstance(query, str) and query.strip() else None
+        school = schools.get(school.strip().casefold()) if isinstance(school, str) else None
+        if query and query.casefold() in schools:
+            # Le modèle met parfois le nom de l'école comme mot-clé (« IIT ») : c'est un filtre
+            # d'école, pas un sujet de formation.
+            school, query = school or schools[query.casefold()], None
+        return ToolCall(name, {"query": query, "school": school}, "llm")
     return ToolCall(name, {}, "llm")
 
 

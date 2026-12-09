@@ -10,6 +10,7 @@ from app.agents.language import CONFIDENT_THRESHOLD, LanguageDetection, detect_l
 from app.agents.profile import to_chat_language
 from app.agents.prompts import SYSTEM_PROMPT
 from app.agents.query_rewriter import rewrite_search_query
+from app.agents.tool_selection import distinctive_words, normalize
 from app.core.config import Settings, get_settings
 from app.core.security import ChatPrincipal
 from app.db.session import get_dict_connection
@@ -17,7 +18,7 @@ from app.schemas.chat import ChatRequest, ChatResponse
 from app.services import memory_service, tool_agent_service
 from app.services.guest_service import check_guest_message_allowed
 from app.services.llm_service import generate_reply
-from app.services.rag_service import RetrievedChunk, retrieve
+from app.services.rag_service import RetrievedChunk, program_page_name, retrieve
 
 
 _HISTORY_RECALL_PATTERNS = (
@@ -207,6 +208,81 @@ def _should_rewrite_query(settings: Settings, detection: LanguageDetection, prio
     return not (detection.language == "fr" and not prior_history)
 
 
+_GREETING_OR_ACK = re.compile(
+    r"\b(?:bonjour|bonsoir|salut|merci|hello|hi|thanks|thank you|aslema|ahla|ya3tik saha|y3aychek|"
+    r"ok|okay|d accord|parfait|super|عسلامة|السلام|شكرا|يعطيك الصحة)\b"
+)
+# Mots qui ouvrent une question (français, anglais, tunisien en arabizi ou en arabe), sur le
+# texte normalisé. « ou » et « qui » en sont exclus : trop souvent conjonction ou relatif.
+_QUESTION_WORD = re.compile(
+    r"\b(?:quel|quels|quelle|quelles|combien|comment|pourquoi|quand|quoi|est ce|existe t il|"
+    r"y a t il|what|how|which|when|where|who|why|is there|are there|do you|does|can i|"
+    r"chnowa|chneya|chnia|chnou|kifech|kifach|9adech|9adeh|wa9tech|chkoun|win|fama|famma|"
+    r"شنوة|شنو|قداش|كيفاش|وقتاش|شكون|وين|فما|كم|كيف|متى|هل)\b"
+)
+
+
+def _asks_for_information(message: str) -> bool:
+    """Le message est-il une vraie question (et pas bonjour, merci, ni une simple déclaration) ?"""
+    words = re.findall(r"\w+", message)
+    normalized = normalize(message)
+    if _GREETING_OR_ACK.search(normalized) and len(words) <= 5:
+        return False
+    return "?" in message or "؟" in message or _QUESTION_WORD.search(normalized) is not None
+
+
+def _no_source_fallback(
+    *,
+    rag_enabled: bool,
+    sources: list[RetrievedChunk],
+    tool_step: tool_agent_service.ToolStep,
+    history_recall: bool,
+    message: str,
+) -> bool:
+    """Une vraie question, sans passage fiable ni apport de l'étape outils.
+
+    Une consigne d'outil (permission refusée, confirmation, programme à préciser) demande
+    encore le LLM : seul le cas où rien n'a été trouvé reçoit la phrase fixe.
+    """
+    return (rag_enabled and not sources and not tool_step.contributes and not history_recall
+            and _asks_for_information(message))
+
+
+def _only_unnamed_program_pages(sources: list[RetrievedChunk], texts: list[str | None]) -> bool:
+    """Tous les passages sont des fiches de formation, et la question n'en nomme aucune.
+
+    Les règles n'ont reconnu aucune formation du catalogue, mais certaines fiches (« Big Data »)
+    n'y figurent pas : si la question cite la formation d'une fiche trouvée, le LLM répond.
+    """
+    asked = set().union(*(distinctive_words(text) for text in texts if text))
+    for source in sources:
+        name = program_page_name(source)
+        if name is None or distinctive_words(name) & asked:
+            return False
+    return True
+
+
+def no_source_sentence(language: str, *, ask_program: bool = False) -> str:
+    """Phrase écrite par le Backend quand aucun document officiel ne répond (pas par le LLM).
+
+    `ask_program` : la question porte sur un détail de formation (frais, conditions…) sans
+    nommer la formation ; on invite à la préciser plutôt que de clore la discussion.
+    """
+    if language == "en":
+        if ask_program:
+            return ("I could not find this information in the official documents. If your question "
+                    "is about one of our programs, tell me which program and which school, and I "
+                    "will give you the official information.")
+        return ("I could not find this information in the official documents. Please contact the "
+                "school's admissions office to confirm it.")
+    if ask_program:
+        return ("Je n'ai pas trouvé cette information dans les documents officiels. Si votre question "
+                "porte sur une de nos formations, précisez laquelle et dans quelle école : je vous "
+                "donnerai les informations officielles.")
+    return ("Je n'ai pas trouvé cette information dans les documents officiels : contactez le service "
+            "des admissions de l'école pour la confirmer.")
+
+
 def _rag_directive(
     sources: list[RetrievedChunk],
     rag_enabled: bool,
@@ -375,6 +451,27 @@ async def send_message(request: ChatRequest, principal: ChatPrincipal | str) -> 
         if tool_step.confirmation_question:
             reply = f"{reply}\n\n{tool_step.confirmation_question}"
 
+    if (reply is None and tool_step.program_question and sources and not tool_step.contributes
+            and _only_unnamed_program_pages(sources, [request.message, search_query])):
+        # « Quelles sont les conditions d'admission ? » sans formation : les passages trouvés
+        # sont les fiches d'une formation prise au hasard. Le LLM répondrait sur celle-là ;
+        # le Backend demande plutôt laquelle. (Un document général, lui, peut répondre.)
+        reply, sources = tool_step.program_question, []
+        if tool_step.reminder:
+            reply = f"{reply}\n\n{tool_step.reminder}"
+
+    if reply is None and _no_source_fallback(
+        rag_enabled=settings.rag_enabled, sources=sources, tool_step=tool_step,
+        history_recall=history_recall, message=request.message,
+    ):
+        # Tâche RAG 3 : une vraie question, mais aucun passage fiable (score sous
+        # RAG_MIN_SIMILARITY) ni donnée d'un outil. La réponse est une phrase fixe du
+        # Backend : pas d'appel au LLM, donc rien d'inventé.
+        reply = no_source_sentence(detection.language,
+                                   ask_program=bool(tool_step.program_question))
+        if tool_step.reminder:
+            reply = f"{reply}\n\n{tool_step.reminder}"
+
     if reply is None:
         # La consigne de langue vient en dernier : les petits modèles suivent surtout la
         # fin du prompt, et les extraits (en français) placés avant l'emporteraient sinon.
@@ -385,6 +482,7 @@ async def send_message(request: ChatRequest, principal: ChatPrincipal | str) -> 
                              settings.rag_enabled,
                              history_recall=history_recall,
                          )
+                         + tool_step.hint
                          + tool_step.directive
                          + _profile_directive(profile_draft)
                          + _language_directive(

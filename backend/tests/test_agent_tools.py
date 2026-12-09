@@ -121,6 +121,31 @@ def test_question_without_program_asks_which_one():
     assert "which program" in decision.hint
 
 
+def test_school_with_a_single_program_names_that_program():
+    dna = CatalogProgram(UUID(int=5), "DNA-ARCH", "Diplôme National d'Architecte", "ISA")
+    catalog = [*CATALOG, dna]
+    fees = decide("Quels sont les frais à l'ISA ?", None, [], catalog)
+    assert fees.call == ToolCall("frais_scolarite", {"program_id": str(dna.id)})
+    # L'IIT a plusieurs formations : on demande toujours laquelle.
+    assert decide("Quels sont les frais à l'IIT ?", None, [], catalog).call is None
+
+
+def test_program_question_lists_the_programs_of_the_school_or_the_schools():
+    catalog = [CatalogProgram(p.id, p.code, p.name, p.school,
+                              "Institut International de Technologie" if p.school == "IIT"
+                              else "International School of Business") for p in CATALOG]
+    at_isb = tool_agent_service.program_question(NEED_ADMISSION, ["ISB"], catalog, "fr")
+    assert at_isb.startswith("Les conditions d'admission dépendent de la formation : laquelle vous intéresse ?")
+    assert "- Licence en sciences de gestion" in at_isb and "- Master professionnel en finance" in at_isb
+    assert "génie informatique" not in at_isb
+
+    anywhere = tool_agent_service.program_question(NEED_FEES, [], catalog, "en")
+    assert anywhere.startswith("Tuition fees depend on the program: which program are you interested in, "
+                               "and at which school?")
+    assert "- IIT (Institut International de Technologie)" in anywhere
+    assert "- ISB (International School of Business)" in anywhere
+
+
 def test_two_programs_are_compared():
     decision = decide("Comparer la licence en gestion et le master finance", None, [], CATALOG)
     assert decision.call.name == "comparer_formations"
@@ -169,6 +194,31 @@ def test_llm_choice_is_checked_before_use():
     assert parse_selection('{"tool": "frais_scolarite", "program_code": "XX"}', CATALOG) is None
     assert parse_selection('{"tool": "comparer_formations", "program_codes": ["MP-FIN"]}', CATALOG) is None
     assert parse_selection("je ne sais pas", CATALOG) is None
+
+
+def test_school_name_given_as_search_keyword_becomes_the_school_filter():
+    assert parse_selection('{"tool": "rechercher_formations", "query": "IIT", "school": null}', CATALOG) == \
+        ToolCall("rechercher_formations", {"query": None, "school": "IIT"}, "llm")
+    assert parse_selection('{"tool": "rechercher_formations", "query": "finance", "school": "isb"}',
+                           CATALOG) == ToolCall("rechercher_formations", {"query": "finance", "school": "ISB"}, "llm")
+
+
+def test_off_topic_search_chosen_by_the_llm_is_set_aside():
+    listing = tools.ToolResult("rechercher_formations", "catalog",
+                               "Formations trouvées dans le catalogue officiel (4) :", "ask_question")
+    no_match = tools.ToolResult("rechercher_formations", "catalog",
+                                f"{tools.NO_MATCHING_PROGRAM} à « transport ».", "ask_question")
+    by_llm = lambda **args: ToolCall("rechercher_formations", {"query": None, "school": None, **args}, "llm")
+    by_rules = ToolCall("rechercher_formations", {"query": None, "school": "ISB"}, "rules")
+
+    # « fama transport mel IIT … ? » : liste générale ou sujet sans formation -> écartée.
+    assert tool_agent_service.off_topic_search(by_llm(school="IIT"), listing)
+    assert tool_agent_service.off_topic_search(by_llm(query="transport"), no_match)
+    # Une vraie recherche du modèle, ou un choix des règles (besoin reconnu), est gardée.
+    assert not tool_agent_service.off_topic_search(by_llm(query="finance"), listing)
+    assert not tool_agent_service.off_topic_search(by_rules, listing)
+    fees = ToolCall("frais_scolarite", {"program_id": str(MP_FIN.id)}, "llm")
+    assert not tool_agent_service.off_topic_search(fees, listing)
 
 
 def test_llm_selection_sends_tools_and_catalog(monkeypatch):

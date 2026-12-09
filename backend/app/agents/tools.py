@@ -213,6 +213,9 @@ def _program_line(program) -> str:
 
 # --------------------------------------------------------------------------- outils du catalogue
 
+NO_MATCHING_PROGRAM = "Aucune formation du catalogue ne correspond"
+
+
 def search_programs(conn: psycopg.Connection, arguments: dict, _context: ToolContext) -> str:
     query = (arguments.get("query") or "").strip()[:100] or None
     school = (arguments.get("school") or "").strip().upper()[:10] or None
@@ -221,7 +224,7 @@ def search_programs(conn: psycopg.Connection, arguments: dict, _context: ToolCon
     overview = False
     if query and not page.items:
         # Aucun résultat pour ce mot-clé : on montre quand même tout le catalogue (sans les présentations).
-        lines.append(f"Aucune formation du catalogue ne correspond à « {query} ».")
+        lines.append(f"{NO_MATCHING_PROGRAM} à « {query} ».")
         page = programs_service.list_programs(conn, school=school, size=MAX_OVERVIEW_PROGRAMS)
         overview = True
         if page.items:
