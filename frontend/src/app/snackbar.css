@@ -84,11 +84,11 @@ body .snackbar button.snackbar-dismiss:not(:disabled) {
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
-  background: var(--control-yellow);
-  color: var(--control-ink);
+  background: transparent;
+  color: var(--muted);
   cursor: pointer;
 }
-body .snackbar button.snackbar-dismiss:is(:hover, :focus-visible):not(:disabled) { background: var(--control-yellow-hover); }
+body .snackbar button.snackbar-dismiss:is(:hover, :focus-visible):not(:disabled) { background: var(--snackbar-soft); color: var(--text); }
 
 /* Fil du temps restant : la souris sur la notification le fige, comme le compte à rebours. */
 .snackbar-progress {

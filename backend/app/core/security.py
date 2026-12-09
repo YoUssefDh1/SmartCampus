@@ -7,8 +7,8 @@ Pour le personnel, le rôle et l'école sont relus dans app_user : un compte dé
 l'accès immédiatement.
 
 Mode démo (AUTH_DEV_MODE=true ET ENVIRONMENT=development) : sans jeton, l'en-tête
-`X-Dev-Role` (admin, iit_manager, isb_manager...) simule un utilisateur. Pour un responsable,
-l'école est déduite du rôle (iit_manager -> IIT). À désactiver dès que /auth/login existe.
+`X-Dev-Role` (admin, iit_manager, 2i2s_manager...) simule un utilisateur. Pour un responsable,
+l'école est déduite du rôle (iit_manager -> IIT, 2i2s_manager -> 2I2S). À désactiver dès que /auth/login existe.
 """
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -35,15 +35,18 @@ class Role(str, Enum):
     CANDIDATE = "candidate"
     IIT_MANAGER = "iit_manager"
     ISB_MANAGER = "isb_manager"
+    HEALTH_MANAGER = "2i2s_manager"
+    ARCHITECTURE_MANAGER = "isa_manager"
     INTERVIEWER = "interviewer"
     ADVISOR = "advisor"
     DIRECTION = "direction"
     ADMIN = "admin"
 
 
-MANAGER_ROLES = (Role.IIT_MANAGER, Role.ISB_MANAGER)
+# Responsables académiques : un par établissement, limité à son école (préfixe du rôle).
+MANAGER_ROLES = (Role.IIT_MANAGER, Role.ISB_MANAGER, Role.HEALTH_MANAGER, Role.ARCHITECTURE_MANAGER)
 # Gestion du catalogue : responsables académiques (leur école) et administrateur (toutes les écoles).
-CATALOG_WRITE_ROLES = (Role.IIT_MANAGER, Role.ISB_MANAGER, Role.ADMIN)
+CATALOG_WRITE_ROLES = (*MANAGER_ROLES, Role.ADMIN)
 # Consultation interne du catalogue (brouillons compris).
 CATALOG_READ_ROLES = (*CATALOG_WRITE_ROLES, Role.DIRECTION)
 
@@ -285,7 +288,7 @@ def get_current_actor(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
     x_dev_role: Role | None = Header(
         None, include_in_schema=get_settings().dev_auth_enabled,
-        description="Mode démo uniquement : rôle simulé (admin, iit_manager, isb_manager...)"),
+        description="Mode démo uniquement : rôle simulé (admin, iit_manager, 2i2s_manager...)"),
     x_dev_user_id: UUID | None = Header(
         None, include_in_schema=get_settings().dev_auth_enabled,
         description="Mode démo uniquement (optionnel) : identifiant d'un compte app_user existant"),

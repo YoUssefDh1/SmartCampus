@@ -14,6 +14,8 @@ CURRENT_YEAR = f"{TODAY.year}-{TODAY.year + 1}" if TODAY.month >= 9 else f"{TODA
 ADMIN = {"X-Dev-Role": "admin"}
 IIT = {"X-Dev-Role": "iit_manager"}
 ISB = {"X-Dev-Role": "isb_manager"}
+HEALTH = {"X-Dev-Role": "2i2s_manager"}
+ARCHITECTURE = {"X-Dev-Role": "isa_manager"}
 DIRECTION = {"X-Dev-Role": "direction"}
 CANDIDATE = {"X-Dev-Role": "candidate"}
 INTERVIEWER = {"X-Dev-Role": "interviewer"}

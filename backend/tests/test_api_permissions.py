@@ -15,8 +15,9 @@ import jwt
 import pytest
 
 from app.core.config import get_settings
-from tests.helpers import (ADMIN, ADVISOR, API, CANDIDATE, CURRENT_YEAR, DIRECTION, IIT, INTERVIEWER, ISB,
-                           assert_error, code, make_curriculum, make_fee, make_plan, make_program, seed_program)
+from tests.helpers import (ADMIN, ADVISOR, API, ARCHITECTURE, CANDIDATE, CURRENT_YEAR, DIRECTION, HEALTH, IIT,
+                           INTERVIEWER, ISB, assert_error, code, make_curriculum, make_fee, make_plan, make_program,
+                           seed_program)
 
 pytestmark = pytest.mark.usefixtures("catalog_cleanup")
 X, Y = str(uuid.uuid4()), str(uuid.uuid4())
@@ -145,6 +146,22 @@ def test_listes_filtrees_sur_l_ecole_du_responsable(client, path):
     assert client.get(f"{API}/catalog/{path}", headers=IIT, params={"school": "ISB"}).json()["total"] == 0
     assert {i["school"] for i in client.get(f"{API}/catalog/{path}", headers=DIRECTION,
                                             params={"size": 100}).json()["items"]} >= {"IIT", "ISB"}
+
+
+@pytest.mark.parametrize("headers, school", [(HEALTH, "2I2S"), (ARCHITECTURE, "ISA")])
+def test_responsables_2i2s_et_isa_limites_a_leur_ecole(client, isb, headers, school):
+    # Leur propre école : ils y créent une formation, qui lui est rattachée d'office.
+    own = make_program(client, headers=headers)
+    assert own["school"] == school
+    listed = client.get(f"{API}/catalog/programs", headers=headers, params={"size": 100}).json()["items"]
+    assert listed and {p["school"] for p in listed} == {school}
+    # Les autres écoles leur restent fermées, même en le demandant.
+    assert client.get(f"{API}/catalog/programs", headers=headers, params={"school": "IIT"}).json()["total"] == 0
+    assert_error(client.get(f"{API}/catalog/programs/{isb['program']}", headers=headers), 403, "FORBIDDEN")
+    assert_error(client.patch(f"{API}/catalog/programs/{own['id']}", headers=headers,
+                              json={"institution_id": isb["institution_id"]}), 403, "FORBIDDEN")
+    # Et réciproquement : un responsable IIT ne voit pas leur formation.
+    assert_error(client.get(f"{API}/catalog/programs/{own['id']}", headers=IIT), 403, "FORBIDDEN")
 
 
 def test_responsable_ne_peut_pas_deplacer_ni_creer_dans_une_autre_ecole(client, isb):

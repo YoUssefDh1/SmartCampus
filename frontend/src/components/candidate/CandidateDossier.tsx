@@ -9,7 +9,7 @@ import CandidateDocuments from "@/components/candidate/CandidateDocuments";
 import CandidateEquivalenceComparison from "@/components/candidate/CandidateEquivalenceComparison";
 import CandidatePreregistration from "@/components/candidate/CandidatePreregistration";
 import ErrorBanner from "@/components/ErrorBanner";
-import { SchoolLogo } from "@/components/SchoolMark";
+import { SchoolContact, SchoolLogo } from "@/components/SchoolMark";
 import { ApiError } from "@/lib/api/errors";
 import { onDossierChanged, openDossierStep } from "@/lib/candidate/dossierEvents";
 import { BOOKABLE, FINAL_STATUSES, LIVE_STATUSES, preregStatusLabel } from "@/lib/candidate/status";
@@ -281,8 +281,8 @@ export default function CandidateDossier() {
 }
 
 /**
- * Aide toujours visible au bas du dossier : qui contacter (l'école de la formation demandée, ou les
- * deux tant qu'aucune demande n'est envoyée), les termes du parcours, et l'assistant.
+ * Aide toujours visible au bas du dossier : qui contacter (l'école de la formation demandée, ou
+ * toutes tant qu'aucune demande n'est envoyée), les termes du parcours, et l'assistant.
  */
 function DossierHelp({ school }: { school: string | null }) {
   const brand = schoolBrand(school);
@@ -293,7 +293,7 @@ function DossierHelp({ school }: { school: string | null }) {
         <h2 id="dossier-help-title">Une question sur votre dossier ?</h2>
         <p className="muted">
           {brand
-            ? <>Le service des admissions de l&apos;{brand.code} répond aux questions sur votre demande.</>
+            ? <>Le service des admissions {brand.of} répond aux questions sur votre demande.</>
             : <>Chaque établissement répond aux questions sur ses formations.</>}
           {" "}Pour une question générale, <Link href="/chat" className="inline-link">demandez à l&apos;assistant</Link>.
         </p>
@@ -313,8 +313,7 @@ function DossierHelp({ school }: { school: string | null }) {
         {contacts.map((contact) => (
           <li key={contact.code}>
             <SchoolLogo code={contact.code} height={40} />
-            <a href={`mailto:${contact.email}`}>{contact.email}</a>
-            <a href={`tel:${contact.tel}`}>{contact.phone}</a>
+            <SchoolContact school={contact} />
           </li>
         ))}
       </ul>

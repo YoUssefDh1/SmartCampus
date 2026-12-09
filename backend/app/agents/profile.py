@@ -27,11 +27,16 @@ INTERESTS: dict[str, tuple[str, ...]] = {
     "Gestion": ("gestion", "management", "business", "finance", "comptabilité", "comptabilite", "marketing", "économie", "economie"),
     "Génie Civil": ("civil", "construction", "btp", "bâtiment", "batiment", "travaux"),
     "Génie Industriel": ("industriel", "industrie", "mécanique", "mecanique", "électromécanique", "electromecanique", "robotique"),
+    "Santé": ("santé", "sante", "infirmier", "infirmière", "infirmiere", "infirmiers", "soins", "paramédical", "paramedical"),
+    "Architecture": ("architecture", "architecte", "urbanisme", "urbaniste"),
 }
 
 INSTITUTIONS: dict[str, tuple[str, ...]] = {
     "IIT": ("iit", "institut international de technologie"),
     "ISB": ("isb", "international school of business"),
+    "2I2S": ("2i2s", "institut international des sciences de sante",
+             "institut international des sciences de santé"),
+    "ISA": ("isa", "international school of architecture"),
 }
 
 

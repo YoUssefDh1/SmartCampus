@@ -2,7 +2,7 @@
 programmes pédagogiques, matières. Les tarifs et conditions d'admission sont dans
 tuition_admission_service.py.
 
-Portée : un responsable (iit_manager / isb_manager) ne voit et ne modifie que les formations de son
+Portée : un responsable (iit_manager, isb_manager, 2i2s_manager, isa_manager) ne voit et ne modifie que les formations de son
 école ; l'administrateur voit tout ; la direction consulte sans modifier. Chaque écriture est tracée
 dans audit_log.
 """

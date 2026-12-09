@@ -17,6 +17,7 @@ from app.core.config import get_settings  # noqa: E402
 from app.services.rag_service import (  # noqa: E402
     ingest_documents,
     ingest_fingerprint,
+    prune_missing_files,
     store_ingest_fingerprint,
     stored_ingest_fingerprint,
 )
@@ -34,8 +35,12 @@ async def run(documents_dir: str | None, if_changed: bool) -> None:
         result = await ingest_documents(settings=settings)
     except FileNotFoundError as exc:
         raise SystemExit(str(exc)) from exc
+    # Fichiers renommés ou supprimés : leurs anciens passages ne doivent plus être cités.
+    pruned = await asyncio.to_thread(prune_missing_files, settings)
     await asyncio.to_thread(store_ingest_fingerprint, settings, fingerprint)
     print(f"Ingested {result.chunks} chunks from {settings.rag_documents_dir}.")
+    if pruned:
+        print(f"Removed {pruned} passage(s) of files no longer in the folder.")
     if result.problems:
         # Unreadable documents are skipped instead of stopping the whole index.
         print(f"{len(result.problems)} document(s) need attention:")

@@ -109,6 +109,18 @@ def test_extract_profile_genie_civil():
     assert "Génie Civil" in signals["interests"]
 
 
+def test_extract_profile_sciences_infirmieres_2i2s():
+    signals = extract_profile_signals("Je voudrais devenir infirmière, la licence du 2I2S m'intéresse")
+    assert "Santé" in signals["interests"]
+    assert "2I2S" in signals["target_institutions"]
+
+
+def test_extract_profile_architecture_isa():
+    signals = extract_profile_signals("I want to study architecture at the International School of Architecture")
+    assert "Architecture" in signals["interests"]
+    assert "ISA" in signals["target_institutions"]
+
+
 def test_extract_profile_empty():
     signals = extract_profile_signals("Bonjour")
     assert signals == {"interests": [], "target_institutions": []}

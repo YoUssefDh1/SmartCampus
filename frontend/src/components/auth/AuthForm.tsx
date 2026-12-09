@@ -3,13 +3,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import ErrorBanner from "@/components/ErrorBanner";
-import { SchoolLogo } from "@/components/SchoolMark";
 import { notify } from "@/components/ui/Snackbar";
 import { ApiError } from "@/lib/api/errors";
 import { signIn, signUp } from "@/lib/auth/actions";
 import { authApi } from "@/lib/api/services";
 import { landingFor, safeNext, sessionStore } from "@/lib/auth/session";
-import { SCHOOLS } from "@/lib/schools";
 import AccessLink from "./AccessLink";
 import { commitAccessForm } from "./authNavigation";
 
@@ -130,9 +128,6 @@ export default function AuthForm({ mode, next: requestedNext }: { mode: Mode; ne
   return (
     <section className="auth-access" data-auth-mode={mode} aria-labelledby="auth-title">
       <aside className="auth-admission" aria-labelledby="auth-admission-title">
-        <div className="auth-admission-logos">
-          {SCHOOLS.map((school) => <SchoolLogo key={school.code} code={school.code} height={46} />)}
-        </div>
         <h2 id="auth-admission-title">Votre parcours d’admission</h2>
         <ol className="auth-admission-steps" role="list">
           <li><span aria-hidden="true">1</span> Choisir une formation</li>

@@ -2,8 +2,7 @@ import Link from "next/link";
 import HomeApplySteps from "@/components/HomeApplySteps";
 import SchoolDirectory from "@/components/SchoolDirectory";
 import { SchoolLogo } from "@/components/SchoolMark";
-import { SCHOOLS } from "@/lib/schools";
-import CampusGallery from "@/components/CampusGallery";
+import { SCHOOLS, schoolsSentence } from "@/lib/schools";
 
 function ArrowIcon() {
   return (
@@ -28,7 +27,7 @@ export default function Home() {
         <div className="home-copy">
           <h1 id="home-title">Trouvez la formation qui vous <span className="home-title-mark">correspond</span>.</h1>
           <p className="home-intro">
-            Consultez les formations de l&apos;IIT et de l&apos;ISB, leurs conditions d&apos;admission et leurs
+            Consultez les formations {schoolsSentence("of")}, leurs conditions d&apos;admission et leurs
             frais, ou posez vos questions à l&apos;assistant d&apos;orientation. Il comprend le français,
             l&apos;anglais, le tunisien et l&apos;arabizi, et cite les documents sur lesquels il s&apos;appuie.
           </p>
@@ -71,9 +70,7 @@ export default function Home() {
         </svg>
       </section>
 
-      <CampusGallery />
       <HomeApplySteps />
-
       <SchoolDirectory />
     </div>
   );

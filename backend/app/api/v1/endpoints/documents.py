@@ -1,4 +1,4 @@
-"""Gestion des documents officiels IIT/ISB et de leurs versions."""
+"""Gestion des documents officiels des établissements et de leurs versions."""
 
 from typing import Annotated
 from uuid import UUID

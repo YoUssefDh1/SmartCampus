@@ -21,6 +21,20 @@
     "password": "demo1234"
   },
   {
+    "email": "manager.2i2s@smartcampus.tn",
+    "full_name": "Manager 2I2S",
+    "role": "2i2s_manager",
+    "school_scope": "2i2s",
+    "password": "demo1234"
+  },
+  {
+    "email": "manager.isa@smartcampus.tn",
+    "full_name": "Manager ISA",
+    "role": "isa_manager",
+    "school_scope": "isa",
+    "password": "demo1234"
+  },
+  {
     "email": "interviewer@smartcampus.tn",
     "full_name": "Recruteur Jury",
     "role": "interviewer",

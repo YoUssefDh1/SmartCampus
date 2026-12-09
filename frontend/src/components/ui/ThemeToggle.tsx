@@ -2,14 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import { colorPreference, themeStorageKey } from "./theme";
+
+const prefers = (query: string) => typeof window.matchMedia === "function" && window.matchMedia(query).matches;
 const isDark = () => (document.documentElement.dataset.theme ??
-  (window.matchMedia(colorPreference).matches ? "dark" : "light")) === "dark";
+  (prefers(colorPreference) ? "dark" : "light")) === "dark";
 
 export default function ThemeToggle() {
   const [dark, setDark] = useState(false);
   const transitioning = useRef(false);
 
   useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
     const media = window.matchMedia(colorPreference);
     const sync = () => {
       const root = document.documentElement;
@@ -31,7 +34,7 @@ export default function ThemeToggle() {
       setDark(next === "dark");
       try { localStorage.setItem(themeStorageKey, next); } catch {}
     };
-    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!document.startViewTransition || prefers("(prefers-reduced-motion: reduce)")) {
       apply();
       return;
     }

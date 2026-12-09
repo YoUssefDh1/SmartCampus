@@ -9,7 +9,6 @@ import Modal from "@/components/ui/Modal";
 import BackLink from "@/components/manager/BackLink";
 import { formatDay, formatSlot } from "@/lib/dates";
 import { formatGrade, formatPhone } from "@/lib/format";
-import { notifyError } from "@/components/ui/Snackbar";
 
 const ASSESSMENTS: { value: InterviewAssessment; label: string; hint: string }[] = [
   { value: "favorable", label: "Favorable", hint: "Le profil correspond à la formation." },
@@ -164,7 +163,6 @@ export default function InterviewerAppointments() {
     } catch (caught) {
       const error = toApiError(caught);
       setError(error);
-      notifyError(error);
       return false;
     } finally {
       setWorking(false);

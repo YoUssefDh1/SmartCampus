@@ -6,10 +6,8 @@ import RequireAccount from "@/components/auth/RequireAccount";
 import { SchoolLogo } from "@/components/SchoolMark";
 import AnimatedCount from "@/components/ui/AnimatedCount";
 import { appointmentsApi, candidateEquivalenceApi, catalogApi, preregistrationReviewApi } from "@/lib/api/services";
-import { roleLabel, toolsFor, type StaffTool } from "@/lib/auth/roles";
+import { roleLabel, STAFF_ROLES as STAFF, toolsFor, type StaffTool } from "@/lib/auth/roles";
 import { useSession } from "@/lib/auth/useSession";
-
-const STAFF = ["admin", "iit_manager", "isb_manager", "direction", "interviewer", "advisor"];
 
 export default function ManagerPage() {
   return (

@@ -6,7 +6,7 @@ from uuid import UUID
 import psycopg
 
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, UnprocessableError
-from app.core.security import Actor, Role
+from app.core.security import MANAGER_ROLES, Actor, Role
 from app.schemas.common import Page
 from app.schemas.preregistration import (
     PreregistrationDraftInput,
@@ -320,8 +320,8 @@ def withdraw(conn: psycopg.Connection, actor: Actor, preregistration_id: UUID) -
 
 # --- Staff review queue ---------------------------------------------------------------------
 
-_REVIEW_READ_ROLES = (Role.IIT_MANAGER, Role.ISB_MANAGER, Role.ADMIN, Role.DIRECTION, Role.ADVISOR)
-_REVIEW_WRITE_ROLES = (Role.IIT_MANAGER, Role.ISB_MANAGER, Role.ADMIN)
+_REVIEW_READ_ROLES = (*MANAGER_ROLES, Role.ADMIN, Role.DIRECTION, Role.ADVISOR)
+_REVIEW_WRITE_ROLES = (*MANAGER_ROLES, Role.ADMIN)
 DECISION_UNDO_WINDOW = timedelta(minutes=10)
 DECISION_UNDO_STATUSES = ("validated", "complement_required", "accepted", "rejected")
 _OPEN_STATUSES = ("submitted", "qcm_completed", "validated", "interview_scheduled", "interviewed",

@@ -20,11 +20,6 @@
   background: #0B2A5B;
   color: #e2ecfa;
 }
-.auth-admission-logos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-5); }
-.auth-admission-logos .school-logo {
-  height: 46px;
-  filter: drop-shadow(0 0 1px rgb(255 255 255 / .78));
-}
 .auth-admission h2 {
   max-inline-size: 12ch;
   color: #fff;
@@ -134,7 +129,6 @@
     gap: var(--space-3);
     border-radius: calc(var(--access-radius) - 1px) calc(var(--access-radius) - 1px) 0 0;
   }
-  .auth-admission-logos .school-logo { height: 33px; }
   .auth-admission h2 { max-inline-size: none; font-size: 1.4rem; }
   .auth-admission-steps { display: none; }
   .auth-access-pane { min-height: 35rem; }
@@ -153,7 +147,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .auth-access { --access-shift: -10px; }
   .auth-access[data-auth-mode=register] { --access-shift: 10px; }
-  .auth-access .auth-content:not(:focus-within) {
+  .auth-access .auth-content:not(:focus-within, [data-access-entered]) {
     animation: access-content-in 300ms var(--motion-ease) backwards;
   }
   :root[data-access-transition] {

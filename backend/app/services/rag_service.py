@@ -693,6 +693,26 @@ async def ingest_documents(*, settings: Settings | None = None) -> IngestResult:
     return result
 
 
+def prune_missing_files(settings: Settings | None = None) -> int:
+    """Drop the passages of knowledge-base files that were renamed or deleted.
+
+    Only folder files (no `document_id`) are concerned; a file still on disk keeps its passages
+    even if it could not be read this time. Run by the ingestion command, against the real
+    folder: never call it with a temporary folder on a shared database.
+    """
+    config = settings or get_settings()
+    root = _knowledge_base_path(config)
+    if not root.is_dir():
+        return 0
+    present = [path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file()]
+    with psycopg.connect(_database_url(config)) as connection:
+        cursor = connection.execute(
+            "DELETE FROM rag_chunks WHERE document_id IS NULL AND NOT (source_path = ANY(%s))",
+            (present,),
+        )
+        return cursor.rowcount
+
+
 async def index_document(
     document_id: UUID,
     *,

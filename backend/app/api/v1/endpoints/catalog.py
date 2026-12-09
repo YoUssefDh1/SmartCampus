@@ -1,7 +1,7 @@
 """Routes « Gestion des formations » (Membre 3) : responsables académiques et administrateur.
 
 Formations, spécialités, programmes pédagogiques, matières : ajouter, consulter, modifier,
-supprimer, rechercher, filtrer. Un responsable IIT/ISB ne voit et ne modifie que son école.
+supprimer, rechercher, filtrer. Un responsable d'établissement ne voit et ne modifie que son école.
 """
 from typing import Literal
 from uuid import UUID
@@ -44,7 +44,7 @@ def list_institutions(_: Actor = Depends(reader), conn: psycopg.Connection = Dep
 @router.get("/programs", response_model=Page[ProgramOut], summary="Rechercher et filtrer les formations")
 def list_programs(
     q: str | None = Query(None, description="Nom, code, description, diplôme, débouchés"),
-    school: str | None = Query(None, description="IIT ou ISB (admin / direction)"),
+    school: str | None = Query(None, description="Code de l'établissement : IIT, ISB, 2I2S, ISA (admin / direction)"),
     cycle: Cycle | None = None,
     level: str | None = Query(None, description="Libellé du cycle : Préparatoire, Ingénierie..."),
     language: str | None = Query(None, description="fr, en, ar"),

@@ -53,6 +53,9 @@ export function startAccessTransition(from: string, to: string, navigate: () => 
   void transition.updateCallbackDone.catch(() => {});
   void transition.finished.catch(() => {}).finally(() => {
     pending = undefined;
+    // The transition already brought the new form in: without this mark, removing the
+    // attribute would start the CSS entrance animation again on the live form (a twitch).
+    document.querySelector<HTMLElement>(".auth-access .auth-content")?.setAttribute("data-access-entered", "");
     delete root.dataset.accessTransition;
   });
   return true;

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SchoolLogo } from "@/components/SchoolMark";
-import { SCHOOLS } from "@/lib/schools";
+import { SCHOOLS, schoolsSentence } from "@/lib/schools";
 
 export default function NotFound() {
   return (
@@ -13,7 +13,7 @@ export default function NotFound() {
         </ul>
         <div>
           <h1 id="not-found-title"><span className="sr-only">Erreur 404. </span>Page introuvable</h1>
-          <p>Le lien a peut-être changé. Retrouvez votre chemin depuis l’accueil ou consultez les formations de l’IIT et de l’ISB.</p>
+          <p>Le lien a peut-être changé. Retrouvez votre chemin depuis l’accueil ou consultez les formations {schoolsSentence("of")}.</p>
         </div>
         <div className="not-found-actions">
           <Link href="/" className="btn btn-gold">Retour à l&apos;accueil</Link>

@@ -176,7 +176,7 @@ class ProgramUpdate(PatchModel):
 class ProgramOut(BaseModel):
     id: UUID
     institution_id: UUID
-    school: str = Field(description="Code de l'école (IIT, ISB)")
+    school: str = Field(description="Code de l'école (IIT, ISB, 2I2S, ISA)")
     institution_name: str
     code: str
     name: str

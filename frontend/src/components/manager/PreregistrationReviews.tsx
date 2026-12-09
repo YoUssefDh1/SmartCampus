@@ -11,14 +11,14 @@ import { candidateEquivalenceApi, preregistrationReviewApi } from "@/lib/api/ser
 import { preregStatusLabel, preregStatusTone } from "@/lib/candidate/status";
 import { formatDay, formatSlot } from "@/lib/dates";
 import { formatGrade, formatPhone } from "@/lib/format";
-import { notifyError } from "@/components/ui/Snackbar";
+import { MANAGER_ROLES } from "@/lib/auth/roles";
 import { useSession } from "@/lib/auth/useSession";
 import type {
   EquivalenceReport, PreregistrationDecisionStatus, PreregistrationReview, PreregistrationReviewItem,
 } from "@/types/api";
 
 const SIZE = 20;
-const WRITE_ROLES = ["admin", "iit_manager", "isb_manager"];
+const WRITE_ROLES = ["admin", ...MANAGER_ROLES];
 
 const FILTERS: { value: string; label: string; counted?: boolean }[] = [
   { value: "open", label: "En cours", counted: true },
@@ -354,7 +354,6 @@ function ReviewDossier({ id, canDecide, onClose, onDecided, neighbours, onNaviga
     } catch (caught) {
       const error = toApiError(caught);
       setError(error);
-      notifyError(error);
     } finally {
       setSaving(false);
     }
@@ -369,7 +368,6 @@ function ReviewDossier({ id, canDecide, onClose, onDecided, neighbours, onNaviga
     } catch (caught) {
       const error = toApiError(caught);
       setError(error);
-      notifyError(error);
     } finally {
       setSaving(false);
     }

@@ -28,4 +28,13 @@ describe("landingFor", () => {
     expect(landingFor("iit_manager", "/manager/preregistrations?dossier=1")).toBe("/manager/preregistrations?dossier=1");
     expect(landingFor("iit_manager", "/programs/abc")).toBe("/programs/abc");
   });
+
+  it("treats the 2I2S and ISA managers like the other school managers", () => {
+    for (const role of ["2i2s_manager", "isa_manager"]) {
+      expect(landingFor(role, null)).toBe("/manager");
+      expect(landingFor(role, "/candidate")).toBe("/manager");
+      expect(landingFor(role, "/manager/catalog")).toBe("/manager/catalog");
+      expect(landingFor(role, "/manager/equivalence-reports")).toBe("/manager/equivalence-reports");
+    }
+  });
 });

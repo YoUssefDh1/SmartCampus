@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import AccountDeletion from "@/components/auth/AccountDeletion";
+import { SCHOOLS, schoolsSentence } from "@/lib/schools";
 
 export const metadata: Metadata = { title: "Données personnelles" };
 
@@ -9,8 +10,9 @@ export default function PrivacyPage() {
     <article className="prose legal">
       <h1>Vos données personnelles</h1>
       <p>
-        SmartCampus vous aide à vous orienter et à déposer une préinscription auprès de l&apos;IIT ou de
-        l&apos;ISB. Cette page explique quelles informations sont enregistrées et à quoi elles servent.
+        SmartCampus vous aide à vous orienter et à déposer une préinscription auprès d&apos;un des
+        établissements du campus : {schoolsSentence()}. Cette page explique quelles informations sont
+        enregistrées et à quoi elles servent.
       </p>
 
       <h2>Ce que nous enregistrons</h2>
@@ -25,9 +27,9 @@ export default function PrivacyPage() {
 
       <h2>Qui les traite</h2>
       <p>
-        L&apos;établissement auquel vous adressez votre demande (IIT ou ISB). Seul son personnel les consulte :
-        responsables académiques, chargés d&apos;entretiens et direction. Un responsable de l&apos;IIT ne voit
-        pas les demandes adressées à l&apos;ISB, et inversement.
+        L&apos;établissement auquel vous adressez votre demande. Seul son personnel les consulte :
+        responsables académiques, chargés d&apos;entretiens et direction. Le responsable d&apos;un établissement
+        ne voit pas les demandes adressées aux autres.
       </p>
 
       <h2>À quoi elles servent</h2>
@@ -54,9 +56,21 @@ export default function PrivacyPage() {
       <p>
         La loi organique n° 2004-63 du 27 juillet 2004 sur la protection des données à caractère personnel
         vous permet d&apos;accéder à vos informations, de les faire corriger et de vous opposer à leur
-        traitement. Écrivez à l&apos;établissement concerné : <a href="mailto:info@iit.tn">info@iit.tn</a>{" "}
-        pour l&apos;IIT, <a href="mailto:info@isb.ens.tn">info@isb.ens.tn</a> pour l&apos;ISB. Vous pouvez aussi
-        saisir l&apos;Instance nationale de protection des données personnelles (INPDP).
+        traitement. Écrivez à l&apos;établissement concerné :
+      </p>
+      <ul>
+        {SCHOOLS.map((school) => (
+          <li key={school.code}>
+            {school.name} ({school.code}) :{" "}
+            {school.email ? <a href={`mailto:${school.email}`}>{school.email}</a>
+              : school.website ? <a href={school.website} rel="noopener noreferrer" target="_blank">
+                  {school.website.replace(/^https?:\/\//, "")}</a>
+              : "par l'intermédiaire de son service des admissions"}
+          </li>
+        ))}
+      </ul>
+      <p>
+        Vous pouvez aussi saisir l&apos;Instance nationale de protection des données personnelles (INPDP).
       </p>
       <p>
         Vous pouvez supprimer vos documents un par un depuis votre dossier, retirer une demande tant

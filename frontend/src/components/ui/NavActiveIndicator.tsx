@@ -26,6 +26,8 @@ export default function NavActiveIndicator() {
       node.dataset.positioned = "";
     }
 
+    // Sans ces observateurs (anciens navigateurs, tests), le soulignement CSS par lien reste en place.
+    if (typeof MutationObserver === "undefined" || typeof ResizeObserver === "undefined") return;
     const changes = new MutationObserver(align);
     const resize = new ResizeObserver(align);
     changes.observe(nav, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-current"] });

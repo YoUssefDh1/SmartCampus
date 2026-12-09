@@ -1,6 +1,8 @@
-"""Génère la migration du catalogue officiel à partir de la base de connaissances RAG.
+"""Génère les migrations du catalogue officiel à partir de la base de connaissances RAG.
 
-    python -m scripts.build_official_catalog            # écrit migrations/007_official_catalog.sql
+    python -m scripts.build_official_catalog            # écrit migrations/007_official_catalog.sql (IIT, ISB)
+    python -m scripts.build_official_catalog 012        # écrit migrations/012_catalog_2i2s.sql (2I2S)
+    python -m scripts.build_official_catalog 013        # écrit migrations/013_catalog_isa.sql (ISA)
 
 Les fiches de data/knowledge_base (brochure, admission, programme) sont la source : présentation,
 débouchés et plans d'études en sont extraits ; les métadonnées qui demandent un choix (code,
@@ -69,6 +71,8 @@ class Prog:
     specs: list[Spec] = field(default_factory=list)
     fees: tuple[int, int] | None = None  # (TND, EUR) frais de scolarité 1re année
     intro: str | None = None             # présentation quand la fiche n'a pas d'« Objectif »
+    registration: bool = False           # droits d'inscription (800 TND / 800 EUR) publiés sans frais de scolarité
+    subjects: bool = True                # False : la fiche ne détaille pas les matières (aucun plan d'études)
 
 
 ISB_FILE_REVIEW = Req("entrance_exam", "Étude du dossier par la commission du master puis entretien de sélection ; "
@@ -270,6 +274,34 @@ PROGRAMS: list[Prog] = [
          specs=[Spec("Digital Finance")]),
 ]
 
+# Établissements ajoutés après la migration 007 (déjà appliquée : elle ne doit plus changer).
+PROGRAMS_2I2S: list[Prog] = [
+    Prog("2I2S", "LIC-SI", "Licence Nationale en Sciences Infirmières", "bachelor", 3,
+         "Licence Nationale en Sciences Infirmières", ["fr", "en"], ["2i2s-licence-sciences-infirmieres"],
+         [Req("bac_series", "Baccalauréat Sciences expérimentales, Mathématiques ou Sport ; Lettres sous réserve d'une "
+              "option ou d'un score en sciences ; baccalauréats internationaux également acceptés.",
+              bac=["Sciences expérimentales", "Mathématiques", "Sport", "Lettres"]),
+          Req("entrance_exam", "Étude du dossier, puis entretien individuel avec l'équipe enseignante sur le projet "
+              "professionnel et la motivation."),
+          Req("document", "Dossier : copie du baccalauréat (ou attestation de réussite), copie de la carte d'identité ou "
+              "du passeport, photos d'identité récentes, certificat de capacité médicale (le cas échéant), bulletins "
+              "des deux dernières années."),
+          Req("other", "Frais de scolarité non publiés : à demander au service des admissions du 2I2S.",
+              mandatory=False)]),
+]
+
+# ISA : la fiche décrit le cursus par année (crédits, parcours), sans liste de matières.
+PROGRAMS_ISA: list[Prog] = [
+    Prog("ISA", "DNA-ARCH", "Diplôme National d'Architecte", "master", 6,
+         "Diplôme National d'Architecte (DNA) ; DPCEA à l'issue de la 2e année", [], ["isa-architecture"],
+         [Req("prior_diploma", "Baccalauréat ; les sections acceptées ne sont pas précisées par l'ISA."),
+          Req("document", "Dossier à déposer au service scolarité : copie de la pièce d'identité (CIN ou passeport), "
+              "copie du diplôme du baccalauréat, relevé de notes de l'année du bac, 3 enveloppes, 3 photos et le "
+              "règlement intérieur signé (à demander au service scolarité)."),
+          Req("other", "Frais de scolarité non publiés : à demander au service scolarité de l'ISA.", mandatory=False)],
+         registration=True, subjects=False),
+]
+
 # Anciennes spécialités de démonstration à retirer (les données réelles les remplacent).
 OBSOLETE_SPECIALTIES = {"ING-INFO": ["Génie logiciel", "Data science et IA", "Réseaux et cybersécurité"]}
 
@@ -345,7 +377,7 @@ def presentation(prefix: str) -> str | None:
     if not parts[0]:
         parts = [labelled(md, r"Présentation détaillée|Program Overview|Overview")]
     for label in (r"^Durée et organisation|^Organisation\b|^Organisation et langues",
-                  r"^Modules et compétences|^Compétences clés"):
+                  r"^Modules et compétences|^Compétences clés|^Compétences acquises"):
         parts.append(labelled(md, label))
     text = " ".join(p for p in parts if p)
     return text or None
@@ -451,16 +483,17 @@ def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", text).strip()
 
 
-def build() -> str:
-    out: list[str] = [HEADER]
-    missing = [p for prog in PROGRAMS for p in prog.sources + [s for sp in prog.specs for s in sp.sources]
+def build(programs: list[Prog] | None = None, header: str | None = None) -> str:
+    programs = PROGRAMS if programs is None else programs
+    out: list[str] = [HEADER if header is None else header]
+    missing = [p for prog in programs for p in prog.sources + [s for sp in prog.specs for s in sp.sources]
                if not (KB / f"{p}-brochure.md").exists()]
     if missing:
         sys.exit(f"Fiches introuvables : {missing}")
 
-    for prog in PROGRAMS:
+    for prog in programs:
         main = prog.sources[0] if prog.sources else None
-        rows, loose = parse_curriculum(main) if main else ([], [])
+        rows, loose = parse_curriculum(main) if main and prog.subjects else ([], [])
         description = prog.intro or (presentation(main) if main else None) or prog.name
         if loose:
             description += " Matières au programme : " + ", ".join(dict.fromkeys(loose)) + "."
@@ -517,13 +550,16 @@ def build() -> str:
                 f"{q(req.bac) if req.bac else 'NULL'},\n  {required}, NULL, {q(req.mandatory)}, {pos}, 'published', "
                 f"DATE {q(VALID_FROM)}, now());")
 
+        fees = []
         if prog.fees:
             tnd, eur = prog.fees
-            for fee_type, study_year, amount, currency, label in (
-                    ("tuition", 1, tnd, "TND", "Étudiants tunisiens. " + IIT_FEES_NOTE),
-                    ("tuition", 1, eur, "EUR", "Étudiants internationaux. " + IIT_FEES_NOTE),
-                    ("registration", None, 800, "TND", "Étudiants tunisiens, en supplément des frais de scolarité."),
-                    ("registration", None, 800, "EUR", "Étudiants internationaux, en supplément des frais de scolarité.")):
+            fees += [("tuition", 1, tnd, "TND", "Étudiants tunisiens. " + IIT_FEES_NOTE),
+                     ("tuition", 1, eur, "EUR", "Étudiants internationaux. " + IIT_FEES_NOTE)]
+        if prog.fees or prog.registration:
+            fees += [("registration", None, 800, "TND", "Étudiants tunisiens, en supplément des frais de scolarité."),
+                     ("registration", None, 800, "EUR", "Étudiants internationaux, en supplément des frais de scolarité.")]
+        if fees:
+            for fee_type, study_year, amount, currency, label in fees:
                 out.append(
                     "INSERT INTO tuition_fee (program_id, academic_year, study_year, fee_type, amount, currency, description,\n"
                     "  status, valid_from, valid_until, published_at)\n"
@@ -619,6 +655,44 @@ UPDATE tuition_fee SET status = 'archived'
 """
 
 
+HEADER_2I2S = """-- =====================================================================
+-- 012 - Catalogue OFFICIEL du 2I2S (Institut International des Sciences de Sante)
+--
+-- GENERE par scripts/build_official_catalog.py 012 a partir de data/knowledge_base : ne pas
+-- modifier a la main ; corriger le script ou les fiches puis regenerer (avant application uniquement).
+--
+-- * Licence Nationale en Sciences Infirmieres : presentation, debouches, conditions d'admission
+--   publiees et plan d'etudes (semestre de chaque matiere) ;
+-- * le 2I2S ne publie pas ses frais : aucun montant n'est invente.
+-- L'etablissement est cree par la migration 011.
+-- Pas de BEGIN/COMMIT : app.db.migrate execute ce fichier dans une transaction.
+-- =====================================================================
+"""
+
+HEADER_ISA = f"""-- =====================================================================
+-- 013 - Catalogue OFFICIEL de l'ISA (International School of Architecture, section de l'IIT)
+--
+-- GENERE par scripts/build_official_catalog.py 013 a partir de data/knowledge_base : ne pas
+-- modifier a la main ; corriger le script ou les fiches puis regenerer (avant application uniquement).
+--
+-- * Diplome National d'Architecte (6 ans, DPCEA apres 2 ans) : presentation, debouches et
+--   conditions d'admission publiees ;
+-- * droits d'inscription {YEAR} (800 TND / 800 EUR) ; frais de scolarite non publies : aucun
+--   montant n'est invente ;
+-- * pas de plan d'etudes : la fiche ne donne pas les matieres, seulement les annees.
+-- L'etablissement est cree par la migration 011.
+-- Pas de BEGIN/COMMIT : app.db.migrate execute ce fichier dans une transaction.
+-- =====================================================================
+"""
+
+TARGETS = {
+    "007": (PROGRAMS, HEADER, OUT),
+    "012": (PROGRAMS_2I2S, HEADER_2I2S, ROOT / "migrations" / "012_catalog_2i2s.sql"),
+    "013": (PROGRAMS_ISA, HEADER_ISA, ROOT / "migrations" / "013_catalog_isa.sql"),
+}
+
+
 if __name__ == "__main__":
-    OUT.write_text(build(), encoding="utf-8", newline="\n")
-    print(f"Écrit : {OUT.relative_to(ROOT)}")
+    programs, header, path = TARGETS[sys.argv[1] if len(sys.argv) > 1 else "007"]
+    path.write_text(build(programs, header), encoding="utf-8", newline="\n")
+    print(f"Écrit : {path.relative_to(ROOT)}")

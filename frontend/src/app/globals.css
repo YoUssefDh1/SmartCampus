@@ -19,7 +19,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline:3px solid
 .brand-wordmark { color:var(--text); font-size:21px; font-weight:700; letter-spacing:-.03em; line-height:1.05; }
 .brand-wordmark > span:first-child { color:var(--blue); }
 .nav nav { display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-left:auto; }
-.nav nav a { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:8px 12px; border:1px solid transparent; border-radius:10px; color:var(--muted); font-size:14px; font-weight:500; }
+.nav nav a { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:8px 10px; border:1px solid transparent; border-radius:10px; color:var(--muted); font-size:14px; font-weight:500; }
 .nav nav a:hover { color:var(--blue); background:var(--soft); }
 .nav nav a.nav-link-active:not(.nav-link-cta) { border-color:var(--border); color:var(--blue); background:var(--soft); }
 /* Un seul bouton plein dans la barre : « Créer un compte » pour un visiteur. L'assistant reste un lien
@@ -28,12 +28,12 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline:3px solid
 .nav nav a.nav-link-cta:hover { color:var(--button-text); background:var(--blue-hover); }
 .nav-link-chat svg { width:16px; height:16px; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 /* Compte connecté : prénom + déconnexion, ou lien de connexion. */
-.nav-account { display:flex; align-items:center; gap:2px; margin-left:8px; padding-left:10px; border-left:1px solid var(--border); }
+.nav-account { display:flex; align-items:center; gap:2px; margin-left:4px; padding-left:8px; border-left:1px solid var(--border); }
 .nav-user { display:grid; max-width:24ch; padding:0 8px; line-height:1.25; }
 .nav-user-name, .nav-user-role { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .nav-user-name { color:var(--text); font-size:14px; font-weight:600; }
 .nav-user-role { color:var(--muted); font-size:12px; }
-.nav-logout { min-height:40px; padding:8px 12px; border:1px solid transparent; border-radius:10px; background:none; color:var(--muted); font:inherit; font-size:14px; font-weight:500; cursor:pointer; }
+.nav-logout { min-height:40px; padding:8px 10px; border:1px solid transparent; border-radius:10px; background:none; color:var(--muted); font:inherit; font-size:14px; font-weight:500; cursor:pointer; }
 .nav-logout:hover { color:var(--blue); background:var(--soft); }
 
 /* Connexion et inscription : un formulaire court, centré, sans distraction. */
@@ -486,7 +486,9 @@ textarea { min-height:70px; resize:vertical; } input[type=checkbox] { width:16px
 }
 /* Pied de page : coordonnées des établissements, sans logo. */
 .site-footer { border-top:1px solid var(--border); background:var(--card); }
-.site-footer-inner { max-width:1270px; margin:0 auto; padding:32px clamp(20px, 3.2vw, 42px) 112px; display:grid; grid-template-columns:minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)) auto; gap:24px 40px; font-size:14px; }
+.site-footer-inner { max-width:1270px; margin:0 auto; padding:32px clamp(20px, 3.2vw, 42px) 112px; display:grid; grid-template-columns:minmax(0, 1.2fr) minmax(0, 3fr) auto; gap:24px 40px; font-size:14px; }
+/* Une colonne par établissement ; elles passent à la ligne quand la place manque. */
+.site-footer-schools { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:24px; align-content:start; }
 .site-footer p { margin:0; }
 .site-footer-about p:last-child { color:var(--muted); max-width:46ch; margin-top:6px; }
 .site-footer-brand { font-weight:700; font-size:17px; letter-spacing:-.01em; }
@@ -509,7 +511,8 @@ textarea { min-height:70px; resize:vertical; } input[type=checkbox] { width:16px
 .auth-forgot a { color:var(--blue); }
 div.auth-switch .btn { margin-top:0; }
 @media (max-width:900px) {
-  .site-footer-inner { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .site-footer-inner { grid-template-columns:minmax(0, 1fr) auto; }
+  .site-footer-schools { grid-column:1 / -1; grid-row:2; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); }
 }
 @media (max-width:640px) {
   .site-footer-inner { grid-template-columns:1fr; padding-bottom:96px; }
@@ -871,6 +874,8 @@ main:focus { outline:none; }
 .school-mark-md img { height:40px; }
 .school-mark-md { font-size:14px; }
 .school-logo { display:block; width:auto; max-width:100%; }
+/* École sans logo fourni : son sigle, dans les couleurs des logos, à la hauteur prévue pour le logo. */
+.school-logo-text { display:inline-grid; place-items:center; box-sizing:border-box; height:var(--logo-height, 56px); width:fit-content; min-width:calc(var(--logo-height, 56px) * 1.5); padding:0 .7em; border:1px solid var(--border); border-radius:.6rem; background:#fff; color:#0B2A5B; font-family:var(--font-sans), sans-serif; font-weight:800; font-size:calc(var(--logo-height, 56px) * .36); letter-spacing:.06em; font-variant-numeric:lining-nums; line-height:1; }
 
 .btn-gold { background:var(--gold); border-color:var(--gold); color:var(--navy-deep); }
 .btn-gold:hover:not(:disabled) { background:var(--gold-hover); border-color:var(--gold-hover); color:var(--navy-deep); }
@@ -889,9 +894,10 @@ main:focus { outline:none; }
 .home-hero a:focus-visible { outline-color:var(--gold); }
 .home-hero .home-examples { color:var(--text); box-shadow:0 2px 4px rgba(0, 0, 0, .12), 0 18px 40px rgba(0, 0, 0, .22); border-color:transparent; }
 .home-hero .home-examples a:focus-visible { outline-color:var(--cyan); }
-.home-schools-line { display:flex; flex-wrap:wrap; gap:10px 18px; margin:30px 0 0; color:rgba(255, 255, 255, .84); font-size:14px; }
+.home-schools-line { display:grid; grid-template-columns:repeat(2, max-content); gap:12px 28px; margin:30px 0 0; color:rgba(255, 255, 255, .84); font-size:14px; }
 .home-schools-item { display:inline-flex; align-items:center; gap:10px; }
 .home-schools-item img { display:block; flex:none; width:auto; height:38px; }
+@media (max-width:760px) { .home-schools-line { grid-template-columns:minmax(0, 1fr); } }
 .home-school .school-logo { height:72px; margin-bottom:8px; }
 .site-footer-school .school-logo { height:56px; margin-bottom:8px; }
 

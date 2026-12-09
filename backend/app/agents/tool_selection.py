@@ -87,7 +87,8 @@ ALIASES = {"info": "informatique", "informatiques": "informatique", "prepa": "pr
            "preparatoires": "preparatoire", "management": "gestion", "finances": "finance",
            "mastere": "master", "masters": "master", "license": "licence"}
 INTEREST_QUERIES = {"Informatique": "informatique", "Gestion": "gestion",
-                    "Génie Civil": "civil", "Génie Industriel": "industriel"}
+                    "Génie Civil": "civil", "Génie Industriel": "industriel",
+                    "Santé": "infirmières", "Architecture": "architecture"}
 
 GREETING = re.compile(r"\b(?:bonjour|bonsoir|salut|merci|hello|hi|thanks|thank you|aslema|ahla|"
                       r"ya3tik saha|y3aychek|عسلامة|السلام|شكرا|يعطيك الصحة)\b")

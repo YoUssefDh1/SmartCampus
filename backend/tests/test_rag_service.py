@@ -230,6 +230,33 @@ def test_upload_inspection_explains_unreadable_and_incomplete_files(monkeypatch,
     assert "les pages 2, 3" in partial
 
 
+def test_prune_keeps_only_files_still_in_the_folder(monkeypatch, tmp_path):
+    (tmp_path / "iit-ing-brochure.md").write_text("x", encoding="utf-8")
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "guide.txt").write_text("x", encoding="utf-8")
+    calls = []
+
+    class FakeConnection:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def execute(self, sql, params):
+            calls.append((sql, params))
+            return type("Cursor", (), {"rowcount": 3})()
+
+    monkeypatch.setattr(rag_service.psycopg, "connect", lambda *_a, **_k: FakeConnection())
+
+    removed = rag_service.prune_missing_files(Settings(rag_documents_dir=str(tmp_path)))
+
+    assert removed == 3
+    sql, (present,) = calls[0]
+    assert "document_id IS NULL" in sql
+    assert sorted(present) == ["iit-ing-brochure.md", "sub/guide.txt"]
+
+
 def test_ingestion_stores_all_chunks_for_a_document_in_one_replace(monkeypatch, tmp_path):
     (tmp_path / "guide.txt").write_text("A" * 25_000, encoding="utf-8")
     stores = []

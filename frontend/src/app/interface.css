@@ -11,18 +11,19 @@
   --footer-ink: #111;
 }
 
-body :is(button, a.btn, .nav nav a.nav-link-cta, a.action-back):not(:disabled) {
+/* L'or est réservé à l'action principale. Les actions secondaires, les onglets, les filtres
+   et les étapes gardent leur propre style : sinon tout se ressemble et plus rien ne guide. */
+body :is(.btn:not(.btn-light, .btn-ghost, .btn-danger, .btn-danger-quiet, .btn-on-navy, .btn-secondary, .btn-sm),
+  .nav nav a.nav-link-cta, a.action-back):not(:disabled) {
   background-color: var(--control-yellow);
   border-color: var(--control-yellow);
   color: var(--control-ink);
 }
-body :is(button, a.btn, .nav nav a.nav-link-cta, a.action-back):is(:hover, :focus-visible):not(:disabled) {
+body :is(.btn:not(.btn-light, .btn-ghost, .btn-danger, .btn-danger-quiet, .btn-on-navy, .btn-secondary, .btn-sm),
+  .nav nav a.nav-link-cta, a.action-back):is(:hover, :focus-visible):not(:disabled) {
   background-color: var(--control-yellow-hover);
   border-color: var(--control-yellow-hover);
   color: var(--control-ink);
-}
-body button:is([aria-pressed=true], [aria-selected=true], .tab-active, .dossier-step-open) {
-  box-shadow: inset 0 0 0 2px var(--control-ink);
 }
 body button:focus-visible, body a.action-back:focus-visible {
   outline: 3px solid var(--blue);
@@ -35,15 +36,28 @@ body button:focus-visible, body a.action-back:focus-visible {
   place-items: center;
   inline-size: 44px;
   block-size: 44px;
-  margin-inline-start: auto;
+  margin-inline-start: var(--space-2);
   padding: 0;
-  border: 1px solid;
+  border: 1px solid var(--nav-line, var(--border));
   border-radius: .75rem;
+  background: transparent;
+  color: var(--nav-text, var(--text));
   cursor: pointer;
   flex: none;
 }
-.nav .theme-toggle + .nav-toggle { margin-inline-start: 0; }
-.nav .theme-toggle ~ nav { margin-inline-start: 0; }
+.theme-toggle:hover { background: rgb(255 255 255 / .1); }
+/* Le bouton de thème ferme la barre, tout à droite. Sur mobile, le menu déplié passe sous la
+   barre : il doit venir après le bouton dans l'ordre visuel. */
+@media (max-width: 1119px) {
+  .nav .theme-toggle { margin-inline-start: var(--space-2); }
+  .nav nav { order: 1; }
+}
+/* Le personnel a plus d'outils : sa barre passe sur deux lignes plus tôt, au lieu de se casser
+   n'importe où. */
+@media (max-width: 1299px) {
+  .nav:has(.nav-user-role) .theme-toggle { margin-inline-start: auto; }
+  .nav:has(.nav-user-role) nav { order: 1; }
+}
 .theme-toggle svg { width: 22px; height: 22px; }
 .theme-toggle .theme-sun, :root[data-theme=dark] .theme-toggle .theme-moon { display: none; }
 :root[data-theme=dark] .theme-toggle .theme-sun { display: initial; }
@@ -77,10 +91,16 @@ body button:focus-visible, body a.action-back:focus-visible {
   .site-footer-school, .site-footer-about p:last-child, .site-footer-title span) {
   color: var(--footer-ink);
 }
+/* Les logos ont un texte bleu marine : sur une surface sombre, ils sont posés sur une plaque claire
+   plutôt que noyés dans le fond. */
 .home-hero .school-logo,
+.auth-admission .school-logo,
 :root:not([data-theme=dark]) .site-footer .school-logo,
-:root[data-theme=dark] .school-logo:not(.site-footer .school-logo, .nav .school-logo) {
-  filter: drop-shadow(0 0 1px rgb(255 255 255 / .75));
+:root[data-theme=dark] .school-logo:not(.site-footer .school-logo) {
+  box-sizing: content-box;
+  padding: .35rem .6rem;
+  border-radius: .6rem;
+  background: #fff;
 }
 
 .campus-banner {
@@ -104,9 +124,6 @@ body button:focus-visible, body a.action-back:focus-visible {
 .campus-banner-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .campus-banner-copy > p { margin: .25rem 0 0; }
 .campus-banner-action { align-self: center; }
-.campus-demo { width: min(100%, 52rem); margin-inline: auto; }
-.campus-demo h2 { margin-block-start: 1.75rem; }
-.campus-demo-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
 
 /* From Uiverse.io by AKAspidey01 - https://uiverse.io/AKAspidey01/orange-donkey-78
    MIT License, Copyright (c) AKAspidey01 (Sai Ganesh) */
@@ -115,26 +132,31 @@ body button:focus-visible, body a.action-back:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
+  /* Taille du contenu, même dans une colonne flex ou une grille qui étirerait le lien. */
+  align-self: flex-start;
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
   min-height: 3.5rem;
-  min-width: min(100%, 12rem);
-  padding: .4rem .8rem .4rem 3.5rem;
+  padding: .4rem 1rem .4rem 3.6rem;
   border-radius: 1rem;
   font-weight: 650;
   text-decoration: none;
   isolation: isolate;
 }
 .action-back-icon { position: absolute; inset: .25rem auto .25rem .25rem; width: 2.6rem; display: grid; place-items: center; }
+/* Au repos, la pastille claire n'occupe que la place de la flèche, sans toucher le texte ;
+   au survol, elle s'étend sur tout le bouton. */
 .action-back::before {
   content: "";
   position: absolute;
-  inset: .25rem;
-  transform: scaleX(.24);
-  transform-origin: left;
+  inset: .25rem auto .25rem .25rem;
+  width: 2.6rem;
   border-radius: .75rem;
   background: #ffe880;
   z-index: -1;
 }
-.action-back:is(:hover, :focus-visible)::before { transform: scaleX(1); }
+.action-back:is(:hover, :focus-visible)::before { width: calc(100% - .5rem); }
 
 /* From Uiverse.io by dovatgabriel - https://uiverse.io/dovatgabriel/slippery-owl-85
    MIT License, Copyright (c) dovatgabriel (Gabriel) */
@@ -220,7 +242,8 @@ body button:focus-visible, body a.action-back:focus-visible {
 }
 @media (prefers-reduced-motion: no-preference) {
   .loading-status::after, .campus-loader::before { animation: campus-load 900ms ease-in-out infinite; }
-  .action-back::before, .action-delete-icon, .action-like-count span { transition: transform .3s var(--motion-ease); }
+  .action-back::before { transition: width .3s var(--motion-ease); }
+  .action-delete-icon, .action-like-count span { transition: transform .3s var(--motion-ease); }
   .action-download:is(:hover, :focus-visible):not(:disabled)::after { animation: campus-download 1s linear infinite; }
   .action-like[aria-pressed=true] svg { animation: campus-heart .2s ease-out; }
 }

@@ -18,7 +18,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 TAGS = [
     {"name": "Système", "description": "Santé du service"},
     {"name": "Auth", "description": "Sessions visiteur, comptes, connexion"},
-    {"name": "Catalogue", "description": "Consultation publique : formations IIT / ISB, tarifs et conditions "
+    {"name": "Catalogue", "description": "Consultation publique : formations IIT / ISB / 2I2S / ISA, tarifs et conditions "
                                          "d'admission officiels (publiés et valides)"},
     {"name": "Gestion des formations", "description": "Responsables / admin : formations, spécialités, "
                                                       "programmes pédagogiques, matières"},
@@ -26,7 +26,7 @@ TAGS = [
                                                    "paiement, conditions d'admission, publication et validité"},
     {"name": "Candidats", "description": "Dossier et profil d'orientation"},
     {"name": "Conversations", "description": "Chat texte et vocal, historique"},
-    {"name": "Documents", "description": "Documents officiels IIT/ISB : métadonnées, versions, publication et fichiers"},
+    {"name": "Documents", "description": "Documents officiels des établissements : métadonnées, versions, publication et fichiers"},
     {"name": "Préinscriptions", "description": "Création et suivi des préinscriptions"},
     {"name": "QCM", "description": "QCM ciblé avant l'entretien"},
     {"name": "Rendez-vous", "description": "Planification des entretiens"},
@@ -65,7 +65,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=s.app_name,
         version=s.app_version,
-        description="API de la plateforme agentique d'orientation universitaire (IIT / ISB).",
+        description="API de la plateforme agentique d'orientation universitaire (IIT / ISB / 2I2S / ISA).",
         openapi_tags=TAGS,
         docs_url="/docs",
         redoc_url="/redoc",

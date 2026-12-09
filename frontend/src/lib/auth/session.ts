@@ -1,7 +1,7 @@
 // Session du compte connecté (candidat, responsable, admin…).
 // Volontairement séparée du jeton visiteur du chat (token.ts) : le chat ne fonctionne
 // qu'avec une session visiteur, se connecter ne doit donc pas la remplacer.
-import { toolsFor } from "@/lib/auth/roles";
+import { STAFF_ROLES as STAFF, toolsFor } from "@/lib/auth/roles";
 import type { AuthUser } from "@/types/api";
 
 export interface AuthSession {
@@ -63,7 +63,7 @@ export const sessionStore = {
   },
 };
 
-const STAFF_ROLES = new Set(["admin", "iit_manager", "isb_manager", "direction", "interviewer", "advisor"]);
+const STAFF_ROLES = new Set(STAFF);
 
 /** Page d'accueil d'un compte selon son rôle. */
 export function homeFor(role: string): string {

@@ -121,14 +121,16 @@
   }
 
   .count-digit > .count-final { display: none; }
+  /* overflow: hidden, pas clip : avec clip, la ligne de base de la fenêtre reste celle du dernier
+     chiffre de la bande (caché), et chaque chiffre se retrouve à une hauteur différente. */
   .count-window {
     display: inline-block;
     height: 1em;
-    overflow: clip;
+    overflow: hidden;
     vertical-align: -.12em;
   }
   .count-strip { display: block; animation: roll-digit var(--motion-count) var(--motion-ease) both; }
-  .count-strip > span { display: block; }
+  .count-strip > span { display: block; height: 1em; line-height: 1em; }
 
   :is(.btn, .link-card, .home-school, .menu-icon > span, .row-menu-chevron,
     .staff-tool-open svg, .home-school-link svg, .curriculum summary::after) {

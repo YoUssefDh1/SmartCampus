@@ -15,6 +15,8 @@ class Role(str, Enum):
     CANDIDATE = "candidate"
     IIT_MANAGER = "iit_manager"
     ISB_MANAGER = "isb_manager"
+    HEALTH_MANAGER = "2i2s_manager"        # 2I2S, Institut International des Sciences de Santé
+    ARCHITECTURE_MANAGER = "isa_manager"   # ISA, International School of Architecture
     INTERVIEWER = "interviewer"
     ADVISOR = "advisor"  # le conseiller de SA-3, cible des escalades
     DIRECTION = "direction"
@@ -23,8 +25,10 @@ class Role(str, Enum):
 
 ACCOUNT_ROLES = frozenset(role.value for role in Role if role is not Role.GUEST)
 
-# Périmètre école des gestionnaires : isole les dossiers IIT des dossiers ISB.
-MANAGER_SCOPE = {Role.IIT_MANAGER.value: "IIT", Role.ISB_MANAGER.value: "ISB"}
+# Périmètre école des gestionnaires : chacun ne voit que les dossiers de son établissement.
+# Le code de l'école est le préfixe du rôle (« 2i2s_manager » -> « 2I2S »), comme dans la base.
+MANAGER_SCOPE = {role.value: role.value.split("_")[0].upper()
+                 for role in Role if role.value.endswith("_manager")}
 
 
 @dataclass
@@ -44,7 +48,7 @@ class UserAccount:
 
     @property
     def school_scope(self) -> str | None:
-        """`iit` ou `isb` pour un gestionnaire rattaché à une école, None sinon."""
+        """Code de l'école en minuscules (`iit`, `2i2s`…) pour un gestionnaire, None sinon."""
         return self.institution_code.lower() if self.institution_code else None
 
     @property

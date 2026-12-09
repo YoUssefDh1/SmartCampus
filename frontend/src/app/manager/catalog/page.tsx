@@ -18,6 +18,7 @@ import { useSession } from "@/lib/auth/useSession";
 import FeedbackHost from "@/components/ui/Feedback";
 import Banner from "@/components/ui/Banner";
 import type { Institution, Program } from "@/types/api";
+import { MANAGER_ROLES } from "@/lib/auth/roles";
 
 // Deux listes générales (formations, matières), puis ce qui se règle pour chaque formation.
 const TABS = [
@@ -29,7 +30,7 @@ const TABS = [
   { id: "payment", label: "Paiement", Component: PaymentPlansManager, group: "program" },
 ] as const;
 
-const WRITE_ROLES = ["admin", "iit_manager", "isb_manager"];
+const WRITE_ROLES = ["admin", ...MANAGER_ROLES];
 const READ_ROLES = [...WRITE_ROLES, "direction"];
 
 export default function CatalogAdminPage() {

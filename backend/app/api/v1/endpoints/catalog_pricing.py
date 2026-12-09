@@ -34,7 +34,7 @@ STATUS_DOC = ("published : visible par les candidats et l'agent IA pendant la p√
 
 def _publication_query(
     program_id: UUID | None = None,
-    school: str | None = Query(None, description="IIT ou ISB"),
+    school: str | None = Query(None, description="Code de l'√©tablissement : IIT, ISB, 2I2S, ISA"),
     academic_year: AcademicYear | None = None,
     status: PublicationStatus | None = Query(None, description="draft, published, archived"),
     visibility: Visibility | None = Query(

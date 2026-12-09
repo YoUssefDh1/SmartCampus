@@ -6,7 +6,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError
-from app.core.security import Actor, Role
+from app.core.security import MANAGER_ROLES, Actor, Role
 from app.schemas.common import Page
 from app.schemas.equivalence_comparison import (
     EquivalenceComparisonResult,
@@ -149,7 +149,7 @@ def decide_report(
     report_id: UUID,
     decision: EquivalenceReportDecision,
 ) -> EquivalenceReportOut:
-    if actor.role not in (Role.IIT_MANAGER, Role.ISB_MANAGER, Role.ADMIN) or actor.user_id is None:
+    if actor.role not in (*MANAGER_ROLES, Role.ADMIN) or actor.user_id is None:
         raise ForbiddenError("Un responsable académique ou un administrateur doit prendre la décision.")
 
     with conn.transaction():
@@ -197,7 +197,7 @@ def decide_report(
 
 def reopen_report(conn: psycopg.Connection, actor: Actor, report_id: UUID) -> EquivalenceReportOut:
     """Put a decided report back in the review queue (a decision taken by mistake can be corrected)."""
-    if actor.role not in (Role.IIT_MANAGER, Role.ISB_MANAGER, Role.ADMIN) or actor.user_id is None:
+    if actor.role not in (*MANAGER_ROLES, Role.ADMIN) or actor.user_id is None:
         raise ForbiddenError("Un responsable académique ou un administrateur doit rouvrir le rapport.")
     with conn.transaction():
         current = conn.execute(

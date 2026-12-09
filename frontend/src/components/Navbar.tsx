@@ -4,11 +4,11 @@ import Link from "next/link";
 import AccessLink from "@/components/auth/AccessLink";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "@/lib/auth/actions";
-import { roleLabel, toolsFor } from "@/lib/auth/roles";
+import { roleLabel, roleShortLabel, toolsFor } from "@/lib/auth/roles";
 import { homeFor } from "@/lib/auth/session";
 import { useSession } from "@/lib/auth/useSession";
 import { SCHOOLS } from "@/lib/schools";
-import { SchoolLogo } from "@/components/SchoolMark";
+import { SchoolEmblem } from "@/components/SchoolMark";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import NavActiveIndicator from "@/components/ui/NavActiveIndicator";
 
@@ -53,15 +53,14 @@ export default function Navbar() {
 
   return (
     <header className="nav">
-      <Link href="/" className="brand" aria-label="SmartCampus, IIT et ISB : retour à l'accueil">
+      <Link href="/" className="brand" aria-label={`SmartCampus, ${SCHOOLS.map((s) => s.code).join(", ")} : retour à l'accueil`}>
         <span className="brand-wordmark">Smart<span>Campus</span></span>
         <span className="brand-schools" aria-hidden="true">
           {SCHOOLS.map((school) => (
-            <SchoolLogo key={school.code} code={school.code} height={24} decorative />
+            <SchoolEmblem key={school.code} code={school.code} height={26} />
           ))}
         </span>
       </Link>
-      <ThemeToggle />
       <button
         className="nav-toggle"
         type="button"
@@ -116,7 +115,11 @@ export default function Navbar() {
             <>
               <span className="nav-user" title={session.user.email}>
                 <span className="nav-user-name">{firstName}</span>
-                {isStaff && <span className="nav-user-role">{roleLabel(session.user.role)}</span>}
+                {isStaff && (
+                  <span className="nav-user-role" title={roleLabel(session.user.role)}>
+                    {roleShortLabel(session.user.role)}
+                  </span>
+                )}
               </span>
               <button className="nav-logout" type="button" onClick={logOut}>Se déconnecter</button>
             </>
@@ -145,6 +148,7 @@ export default function Navbar() {
           )}
         </div>
       </nav>
+      <ThemeToggle />
     </header>
   );
 }

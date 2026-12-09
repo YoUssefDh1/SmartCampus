@@ -17,19 +17,22 @@ h2 { font-size: var(--type-section); }
   --nav-muted: #dce8fa;
   --nav-line: #6683b0;
   --nav-gutter: max(var(--gutter), calc((100% - 1220px) / 2));
-  --nav-gold-stop: calc(var(--nav-gutter) + min(15rem, 58vw));
-  --nav-blend: clamp(4rem, 20vw, 19rem);
-  --nav-mid-stop: calc(var(--nav-gold-stop) + var(--nav-blend) * .56);
-  --nav-blue-stop: calc(var(--nav-gold-stop) + var(--nav-blend));
-  gap: var(--space-3) var(--space-5);
-  background: linear-gradient(90deg, #F2B705 var(--nav-gold-stop), #64634e var(--nav-mid-stop), #0B2A5B var(--nav-blue-stop));
+  gap: var(--space-3) var(--space-4);
+  background: #0B2A5B;
   border-color: var(--nav-line);
   padding-inline: var(--nav-gutter);
 }
 
-.nav .brand-wordmark,
-.nav .brand-wordmark > span:first-child { color: #0B2A5B; }
-.nav .brand-schools { border-color: rgb(11 42 91 / .36); }
+/* Barre unie : le dégradé or → marine passait sous le logo et le brouillait. */
+.nav .brand-wordmark { color: #fff; }
+.nav .brand-wordmark > span:first-child { color: var(--gold); }
+.nav .brand-schools {
+  padding: .25rem .6rem;
+  border: 0;
+  border-radius: .6rem;
+  background: #fff;
+  color: #0B2A5B;
+}
 .nav .nav-user-name { color: var(--nav-text); }
 .nav .nav-account { border-color: var(--nav-line); }
 .nav :is(.nav-user-role, .nav-logout),

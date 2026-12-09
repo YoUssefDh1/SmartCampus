@@ -3,7 +3,7 @@
 import { createContext, useContext, useState } from "react";
 import ErrorBanner from "@/components/ErrorBanner";
 import { confirmAction } from "@/components/ui/Feedback";
-import { notify, notifyError } from "@/components/ui/Snackbar";
+import { notify } from "@/components/ui/Snackbar";
 import Modal from "@/components/ui/Modal";
 import { ApiError } from "@/lib/api/errors";
 import { academicYears, STATUSES, VISIBILITIES } from "@/lib/catalog";
@@ -54,7 +54,6 @@ export function useSubmit() {
     catch (e) {
       const apiError = e instanceof ApiError ? e : new ApiError(0, "UNKNOWN", String(e));
       setError(apiError);
-      notifyError(apiError);
       return false;
     }
     finally { setBusy(false); }

@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SchoolLogo } from "@/components/SchoolMark";
-import { SCHOOLS } from "@/lib/schools";
+import { SchoolContact, SchoolLogo } from "@/components/SchoolMark";
+import { SCHOOLS, schoolsSentence } from "@/lib/schools";
 
 export default function SiteFooter() {
   const pathname = usePathname();
@@ -26,18 +26,18 @@ export default function SiteFooter() {
         <div className="site-footer-about">
           <p className="site-footer-brand">Smart<span>Campus</span></p>
           <p>
-            Orientation et préinscription pour les formations de l&apos;IIT et de l&apos;ISB. Les réponses de
+            Orientation et préinscription pour les formations {schoolsSentence("of")}. Les réponses de
             l&apos;assistant sont indicatives : seul l&apos;établissement fait foi.
           </p>
         </div>
-        {SCHOOLS.map((school) => (
-          <address className="site-footer-school" key={school.code}>
-            <SchoolLogo code={school.code} height={56} loading="lazy" />
-            <a href={`mailto:${school.email}`}>{school.email}</a>
-            <a href={`tel:${school.tel}`}>{school.phone}</a>
-            {school.address && <span>{school.address}</span>}
-          </address>
-        ))}
+        <div className="site-footer-schools">
+          {SCHOOLS.map((school) => (
+            <address className="site-footer-school" key={school.code}>
+              <SchoolLogo code={school.code} height={56} loading="lazy" />
+              <SchoolContact school={school} />
+            </address>
+          ))}
+        </div>
         <nav className="site-footer-links" aria-label="Informations">
           <Link href="/programs">Formations</Link>
           <Link href="/chat">Assistant</Link>
