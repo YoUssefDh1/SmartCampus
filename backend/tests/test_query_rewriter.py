@@ -206,6 +206,25 @@ def test_hits_are_expanded_with_their_neighbors_and_adjacent_hits_merged():
     assert expanded[1].content == "Titre. Licences : A, B C, D."
 
 
+def test_passages_of_the_same_document_become_one_source():
+    """Deux passages éloignés de la même fiche : un seul numéro [n] et une seule source affichée."""
+    hits = [
+        _positioned("brochure", 2, "Objectif : former des architectes."),
+        _positioned("admission", 1, "Pièces du dossier.", similarity=0.7),
+        _positioned("brochure", 9, "Débouchés : urbaniste.", similarity=0.6),
+        _positioned("guide", 1, "Page un.", page=1),
+        _positioned("guide", 4, "Page deux.", page=2),
+    ]
+
+    merged = rag_service._merge_same_document(hits)
+
+    assert [chunk.source_id for chunk in merged] == ["brochure-2", "admission-1", "guide-1", "guide-4"]
+    assert merged[0].content == "Objectif : former des architectes.\n[…]\nDébouchés : urbaniste."
+    assert merged[1] == hits[1]
+    # Pages différentes d'un PDF : l'interface affiche « p. 1 » et « p. 2 », elles restent séparées.
+    assert [chunk.page for chunk in merged[2:]] == [1, 2]
+
+
 def test_expansion_keeps_hits_without_position():
     hit = _chunk("legacy", "Texte.", 0.5)
 

@@ -73,6 +73,19 @@ def test_program_is_matched_by_name_school_alias_and_code():
     assert match_programs(["Infos sur ING-INFO"], CATALOG)[0] == ING_INFO
 
 
+def test_architecture_names_the_isa_architect_degree():
+    """« architecture » doit trouver le « Diplôme National d'Architecte » : sans cela, aucune
+    règle ne s'applique et la réponse se passe des données officielles du catalogue."""
+    dna = CatalogProgram(UUID(int=5), "DNA-ARCH", "Diplôme National d'Architecte", "ISA")
+    catalog = [*CATALOG, dna]
+    assert match_programs(["Parle-moi de l'architecture à l'ISA"], catalog) == [dna]
+    assert match_programs(["Combien coûtent les études d'architecte ?"], catalog) == [dna]
+    decision = decide("Parle-moi de l'architecture à l'ISA", None, [], catalog)
+    assert decision.call == ToolCall("fiche_formation", {"program_id": str(dna.id)})
+    fees = decide("Quels sont les frais de l'architecture ?", None, [], catalog)
+    assert fees.call == ToolCall("frais_scolarite", {"program_id": str(dna.id)})
+
+
 def test_program_of_another_school_or_unknown_is_not_matched():
     assert match_programs(["L'informatique à l'ISB"], CATALOG) == []
     assert match_programs(["Le génie civil"], CATALOG) == []

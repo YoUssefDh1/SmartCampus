@@ -116,6 +116,21 @@ def test_document_loader_skips_its_instructions_file(tmp_path):
     assert chunks[0].content == "Official school content."
 
 
+def test_source_title_comes_from_the_heading_when_the_file_name_has_no_type(tmp_path):
+    (tmp_path / "iit-frais-conditions-generales.md").write_text(
+        "# Conditions générales de frais — IIT\n\nDroits d'inscription : 800 DT.", encoding="utf-8")
+    (tmp_path / "iit-genie-civil-brochure.md").write_text(
+        "# Brochure — Génie civil\n\nObjectif : former des ingénieurs.", encoding="utf-8")
+    (tmp_path / "notes.txt").write_text("Sans titre.", encoding="utf-8")
+
+    titles = {chunk.source_path: chunk.title for chunk in rag_service._document_chunks(tmp_path)}
+
+    assert titles["iit-frais-conditions-generales.md"] == "Conditions générales de frais — IIT"
+    # Nom de fichier reconnu : le titre lisible est construit à l'affichage (« Brochure — … (IIT) »).
+    assert titles["iit-genie-civil-brochure.md"] == "iit-genie-civil-brochure"
+    assert titles["notes.txt"] == "notes"
+
+
 def test_docx_extraction_preserves_headings_paragraphs_and_tables(tmp_path):
     document = WordDocument()
     document.add_heading("Conditions d'admission", level=1)

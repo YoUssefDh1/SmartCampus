@@ -353,9 +353,22 @@ def _document_chunks(root: Path, problems: list[str] | None = None) -> list[Docu
         if warning:
             _report_problem(problems, warning)
         chunks.extend(_chunks_for_pages(
-            pages, source_path=path.relative_to(root).as_posix(), title=path.stem,
+            pages, source_path=path.relative_to(root).as_posix(), title=_folder_file_title(path.stem, pages),
         ))
     return chunks
+
+
+def _folder_file_title(stem: str, pages: list[tuple[int, str]]) -> str:
+    """Titre affiché d'un fichier du dossier : « iit-genie-civil-brochure » reste tel quel (son
+    titre lisible est construit à l'affichage) ; un autre nom prend le titre principal du
+    document, plus parlant que le nom de fichier."""
+    if _humanize_source_title(stem) != stem:
+        return stem
+    for _page, text in pages:
+        heading = _MAIN_HEADING.search(text)
+        if heading:
+            return re.sub(r"\s+", " ", heading[1]).strip()
+    return stem
 
 
 def _report_problem(problems: list[str] | None, message: str) -> None:
@@ -775,7 +788,8 @@ def remove_document_chunks(document_id: UUID, *, settings: Settings | None = Non
 # À incrémenter quand le découpage ou le texte envoyé au modèle d'embeddings change
 # (ex. 2 : titre du document ajouté devant chaque passage). Force une réingestion
 # chez tous les membres de l'équipe au prochain démarrage.
-INGEST_FORMAT_VERSION = 2
+# 3 : titre principal du document pour les fichiers sans type reconnu dans leur nom.
+INGEST_FORMAT_VERSION = 3
 
 
 def ingest_fingerprint(settings: Settings) -> str:
@@ -859,9 +873,32 @@ def _search(
         else:
             hits = _merge_ranked(candidates_by_query, top_k)
         if settings.rag_neighbor_chunks <= 0:
-            return hits
+            return _merge_same_document(hits)
         neighbors = _fetch_neighbors(connection, hits, settings.rag_neighbor_chunks, settings)
-    return _expand_with_neighbors(hits, neighbors, settings.rag_neighbor_chunks)
+    return _merge_same_document(_expand_with_neighbors(hits, neighbors, settings.rag_neighbor_chunks))
+
+
+def _merge_same_document(hits: list[RetrievedChunk]) -> list[RetrievedChunk]:
+    """Un seul extrait par document (et par page) : ses passages sont réunis au rang du meilleur.
+
+    Le numéro [n] cité par le modèle est aussi la source affichée : sans cette fusion, deux
+    passages éloignés d'une même fiche apparaîtraient comme deux sources au même titre.
+    """
+    merged: list[RetrievedChunk] = []
+    position: dict[tuple[str, int], int] = {}
+    for hit in hits:
+        key = (hit.source_path or hit.source_id, hit.page_key)
+        if key not in position:
+            position[key] = len(merged)
+            merged.append(hit)
+            continue
+        first = merged[position[key]]
+        merged[position[key]] = RetrievedChunk(
+            source_id=first.source_id, title=first.title, origin=first.origin, page=first.page,
+            content=f"{first.content}\n[…]\n{hit.content}", similarity=first.similarity,
+            source_path=first.source_path, page_key=first.page_key, chunk_index=first.chunk_index,
+        )
+    return merged
 
 
 def _fetch_neighbors(

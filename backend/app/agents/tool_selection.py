@@ -85,7 +85,10 @@ GENERIC_WORDS = {"cycle", "licence", "license", "master", "mastere", "ingenieur"
                  "integree", "diplome", "bachelor", "formation"}
 ALIASES = {"info": "informatique", "informatiques": "informatique", "prepa": "preparatoire",
            "preparatoires": "preparatoire", "management": "gestion", "finances": "finance",
-           "mastere": "master", "masters": "master", "license": "licence"}
+           "mastere": "master", "masters": "master", "license": "licence",
+           # « Diplôme National d'Architecte » : on parle plutôt d'« architecture ».
+           "architecture": "architecte", "architectes": "architecte",
+           "architectural": "architecte", "architecturale": "architecte"}
 INTEREST_QUERIES = {"Informatique": "informatique", "Gestion": "gestion",
                     "Génie Civil": "civil", "Génie Industriel": "industriel",
                     "Santé": "infirmières", "Architecture": "architecture"}
