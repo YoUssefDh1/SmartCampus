@@ -367,10 +367,27 @@ def program_sheet(conn: psycopg.Connection, arguments: dict, _context: ToolConte
     return "\n".join(lines)
 
 
-def tuition(conn: psycopg.Connection, arguments: dict, _context: ToolContext) -> str:
+def no_fees_reply(program_name: str, school: str, language: str) -> str:
+    """Réponse écrite par le Backend quand rien n'est publié : le modèle, lui, a déjà inventé des
+    montants et d'autres formations de l'école pour « aider à planifier le budget »."""
+    if language == "en":
+        return (f"No fees are published for “{program_name}” ({school}) in the official catalog: neither "
+                f"tuition nor registration fees. To find out the cost, please contact {school} directly.\n\n"
+                "I can give you the details or the admission requirements of this program.")
+    return (f"Aucun frais n'est publié pour « {program_name} » ({school}) dans le catalogue officiel : ni frais "
+            f"de scolarité, ni frais d'inscription. Pour connaître le coût, contactez directement {school}.\n\n"
+            "Je peux vous donner la fiche ou les conditions d'admission de cette formation.")
+
+
+def tuition(conn: psycopg.Connection, arguments: dict, context: ToolContext) -> str | ToolResult:
     result = programs_service.get_tuition(conn, _program_id(arguments))
     lines = [f"Frais officiels de « {result.program_name} » ({result.school}) :"]
-    lines += _official_fee_lines(result.fees) or ["- Aucun frais officiel publié et valide aujourd'hui."]
+    fee_lines = _official_fee_lines(result.fees)
+    if not fee_lines and not result.payment_plans:
+        lines.append("- Aucun frais officiel publié et valide aujourd'hui.")
+        return ToolResult("frais_scolarite", "catalog", "\n".join(lines), "explain_program",
+                          reply=no_fees_reply(result.program_name, result.school, context.language))
+    lines += fee_lines or ["- Aucun frais officiel publié et valide aujourd'hui."]
     if result.payment_plans:
         lines.append("Modalités de paiement :")
         for plan in result.payment_plans:

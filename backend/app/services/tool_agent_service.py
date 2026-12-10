@@ -549,6 +549,11 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
                     and tool_selection.answered_by_list(message, call.arguments, catalog)):
                 step.reply = result.reply + (f"\n\n{step.reminder}" if step.reminder else "")
                 step.reminder = ""
+        elif call.name == "frais_scolarite" and result.reply is not None:
+            # Aucun frais publié : réponse écrite par le Backend (le modèle inventait des montants).
+            # Question posée pendant un parcours : on garde le rappel de la question en cours.
+            step.reply = result.reply + (f"\n\n{step.reminder}" if step.reminder else "")
+            step.reminder = ""
         elif result.reply is not None:
             step.reply, step.reminder = result.reply, ""
         return step

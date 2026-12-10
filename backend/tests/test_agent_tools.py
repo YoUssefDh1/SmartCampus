@@ -304,6 +304,22 @@ def test_unpublished_tuition_is_stated_explicitly():
 
 
 @requires_db
+def test_no_published_fees_is_answered_by_the_backend(guest: GuestContext, monkeypatch):
+    # 2I2S ne publie aucun frais : le Backend répond lui-même, le modèle n'a rien à compléter.
+    nursing = _real_program("LIC-SI")
+    result = _run(ToolCall("frais_scolarite", {"program_id": str(nursing.id)}))
+    assert result.reply == tools.no_fees_reply(nursing.name, "2I2S", "fr")
+    # Des frais publiés (même seulement d'inscription) restent expliqués par le modèle.
+    assert _run(ToolCall("frais_scolarite", {"program_id": str(_real_program("DNA-ARCH").id)})).reply is None
+
+    calls = _capture_llm(monkeypatch)
+    body = client.post("/api/v1/chat/message", headers=guest.headers,
+                       json={"message": "Quels sont les frais de la licence en sciences infirmières ?"}).json()
+    assert body["tools_used"] == ["frais_scolarite"] and calls == []
+    assert body["reply"].startswith(f"Aucun frais n'est publié pour « {nursing.name} » (2I2S)")
+
+
+@requires_db
 def test_compare_tool_lists_both_programs():
     ids = [str(_real_program("LIC-GEST").id), str(_real_program("MP-FIN").id)]
     result = _run(ToolCall("comparer_formations", {"program_ids": ids}))
