@@ -10,6 +10,7 @@ toujours générée à partir du message original.
 import logging
 import re
 
+from app.agents import glossary
 from app.core.config import Settings
 from app.core.errors import AIUnavailableError
 from app.services import llm_service
@@ -36,6 +37,8 @@ Rules:
 - Use the conversation to resolve references such as "it", "that program",
   "w el frais?" or "and the second one?".
 - Keep program names, school names and acronyms, degrees and numbers as written.
+- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,
+  الإجازة is the licence degree and الإعلامية is computer science).
 - Never answer the question and never add facts.
 - If the message asks for no information (greeting, thanks, small talk),
   output exactly: NONE
@@ -106,6 +109,7 @@ async def rewrite_search_query(
     conversation = _conversation_excerpt(history)
     user_content = (
         (f"Conversation so far:\n{conversation}\n\n" if conversation else "")
+        + glossary.rewrite_hint(message)
         + f"Message: {message}\nQuery:"
     )
     if settings.rag_rewrite_model:

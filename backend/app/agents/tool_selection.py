@@ -15,6 +15,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from app.agents import glossary
 from app.agents.profile import extract_profile_signals
 from app.agents.tools import PROGRAM_TOOLS, TOOLS, CatalogProgram, ToolCall
 from app.core.config import Settings
@@ -61,7 +62,8 @@ NEED_RULES: tuple[tuple[str, re.Pattern], ...] = tuple((need, re.compile(pattern
      r"chnowa na9ra|chnoua na9ra|chnowa nakra|chnoua nakra|wajahni|wajjahni)\b"),
     (NEED_FEES,
      r"\b(?:frais|prix|cout\w*|tarifs?|payer|paiements?|mensualites?|tranches?|fees?|costs?|"
-     r"prices?|tuition|how much|9adech|9addech|qadech|kadech|chhal|flous|"
+     r"prices?|tuition|how much|b?9add?[ae]c?h|b?qadd?[ae]c?h|b?kadd?[ae]c?h|chhal|flous|"
+     r"yet?kall?ef\w*|tkall?ef\w*|"
      r"قداش|بقداش|معاليم|فلوس|الثمن)\b"),
     (NEED_ADMISSION,
      r"\b(?:admission\w*|admis|admissible|conditions?|prerequis|pre requis|criteres?|acces|"
@@ -195,12 +197,23 @@ def detect_need(text: str | None) -> str | None:
 # « Quelles formations propose l'ISB ? », « What programs do you offer? » : une simple demande de
 # liste, à laquelle le Backend répond lui-même (noms officiels exacts, liste complète).
 _PROGRAM_WORDS = r"(?:formations?|filieres?|programmes?|programs?|licences?|masters?|cycles?|cursus|degrees?|courses?)"
+# Tunisien en écriture arabe : « التكوينات », « الاختصاصات », « الشعب ».
+_ARABIC_PROGRAM_WORDS = r"(?:\w*تكوين\w*|\w*اختصاص\w*|\w*شعب\w*)"
+_ARABIZI_WHAT = r"(?:a?chno(?:u|w|uw)?a|a?chn(?:i|e)y?a|a?chnya|ech)"
+_ARABIZI_YOU_HAVE = r"(?:3andkom|3andkoum|3andkm|andkom|3andek|3andik)"
 LIST_REQUEST = re.compile(
     rf"\b(?:quel(?:le)?s? (?:sont (?:les|vos) )?{_PROGRAM_WORDS}|"
     rf"(?:liste[rz]?|list|show|donne[rz]? moi|affiche[rz]?|montre[rz]? moi)\b.*\b{_PROGRAM_WORDS}|"
     rf"{_PROGRAM_WORDS} (?:propos\w*|offert\w*|disponibles?|available|offered|existants?)|"
-    rf"(?:propos\w*|offr\w*|avez vous|vous avez|y a t il|il y a)\b.*\b{_PROGRAM_WORDS}|"
-    rf"(?:what|which) {_PROGRAM_WORDS})\b"
+    rf"(?:propos\w*|offr\w*|offer\w*|avez vous|vous avez|y a t il|il y a|do you have|is there|"
+    rf"are there)\b.*\b{_PROGRAM_WORDS}|"
+    rf"(?:what|which) {_PROGRAM_WORDS}|"
+    # Arabizi : « chnowa les formations eli 3andkom fi ISB ? », « 3andkom formation fi … ? »
+    rf"(?:{_ARABIZI_WHAT}|{_ARABIZI_YOU_HAVE})\b.*\b{_PROGRAM_WORDS}|"
+    rf"{_PROGRAM_WORDS}\b.*\b{_ARABIZI_YOU_HAVE}|"
+    # Écriture arabe : « شنوة التكوينات اللي عندكم ؟ », « عندكم اختصاص في … ؟ »
+    rf"(?:\w*شنو\w*|\w*شني\w*|ماهي|ما هي|\w*عندكم)\b.*{_ARABIC_PROGRAM_WORDS}|"
+    rf"{_ARABIC_PROGRAM_WORDS}.*\b\w*عندكم)\b"
 )
 
 
@@ -215,25 +228,65 @@ _LIST_FILLER = {
     "offered", "available", "have", "there", "are", "is", "the", "list", "show", "me", "all", "school",
     "of", "at", "in", "en", "de", "du", "la", "le", "l", "d", "au", "aux", "ce", "se", "on", "peut", "on",
     "bonjour", "salut", "hello", "hi", "svp", "please", "merci", "actuellement", "cette", "annee",
+    "un", "une", "an", "any", "some",
+    # Arabizi
+    "chnowa", "chnoua", "chnouwa", "chnowwa", "achnowa", "chnia", "chniya", "chneya", "chnya", "ech",
+    "eli", "elli", "illi", "li", "3andkom", "3andkoum", "3andkm", "andkom", "3andek", "3andik", "fi", "f",
+    "fel", "fil", "mta3", "mte3", "mta3kom", "el", "w", "ya", "salam", "aslema", "3aslema", "sahbi",
+    # Écriture arabe
+    "شنوة", "شنوا", "شنوه", "اشنوة", "شنية", "شنيا", "شنيه", "ماهي", "ما", "هي", "اللي", "الي", "عندكم",
+    "في", "متاع", "متاعكم", "السلام", "عسلامة",
 }
+_ARABIC_PROGRAM_WORD = re.compile(_ARABIC_PROGRAM_WORDS)
+# « une formation en médecine », « formation fi astronomie », « an astronomy program » : le sujet
+# demandé. S'il n'est pas dans le catalogue, la recherche le dit (« aucune formation ne correspond »).
+_TOPIC = re.compile(rf"\b{_PROGRAM_WORDS} (?:en|in|de|d|fi|f|of|on|about) (\w+)|\b(?:an?|any|some) (\w+) {_PROGRAM_WORDS}\b")
+# Après « formation en … » : une langue ou une modalité, pas un domaine.
+_NOT_A_TOPIC = {"ligne", "alternance", "continue", "presentiel", "distanciel", "soir", "cours", "anglais",
+                "francais", "arabe", "english", "french", "arabic", "online", "other", "autres", "new",
+                "nouvelles", "good", "best", "tunisie", "tunisia"}
 
 
 def asks_for_list(message: str) -> bool:
     return LIST_REQUEST.search(normalize(message)) is not None
 
 
+def _program_words() -> set[str]:
+    words = set(re.findall(r"\w+", _PROGRAM_WORDS))  # « formations », « licences »…
+    return words | {word[:-1] for word in words if word.endswith("s")}
+
+
+def _topic_words(message: str, catalog: list[CatalogProgram]) -> list[str]:
+    """Mots du message qui ne servent pas à demander une liste ni à nommer une école."""
+    schools = {program.school.casefold() for program in catalog}
+    skipped = _LIST_FILLER | _program_words() | schools
+    return [word for word in re.findall(r"\w+", normalize(message))
+            if word not in skipped and not _ARABIC_PROGRAM_WORD.fullmatch(word)]
+
+
+def unlisted_topic(message: str, catalog: list[CatalogProgram]) -> str | None:
+    """Le domaine demandé dans une demande de liste (« … en médecine »), tel que l'étudiant l'a
+    écrit, si ce n'est ni un mot de liste, ni une école, ni un mot générique."""
+    excluded = (_LIST_FILLER | _program_words() | {p.school.casefold() for p in catalog}
+                | GENERIC_WORDS | STOP_WORDS | _NOT_A_TOPIC)
+    for match in _TOPIC.finditer(normalize(message)):
+        word = match.group(1) or match.group(2)
+        if len(word) > 2 and not word.isdigit() and word not in excluded:
+            return next((original for original in re.findall(r"\w+", message) if normalize(original) == word),
+                        word)
+    return None
+
+
 def answered_by_list(message: str, arguments: dict, catalog: list[CatalogProgram]) -> bool:
-    """La liste écrite par le Backend répond-elle entièrement au message ? Oui si la recherche a
-    reconnu le sujet ou l'école, ou si le message ne demande que la liste générale."""
+    """La liste écrite par le Backend répond-elle entièrement au message ? Oui si la recherche porte
+    sur le sujet demandé (trouvé ou non dans le catalogue), ou si le message ne demande que la
+    liste générale. « L'IIT propose-t-il une formation en médecine ? » : l'école seule ne suffit
+    pas, la liste des formations de l'IIT ne répond pas à la question."""
     if not asks_for_list(message):
         return False
-    if arguments.get("query") or arguments.get("school"):
+    if arguments.get("query"):
         return True
-    schools = {program.school.casefold() for program in catalog}
-    words = set(re.findall(r"\w+", normalize(message)))
-    program_words = set(re.findall(r"\w+", _PROGRAM_WORDS))  # « formations », « licences »…
-    program_words |= {word[:-1] for word in program_words if word.endswith("s")}
-    return not (words - _LIST_FILLER - program_words - schools)
+    return not _topic_words(message, catalog)
 
 
 def continues_orientation(message: str, message_need: str | None) -> bool:
@@ -341,8 +394,11 @@ def _only_program_of_school(texts: list[str | None], catalog: list[CatalogProgra
 def decide(message: str, search_query: str | None, history: list[dict],
            catalog: list[CatalogProgram], actor_role: str = "guest",
            workflow_state: dict | None = None) -> Decision:
-    texts = [message, search_query]
-    need = detect_need(message) or detect_need(search_query)
+    # Le glossaire ajoute le sens français des mots tunisiens (« الإعلامية » -> informatique) :
+    # la formation est reconnue même quand la reformulation du LLM la traduit mal.
+    glossed = glossary.gloss(message)
+    texts = [message, glossed, search_query]
+    need = detect_need(message) or detect_need(glossed) or detect_need(search_query)
     state = workflow_state or {}
     # Pendant un parcours, seul le message lui-même peut changer de sujet : la reformulation
     # du LLM (« conditions d'admission du cycle préparatoire ») ne doit pas faire sortir de la
@@ -403,7 +459,10 @@ def decide(message: str, search_query: str | None, history: list[dict],
                         login_required=True)
 
     if need == NEED_SEARCH:
-        return Decision(need, ToolCall("rechercher_formations", _search_arguments(texts, catalog)))
+        arguments = _search_arguments(texts, catalog)
+        if not arguments["query"] and asks_for_list(message):
+            arguments["query"] = unlisted_topic(message, catalog)
+        return Decision(need, ToolCall("rechercher_formations", arguments))
 
     if programs:
         # Aucun besoin précis, mais une formation est citée : on donne sa fiche.

@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from app.agents import tool_selection, tools
+from app.agents import glossary, tool_selection, tools
 from app.agents.tool_selection import (NEED_ADMISSION, NEED_COMPARE, NEED_CURRICULUM, NEED_DETAILS,
                                        NEED_APPOINTMENT, NEED_FEES, NEED_HANDOVER,
                                        NEED_PREREGISTRATION, NEED_SEARCH, decide,
@@ -39,6 +39,8 @@ CATALOG = [ING_INFO, PREPA, LIC_GEST, MP_FIN]
     ("Quels sont les frais du génie informatique ?", NEED_FEES),
     ("How much does the master in finance cost?", NEED_FEES),
     ("9adech yetkallef el master finance?", NEED_FEES),
+    ("9adeh yetkalef el cycle ingenieur informatique fi IIT?", NEED_FEES),
+    ("salam, b9adeh el 9raya fi ISA?", NEED_FEES),
     ("قداش معاليم الماستر؟", NEED_FEES),
     ("Quels sont les frais d'inscription ?", NEED_FEES),
     ("Quelles sont les conditions d'admission ?", NEED_ADMISSION),
@@ -392,13 +394,75 @@ def test_chat_uses_the_llm_choice_when_rules_find_nothing(guest: GuestContext, m
     ("Est-ce que vous avez des formations en informatique ?", True),
     ("Je veux étudier l'informatique", False),
     ("Je veux étudier l'informatique, c'est possible avec un bac lettres ?", False),
+    ("chnowa les formations eli 3andkom fi ISB?", True),
+    ("3andkom formation fi astronomie?", True),
+    ("شنوة التكوينات اللي عندكم في ISB؟", True),
+    ("9adeh yetkalef el cycle ingenieur informatique fi IIT?", False),
+    ("شنوة الشروط باش ندخل الإجازة في الإعلامية؟", False),
 ])
 def test_list_requests_are_recognized(message, is_list):
     assert tool_selection.asks_for_list(message) is is_list
 
 
+def test_glossary_gives_the_tunisian_meaning():
+    # Sens tunisien : la licence (pas un congé), l'informatique (pas la communication).
+    assert glossary.gloss("شنوة الشروط باش ندخل الإجازة في الإعلامية؟").split() == [
+        "conditions", "d'admission", "licence", "informatique"]
+    assert "sciences infirmières" in glossary.gloss("قداش معاليم الإجازة في التمريض في 2I2S؟")
+    assert glossary.gloss("ma3alim el ijaza fi 3lamia") == "frais de scolarité licence informatique"
+    # « اختصاص » contient « خاص », « الإجمالي » contient « مالي » : aucun contresens.
+    assert glossary.gloss("المبلغ الإجمالي") == ""
+    assert glossary.gloss("Quels sont les frais ?") == ""
+    hint = glossary.rewrite_hint("قداش تكلف القراية في الهندسة الإعلامية في IIT؟")
+    assert "الاعلامية = informatique" in hint and "الهندسة = génie" in hint
+    assert glossary.rewrite_hint("Bonjour") == ""
+
+
+LIC_INFO = CatalogProgram(UUID(int=5), "LIC-INFO", "Licence en Informatique", "IIT")
+LIC_SI = CatalogProgram(UUID(int=6), "LIC-SI", "Licence Nationale en Sciences Infirmières", "2I2S")
+TUNISIAN_CATALOG = [*CATALOG, LIC_INFO, LIC_SI]
+
+
+@pytest.mark.parametrize("message, bad_rewrite, tool, program", [
+    # Reformulations réellement produites par mistral : le glossaire retrouve quand même la formation.
+    ("قداش تكلف القراية في الهندسة الإعلامية في IIT؟",
+     "Quels sont les frais de scolarité pour l'ingénierie des communications à l'IIT ?", "frais_scolarite", ING_INFO),
+    ("شنوة الشروط باش ندخل الإجازة في الإعلامية؟",
+     "Quels sont les conditions d'admission à l'obtention de la permission d'absence ?",
+     "conditions_admission", LIC_INFO),
+    ("قداش معاليم الإجازة في التمريض في 2I2S؟",
+     "Quels sont les règles d'absence pour la pratique de l'anesthésie dans le 2I2S ?", "frais_scolarite", LIC_SI),
+])
+def test_tunisian_arabic_finds_the_program_despite_a_wrong_rewrite(message, bad_rewrite, tool, program):
+    decision = decide(message, bad_rewrite, [], TUNISIAN_CATALOG)
+    assert decision.call == ToolCall(tool, {"program_id": str(program.id)})
+
+
+@pytest.mark.parametrize("message, query, school, answered", [
+    ("Est-ce que l'IIT propose une formation en médecine ?", "médecine", "IIT", True),
+    ("Do you have an astronomy program?", "astronomy", None, True),
+    ("3andkom formation fi astronomie?", "astronomie", None, True),
+    ("chnowa les formations eli 3andkom fi ISB?", None, "ISB", True),
+    ("Est-ce que l'IIT propose des formations en informatique ?", "informatique", "IIT", True),
+    ("Quelles formations proposez-vous en anglais ?", None, None, False),
+    ("Quelles formations proposez-vous après le bac ?", None, None, False),
+])
+def test_list_request_topic(message, query, school, answered):
+    decision = decide(message, None, [], TUNISIAN_CATALOG)
+    assert decision.call.name == "rechercher_formations"
+    assert decision.call.arguments == {"query": query, "school": school}
+    assert tool_selection.answered_by_list(message, decision.call.arguments, TUNISIAN_CATALOG) is answered
+
+
+def test_school_alone_does_not_answer_a_question_about_a_field():
+    # Sans sujet reconnu, la liste de l'école ne répond pas à « … une formation en X ? ».
+    message = "Est-ce que l'IIT propose une formation pour devenir pilote ?"
+    assert tool_selection.asks_for_list(message)
+    assert not tool_selection.answered_by_list(message, {"query": None, "school": "IIT"}, TUNISIAN_CATALOG)
+
+
 @requires_db
-def test_program_list_is_written_by_the_backend(guest: GuestContext, monkeypatch):
+def test_program_list_is_written_by_the_backend(guest: GuestContext, other_guest: GuestContext, monkeypatch):
     calls = _capture_llm(monkeypatch)
     body = client.post("/api/v1/chat/message", headers=guest.headers,
                        json={"message": "Quelles formations propose l'ISB ?"}).json()
@@ -414,18 +478,28 @@ def test_program_list_is_written_by_the_backend(guest: GuestContext, monkeypatch
     general = client.post("/api/v1/chat/message", headers=guest.headers,
                           json={"message": "Quelles formations proposez-vous ?"}).json()
     assert general["reply"].startswith("Nos formations (") and calls == []
-    # Sujet inconnu du catalogue : la liste complète ne répond pas, le LLM dit qu'il n'y en a pas.
+    # Sujet absent du catalogue : le Backend répond non, sans dérouler toute la liste.
     astronomy = client.post("/api/v1/chat/message", headers=guest.headers,
                             json={"message": "Est-ce que vous avez des formations en astronomie ?"}).json()
-    assert astronomy["reply"] == "Réponse test." and len(calls) == 1
+    assert astronomy["reply"].startswith("Aucune de nos formations ne correspond à « astronomie »")
+    assert "ING-INFO" not in astronomy["reply"] and calls == []
+    medicine = client.post("/api/v1/chat/message", headers=guest.headers,
+                           json={"message": "Est-ce que l'IIT propose une formation en médecine ?"}).json()
+    assert medicine["reply"].startswith("IIT ne propose aucune formation correspondant à « médecine »")
+    assert "ING-GC" not in medicine["reply"] and calls == []
+    arabizi = client.post("/api/v1/chat/message", headers=guest.headers,
+                          json={"message": "chnowa les formations eli 3andkom fi ISB?"}).json()
+    assert arabizi["reply"].startswith(f"Formations proposées par ISB ({len(isb)}) :") and calls == []
 
-    english = client.post("/api/v1/chat/message", headers=guest.headers,
+    # Un visiteur envoie au plus 5 messages par minute : un second visiteur pour la suite.
+    second = other_guest.headers
+    english = client.post("/api/v1/chat/message", headers=second,
                           json={"message": "What programs does the IIT offer?"}).json()
     assert english["reply"].startswith("Programs offered by IIT")
     assert "Cycle Ingénieur en Génie Informatique (ING-INFO) : Engineering cycle" in english["reply"]
 
     # Une question plus large que la liste reste traitée par le LLM, avec le résultat de l'outil.
-    wider = client.post("/api/v1/chat/message", headers=guest.headers,
+    wider = client.post("/api/v1/chat/message", headers=second,
                         json={"message": "Je veux étudier l'informatique, c'est possible avec un bac lettres ?"}).json()
     assert wider["reply"] == "Réponse test." and '<tool_result name="rechercher_formations">' in calls[-1][0]["content"]
 

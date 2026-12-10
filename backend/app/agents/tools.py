@@ -263,11 +263,21 @@ def program_list_reply(items, *, query: str | None, school: str | None, no_match
     """Réponse écrite par le Backend à « quelles formations propose l'ISB ? » : la liste exacte du
     catalogue (noms officiels, aucune formation oubliée ni ajoutée), regroupée par école."""
     english = language == "en"
-    lines = []
     if no_match:
-        lines.append(f"None of our programs matches “{query}”. Here are all our programs:" if english
-                     else f"Aucune de nos formations ne correspond à « {query} ». Voici toutes nos formations :")
-    elif query:
+        # « Avez-vous une formation en astronomie ? » : la réponse est non. Toute la liste n'y
+        # répond pas ; l'étudiant peut la demander.
+        if school:
+            return (f"{school} has no program matching “{query}” in the official catalog. I can list "
+                    f"the programs offered by {school}, or look for another field." if english
+                    else f"{school} ne propose aucune formation correspondant à « {query} » dans le catalogue "
+                         f"officiel. Je peux vous donner la liste des formations de {school}, ou chercher un "
+                         "autre domaine.")
+        return (f"None of our programs matches “{query}” in the official catalog. I can list all our "
+                "programs, or look for another field." if english
+                else f"Aucune de nos formations ne correspond à « {query} » dans le catalogue officiel. Je "
+                     "peux vous donner la liste de nos formations, ou chercher un autre domaine.")
+    lines = []
+    if query:
         lines.append(f"Programs related to “{query}” ({total}):" if english
                      else f"Formations en lien avec « {query} » ({total}) :")
     else:
@@ -285,7 +295,7 @@ def program_list_reply(items, *, query: str | None, school: str | None, no_match
     lines.append("\nI can give you the details, fees or admission requirements of any of these programs." if english
                  else "\nJe peux vous donner la fiche, les frais ou les conditions d'admission de l'une de ces "
                       "formations.")
-    if school and not no_match and not query:
+    if school and not query:
         lines[0] = (f"Programs offered by {school} ({total}):" if english
                     else f"Formations proposées par {school} ({total}) :")
     return "\n".join(lines)
