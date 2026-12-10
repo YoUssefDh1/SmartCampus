@@ -2,12 +2,16 @@
   --control-yellow: #F2B705;
   --control-yellow-hover: #FFCD32;
   --control-ink: #16233A;
-  --footer-surface: #111;
+  /* Le pied de page reprend le bandeau d'accueil : marine, avec la lueur bleue placée en bas à
+     droite. Son bord haut reste marine uni, pour se raccorder à la vague sans couture. */
+  --footer-surface: #0B2A5B;
+  --footer-glow: radial-gradient(ellipse at 90% 100%, #1E4FA3 0%, transparent 58%);
   --footer-ink: #fff;
 }
 
 :root[data-theme=dark] {
   --footer-surface: #fff;
+  --footer-glow: none;
   --footer-ink: #111;
 }
 
@@ -75,7 +79,7 @@ body button:focus-visible, body a.action-back:focus-visible {
   isolation: isolate;
   margin-block-start: 36px;
   border: 0;
-  background: var(--footer-surface);
+  background: var(--footer-glow), var(--footer-surface);
   color: var(--footer-ink);
 }
 .site-footer::before {
