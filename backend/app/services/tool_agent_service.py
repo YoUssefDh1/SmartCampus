@@ -78,6 +78,9 @@ def off_topic_search(call: tools.ToolCall, result: tools.ToolResult) -> bool:
 
 WORKFLOW_TOOLS = {"preparer_preinscription", "lister_creneaux", "preparer_rendezvous"}
 WORKFLOW_ACTIONS = {"soumettre_preinscription", "reserver_rendezvous"}
+# Étapes guidées écrites par le Backend (questions, récapitulatifs) : jamais freinées par le
+# budget d'appels, et une panne y donne une réponse claire plutôt qu'un LLM sans contexte.
+GUIDED_TOOLS = WORKFLOW_TOOLS | {tool_selection.ORIENTATION_TOOL}
 # « Je veux… », « prendre », « réserver » : le visiteur veut faire la démarche, pas se renseigner.
 ACTION_INTENT = re.compile(
     r"\b(?:je veux|je voudrais|je souhaite|j aimerais|je vais|i want|i would like|i d like|can i|"
@@ -117,6 +120,14 @@ def _service_disabled_reply(language: str) -> str:
                 "your candidate space or contact the school directly.")
     return ("Ce service n'est pas disponible dans l'assistant pour le moment. Vous pouvez utiliser les "
             "formulaires de votre espace candidat ou contacter directement l'école.")
+
+
+def _orientation_disabled_reply(language: str) -> str:
+    if language == "en":
+        return ("Personalized recommendations are not available in the assistant at the moment. I can still "
+                "present our programs, their admission requirements and their fees.")
+    return ("Les recommandations personnalisées ne sont pas disponibles dans l'assistant pour le moment. Je "
+            "peux toujours vous présenter nos formations, leurs conditions d'admission et leurs frais.")
 
 
 def _call_schools(call: tools.ToolCall, catalog: list[tools.CatalogProgram]) -> set[str]:
@@ -298,6 +309,13 @@ def expects_workflow_step(workflow_state: dict | None, message: str, actor_role:
     """Vrai si ce message sera traité par une étape de parcours (réponse écrite par le Backend) :
     la recherche dans les documents (et la reformulation par le LLM) est alors inutile."""
     state = workflow_state or {}
+    # L'orientation est ouverte aux visiteurs comme aux candidats.
+    if state.get(tools.ORIENTATION_ACTIVE):
+        if action_guard.wants_to_stop(message) or tool_selection.continues_orientation(
+                message, tool_selection.detect_need(message)):
+            return True
+    elif tool_selection.detect_need(message) == tool_selection.NEED_RECOMMEND:
+        return True
     if actor_role != "candidate":
         return False
     if state.get(tools.CANCELLED_ACTION) and action_guard.read_confirmation(message) == "yes":
@@ -318,10 +336,24 @@ def expects_workflow_step(workflow_state: dict | None, message: str, actor_role:
 def _clear_workflows(conn: psycopg.Connection, context: tools.ToolContext) -> None:
     tools._clear_workflow_state(conn, context, tools.PREREGISTRATION_ACTIVE)
     tools._clear_workflow_state(conn, context, tools.APPOINTMENT_ACTIVE)
+    tools._clear_workflow_state(conn, context, tools.ORIENTATION_ACTIVE)
 
 
 def _workflow_active(state: dict) -> bool:
+    """Préinscription ou rendez-vous en cours (parcours réservés aux candidats)."""
     return bool(state.get(tools.PREREGISTRATION_ACTIVE) or state.get(tools.APPOINTMENT_ACTIVE))
+
+
+def _any_guided_active(state: dict) -> bool:
+    return _workflow_active(state) or bool(state.get(tools.ORIENTATION_ACTIVE))
+
+
+def _pause_other_workflows(conn: psycopg.Connection, context: tools.ToolContext, tool_name: str) -> None:
+    """Un seul parcours actif : celui qui vient de servir. L'autre garde ses réponses."""
+    if tool_name == tool_selection.ORIENTATION_TOOL:
+        tools.deactivate(conn, context, tools.PREREGISTRATION_ACTIVE, tools.APPOINTMENT_ACTIVE)
+    elif tool_name in WORKFLOW_TOOLS:
+        tools.deactivate(conn, context, tools.ORIENTATION_ACTIVE)
 
 
 async def run_tool_step(*, message: str, search_query: str | None, history: list[dict],
@@ -371,7 +403,7 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
                     )
             if resumed is not None:
                 return _resumed(_answer_pending(resumed, "yes", context, connect, started, policy), language)
-        if not pending and stops and _workflow_active(state):
+        if not pending and stops and _any_guided_active(state):
             # « annuler », « no need thank you » au milieu d'un parcours : on arrête tout.
             with connect() as conn:
                 _clear_workflows(conn, context)
@@ -398,17 +430,19 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
             step = ToolStep(hint=decision.hint, directive=DISABLED_TOOL_DIRECTIVE)
             step.agent_run_id = _log_run(connect, conversation, started, call, "denied",
                                          "outil désactivé par la configuration de l'agent")
-            if call.name in WORKFLOW_TOOLS:
+            if call.name in GUIDED_TOOLS:
                 # Parcours guidé désactivé : on n'y reste pas bloqué.
                 with connect() as conn:
                     _clear_workflows(conn, context)
-                return ToolStep(reply=_service_disabled_reply(language), agent_run_id=step.agent_run_id)
+                reply = (_orientation_disabled_reply(language) if call.name == tool_selection.ORIENTATION_TOOL
+                         else _service_disabled_reply(language))
+                return ToolStep(reply=reply, agent_run_id=step.agent_run_id)
             return step
 
         step = ToolStep(hint=decision.hint)
         if decision.login_required:
             step.reminder = tools.login_required_reply(decision.need, language, intent=False)
-        elif _workflow_active(state) and (call is None or call.name not in WORKFLOW_TOOLS):
+        elif _any_guided_active(state) and (call is None or call.name not in GUIDED_TOOLS):
             # Autre question au milieu d'un parcours : le LLM répond, puis on rappelle où on en est.
             step.reminder = tools.workflow_reminder(state, language)
         if call is None:
@@ -424,7 +458,7 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
 
         # 3. Appels répétitifs : budget de la session dépassé (les étapes d'un parcours guidé
         # du candidat connecté ne sont pas bloquées : elles ne font que lire et préparer).
-        if over_budget and call.name not in WORKFLOW_TOOLS:
+        if over_budget and call.name not in GUIDED_TOOLS:
             step.directive += action_guard.LIMITED_DIRECTIVE
             step.agent_run_id = _log_run(connect, conversation, started, call, "limited",
                                          f"budget de {settings.agent_tool_calls_per_window} appels atteint")
@@ -445,6 +479,7 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
             else:
                 proposed = None
                 result = tools.execute(call, conn, context)
+                _pause_other_workflows(conn, context, call.name)
 
         if proposed is not None:
             step.directive += action_guard.confirmation_directive(proposed.summary)
@@ -516,7 +551,7 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
     except Exception as exc:  # noqa: BLE001 - l'outil est un plus : le chat continue sans lui
         logger.warning("Étape outils ignorée (%s).", exc, exc_info=True)
         run_id = _log_run(connect, conversation, started, call, "error", str(exc))
-        if call is not None and call.name in WORKFLOW_TOOLS:
+        if call is not None and call.name in GUIDED_TOOLS:
             # Sans le parcours, le LLM répondrait à côté : on préfère le dire clairement.
             return ToolStep(reply=_technical_problem_reply(language), agent_run_id=run_id)
         return ToolStep()

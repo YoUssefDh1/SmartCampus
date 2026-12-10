@@ -353,7 +353,7 @@ def test_chat_uses_the_llm_choice_when_rules_find_nothing(guest: GuestContext, m
 
     monkeypatch.setattr(tool_selection, "select_with_llm", choose)
     body = client.post("/api/v1/chat/message", headers=guest.headers,
-                       json={"message": "Je ne sais pas quoi faire après mon bac"}).json()
+                       json={"message": "C'est quoi le mieux pour moi après le lycée ?"}).json()
     assert body["tools_used"] == ["fiche_formation"]
     assert "Cycle Préparatoire aux Grandes Écoles" in calls[0][0]["content"]
 

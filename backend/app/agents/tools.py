@@ -369,10 +369,13 @@ PREREGISTRATION_ACTIVE = "preregistration_workflow_active"
 APPOINTMENT_ACTIVE = "appointment_workflow_active"
 PREREGISTRATION_STATE = "agent_preregistration"
 APPOINTMENT_STATE = "agent_appointment"
+# Orientation (agents/orientation.py) : questions sur le profil, puis recommandations.
+ORIENTATION_ACTIVE = "orientation_workflow_active"
+ORIENTATION_STATE = "agent_orientation"
 # Action refusée au récapitulatif, gardée quelques minutes : « en fait oui » la reprend.
 CANCELLED_ACTION = "agent_cancelled_action"
 WORKFLOW_KEYS = (PREREGISTRATION_ACTIVE, APPOINTMENT_ACTIVE, PREREGISTRATION_STATE, APPOINTMENT_STATE,
-                 CANCELLED_ACTION)
+                 ORIENTATION_ACTIVE, ORIENTATION_STATE, CANCELLED_ACTION)
 
 ELIGIBLE_PREREGISTRATION_STATUSES = {"submitted", "qcm_completed", "validated", "interview_scheduled"}
 MAX_LISTED_SLOTS = 10
@@ -420,11 +423,19 @@ def _save_workflow(conn: psycopg.Connection, context: ToolContext, active_key: s
 def _clear_workflow_state(conn: psycopg.Connection, context: ToolContext, key: str) -> None:
     if not context.conversation_id:
         return
-    state_key = {PREREGISTRATION_ACTIVE: PREREGISTRATION_STATE, APPOINTMENT_ACTIVE: APPOINTMENT_STATE}.get(key)
+    state_key = {PREREGISTRATION_ACTIVE: PREREGISTRATION_STATE, APPOINTMENT_ACTIVE: APPOINTMENT_STATE,
+                 ORIENTATION_ACTIVE: ORIENTATION_STATE}.get(key)
     conn.execute(
         "UPDATE conversation SET profile_draft = profile_draft - %s - %s WHERE id = %s",
         (key, state_key or key, context.conversation_id),
     )
+
+
+def deactivate(conn: psycopg.Connection, context: ToolContext, *keys: str) -> None:
+    """Met un parcours en pause sans perdre ce qui a été recueilli : un seul parcours actif."""
+    if context.conversation_id and keys:
+        conn.execute("UPDATE conversation SET profile_draft = profile_draft - %s::text[] WHERE id = %s",
+                     (list(keys), context.conversation_id))
 
 
 def remember_cancelled_action(conn: psycopg.Connection, context: ToolContext, tool: str,
@@ -470,7 +481,7 @@ def workflow_language(workflow_state: dict, detected: str) -> str:
     « 2026-2027 », « bac » ou « 2 » ne disent rien de la langue : on garde celle du début."""
     if detected in {"fr", "en"}:
         return detected
-    for key in (PREREGISTRATION_STATE, APPOINTMENT_STATE):
+    for key in (PREREGISTRATION_STATE, APPOINTMENT_STATE, ORIENTATION_STATE):
         state = workflow_state.get(key)
         if isinstance(state, dict) and state.get("language") in {"fr", "en"}:
             return state["language"]
@@ -590,10 +601,19 @@ def _grade(value: float, language: str) -> str:
 
 
 def skips_optional_question(workflow_state: dict, message: str) -> bool:
-    """« non » à la question facultative de la moyenne veut dire « je passe », pas « j'annule »."""
+    """« non » à la question facultative de la moyenne veut dire « je passe », pas « j'annule ».
+    De même pour l'orientation : « non » à « avez-vous un objectif ? » ne l'arrête pas."""
     state = workflow_state.get(PREREGISTRATION_STATE)
-    return (isinstance(state, dict) and state.get("awaiting") == "declared_average"
-            and _SKIP_AVERAGE.match(_plain(message)) is not None)
+    if (isinstance(state, dict) and state.get("awaiting") == "declared_average"
+            and _SKIP_AVERAGE.match(_plain(message)) is not None):
+        return True
+    orientation_state = workflow_state.get(ORIENTATION_STATE)
+    if (workflow_state.get(ORIENTATION_ACTIVE) and isinstance(orientation_state, dict)
+            and orientation_state.get("awaiting") not in {None, "level"}):
+        from app.agents import orientation
+
+        return orientation.is_skip(message)
+    return False
 
 
 # --------------------------------------------------------------------------- préinscription
@@ -1037,6 +1057,10 @@ def workflow_reminder(workflow_state: dict, language: str) -> str:
         return ("To book your interview, reply with the number of the slot that suits you."
                 if language == "en" else
                 "Pour réserver votre entretien, répondez par le numéro du créneau qui vous convient.")
+    if workflow_state.get(ORIENTATION_ACTIVE):
+        from app.agents import orientation
+
+        return orientation.short_question(workflow_state, language)
     return ""
 
 
@@ -1057,6 +1081,12 @@ def login_required_reply(need: str, language: str, *, intent: bool) -> str:
             "« Se connecter » en haut de la page), ou créez un compte si vous n'en avez pas. Je vous "
             "guiderai ensuite étape par étape. En attendant, je peux répondre à vos questions sur les "
             "formations, les conditions d'admission et les frais.")
+
+
+def recommend_programs(conn: psycopg.Connection, arguments: dict, context: ToolContext) -> ToolResult:
+    from app.agents import orientation  # import tardif : orientation utilise ce module
+
+    return orientation.recommend(conn, arguments, context)
 
 
 # --------------------------------------------------------------------------- registre
@@ -1086,6 +1116,11 @@ TOOLS: dict[str, Tool] = {tool.name: tool for tool in (
          "Comparer deux ou trois formations (durée, langues, frais, conditions, débouchés).",
          '{"tool": "comparer_formations", "program_codes": ["CODE1", "CODE2"]}',
          "catalog", "compare_programs", compare_programs),
+    Tool("recommander_formations",
+         "Orienter le candidat : demander son niveau, son diplôme, le domaine qui l'attire et son objectif, "
+         "les comparer aux conditions d'admission publiées et recommander des formations en expliquant pourquoi.",
+         '{"tool": "recommander_formations"}',
+         "workflow", "explain_program", recommend_programs),
     Tool("relais_humain",
          "Transmettre la conversation à un membre de l'équipe quand l'étudiant demande une personne.",
          '{"tool": "relais_humain"}',

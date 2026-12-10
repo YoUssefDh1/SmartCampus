@@ -32,11 +32,14 @@ NEED_PREREGISTRATION = "preregistration"
 NEED_APPOINTMENT = "appointment"
 NEED_DETAILS = "details"
 NEED_SEARCH = "search"
+NEED_RECOMMEND = "recommend"
+ORIENTATION_TOOL = "recommander_formations"
 
 # Ordre = priorité : « frais d'inscription » est une question de frais, pas une inscription.
 NEED_RULES: tuple[tuple[str, re.Pattern], ...] = tuple((need, re.compile(pattern)) for need, pattern in (
     (NEED_HANDOVER,
-     r"\b(?:conseill(?:er|ere)|humain|personne reelle|vraie personne|"
+     # « un conseiller » est une personne ; « pouvez-vous me conseiller ? » demande un conseil.
+     r"\b(?:(?<!me )(?<!m )(?<!te )(?<!vous )(?<!nous )conseill(?:er|ere)s?|humain|personne reelle|vraie personne|"
      r"parler (?:a|avec) (?:quelqu un|une personne|un responsable|un conseiller|l administration)|"
      r"reclamation|plainte|advisor|human|real person|talk to (?:someone|a person)|"
      r"speak (?:to|with) (?:someone|a person)|nahki m3a|nehki m3a|n7eb nahki|nheb nahki|"
@@ -44,6 +47,18 @@ NEED_RULES: tuple[tuple[str, re.Pattern], ...] = tuple((need, re.compile(pattern
     (NEED_COMPARE,
      r"\b(?:compar\w*|differences?|versus|vs|lequel choisir|laquelle choisir|which is better|"
      r"farq|الفرق|نقارن)\b"),
+    # Orientation : le candidat demande quoi choisir (outil recommander_formations).
+    (NEED_RECOMMEND,
+     r"\b(?:(?:que|quoi|qu est ce que) (?:vous )?(?:me )?(?:conseill\w*|recommand\w*)|"
+     r"(?:me|m) (?:conseill\w*|recommand\w*|orient\w*)|(?:conseill|recommand)\w* moi|oriente[rz]? moi|"
+     r"aide[rz]? moi a choisir|(?<!lettre de )(?<!lettres de )recommandations?|orientation|"
+     r"quel(?:le)?s? (?:formations?|filieres?|licences?|masters?|etudes?|parcours|specialites?) "
+     r"(?:choisir|faire|pour moi|me (?:convien\w*|conseill\w*|recommand\w*))|"
+     r"que choisir|quoi choisir|quoi etudier|que faire apres|quoi faire apres|"
+     r"sais pas quoi (?:faire|etudier|choisir)|what should i study|"
+     r"what (?:program|course|degree)s? should i|which (?:program|course|degree)s? (?:should i|suits? me|"
+     r"is right for me)|(?<!letter of )(?<!letters of )recommend\w*|advise me|"
+     r"chnowa na9ra|chnoua na9ra|chnowa nakra|chnoua nakra|wajahni|wajjahni)\b"),
     (NEED_FEES,
      r"\b(?:frais|prix|cout\w*|tarifs?|payer|paiements?|mensualites?|tranches?|fees?|costs?|"
      r"prices?|tuition|how much|9adech|9addech|qadech|kadech|chhal|flous|"
@@ -66,7 +81,7 @@ NEED_RULES: tuple[tuple[str, re.Pattern], ...] = tuple((need, re.compile(pattern
      r"langues? d enseignement|specialites?|parcours|career\w*|jobs?|tell me about|"
      r"nekhdem|nakhdem|khedma|نخدم|خدمة)\b"),
     (NEED_SEARCH,
-     r"\b(?:formations?|filieres?|etudier|orientation|que choisir|quoi etudier|programs?|"
+     r"\b(?:formations?|filieres?|etudier|programs?|"
      r"degrees?|study|na9ra|nakra|نقرا|اختصاص\w*)\b"),
 ))
 
@@ -97,10 +112,14 @@ GREETING = re.compile(r"\b(?:bonjour|bonsoir|salut|merci|hello|hi|thanks|thank y
                       r"ya3tik saha|y3aychek|عسلامة|السلام|شكرا|يعطيك الصحة)\b")
 HISTORY_USER_MESSAGES = 3
 SELECTION_MAX_TOKENS = 80
+# Jamais choisis par le LLM : ces parcours ne démarrent que sur une demande claire (règles).
 WORKFLOW_ONLY_TOOLS = {
     "preparer_preinscription", "soumettre_preinscription", "lister_creneaux",
-    "preparer_rendezvous", "reserver_rendezvous",
+    "preparer_rendezvous", "reserver_rendezvous", ORIENTATION_TOOL,
 }
+# Pendant l'orientation, ces questions sont d'autres sujets (réponse normale, puis rappel).
+LEAVES_ORIENTATION = {NEED_FEES, NEED_ADMISSION, NEED_CURRICULUM, NEED_COMPARE, NEED_HANDOVER,
+                      NEED_APPOINTMENT, NEED_PREREGISTRATION}
 
 CLARIFY_HINT = (
     "\nThe student asked about a specific program detail without naming the program. If the "
@@ -171,6 +190,18 @@ def detect_need(text: str | None) -> str | None:
         if pattern.search(normalized):
             return need
     return None
+
+
+def continues_orientation(message: str, message_need: str | None) -> bool:
+    """Réponse à une question de l'orientation (« bac math », « informatique », « je ne sais
+    pas »), ou autre question posée au milieu (« quels sont les frais ? »)."""
+    if message_need == NEED_RECOMMEND:
+        return True
+    if message_need in LEAVES_ORIENTATION:
+        return False
+    from app.agents.tools import _looks_like_a_question
+
+    return not _looks_like_a_question(message)
 
 
 def worth_asking_llm(message: str) -> bool:
@@ -273,13 +304,20 @@ def decide(message: str, search_query: str | None, history: list[dict],
     # du LLM (« conditions d'admission du cycle préparatoire ») ne doit pas faire sortir de la
     # préinscription un candidat qui répond simplement « Cycle préparatoire à l'IIT ».
     message_need = detect_need(message)
+    if state.get("orientation_workflow_active") and continues_orientation(message, message_need):
+        return Decision(NEED_RECOMMEND, ToolCall(ORIENTATION_TOOL))
     if (actor_role == "candidate" and state.get("appointment_workflow_active")
             and message_need in {None, NEED_APPOINTMENT}):
         return Decision(NEED_APPOINTMENT, ToolCall("preparer_rendezvous"))
     if actor_role == "candidate" and state.get("preregistration_workflow_active"):
         if message_need not in {NEED_FEES, NEED_ADMISSION, NEED_CURRICULUM, NEED_DETAILS,
-                                NEED_COMPARE, NEED_HANDOVER, NEED_APPOINTMENT}:
+                                NEED_COMPARE, NEED_HANDOVER, NEED_APPOINTMENT, NEED_RECOMMEND}:
             return Decision(NEED_PREREGISTRATION, ToolCall("preparer_preinscription"))
+    if message_need == NEED_RECOMMEND:
+        # Visiteur ou candidat : l'orientation ne demande pas de compte.
+        return Decision(NEED_RECOMMEND, ToolCall(ORIENTATION_TOOL))
+    if need == NEED_RECOMMEND:
+        need = NEED_SEARCH  # seule la reformulation parle d'orientation : simple recherche
     matches = scored_matches(texts, catalog)
     if need in NEEDS_PROGRAM and not matches:
         matches = _history_matches(message, history, catalog)

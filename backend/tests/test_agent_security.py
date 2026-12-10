@@ -203,7 +203,7 @@ def test_tool_budget_limits_repeated_calls(guest: GuestContext, monkeypatch, fak
     limited = _chat(guest, question, conversation)
     assert limited["tools_used"] == []
     assert "paused them" in fake_llm[-1][0]["content"]
-    assert _chat(guest, "Je ne sais pas quoi faire après mon bac", conversation)["tools_used"] == []
+    assert _chat(guest, "C'est quoi le mieux pour moi après le lycée ?", conversation)["tools_used"] == []
     assert _run_statuses(conversation) == ["success", "success", "limited"]
 
 
