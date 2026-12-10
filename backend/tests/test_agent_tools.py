@@ -276,6 +276,32 @@ def test_search_tool_falls_back_to_the_whole_catalog():
 
 
 @requires_db
+def test_search_by_school_lists_every_program():
+    with get_dict_connection() as conn:
+        catalog = tool_agent_service.load_catalog(conn)
+    isb = [program.code for program in catalog if program.school == "ISB"]
+    assert len(isb) > tools.MAX_LISTED_PROGRAMS  # sinon le test ne prouve rien
+    listing = _run(ToolCall("rechercher_formations", {"query": None, "school": "ISB"})).text
+    assert all(f"(code {code})" in listing for code in isb)
+    assert "Liste partielle" not in listing and "résultat raccourci" not in listing
+    everything = _run(ToolCall("rechercher_formations", {"query": None, "school": None})).text
+    assert all(f"(code {program.code})" in everything for program in catalog)
+    assert "résultat raccourci" not in everything
+
+
+@requires_db
+def test_unpublished_tuition_is_stated_explicitly():
+    # ISA : seuls les frais d'inscription sont publiés, pas les frais de scolarité.
+    architecture = _run(ToolCall("frais_scolarite", {"program_id": str(_real_program("DNA-ARCH").id)})).text
+    assert "Frais d'inscription (2026-2027) : 800 TND" in architecture
+    assert tools.TUITION_NOT_PUBLISHED in architecture
+    sheet = _run(ToolCall("fiche_formation", {"program_id": str(_real_program("DNA-ARCH").id)})).text
+    assert tools.TUITION_NOT_PUBLISHED in sheet
+    engineering = _run(ToolCall("frais_scolarite", {"program_id": str(_real_program("ING-INFO").id)})).text
+    assert "NON PUBLIÉS" not in engineering
+
+
+@requires_db
 def test_compare_tool_lists_both_programs():
     ids = [str(_real_program("LIC-GEST").id), str(_real_program("MP-FIN").id)]
     result = _run(ToolCall("comparer_formations", {"program_ids": ids}))
@@ -356,6 +382,52 @@ def test_chat_uses_the_llm_choice_when_rules_find_nothing(guest: GuestContext, m
                        json={"message": "C'est quoi le mieux pour moi après le lycée ?"}).json()
     assert body["tools_used"] == ["fiche_formation"]
     assert "Cycle Préparatoire aux Grandes Écoles" in calls[0][0]["content"]
+
+
+@pytest.mark.parametrize("message, is_list", [
+    ("Quelles formations propose l'ISB ?", True),
+    ("Quelles sont vos formations ?", True),
+    ("Liste des formations de l'IIT", True),
+    ("What programs do you offer?", True),
+    ("Est-ce que vous avez des formations en informatique ?", True),
+    ("Je veux étudier l'informatique", False),
+    ("Je veux étudier l'informatique, c'est possible avec un bac lettres ?", False),
+])
+def test_list_requests_are_recognized(message, is_list):
+    assert tool_selection.asks_for_list(message) is is_list
+
+
+@requires_db
+def test_program_list_is_written_by_the_backend(guest: GuestContext, monkeypatch):
+    calls = _capture_llm(monkeypatch)
+    body = client.post("/api/v1/chat/message", headers=guest.headers,
+                       json={"message": "Quelles formations propose l'ISB ?"}).json()
+    assert body["tools_used"] == ["rechercher_formations"] and calls == []
+    with get_dict_connection() as conn:
+        isb = [p for p in tool_agent_service.load_catalog(conn) if p.school == "ISB"]
+    assert body["reply"].startswith(f"Formations proposées par ISB ({len(isb)}) :")
+    # Noms officiels exacts (jamais traduits), et aucune formation oubliée.
+    assert all(program.name in body["reply"] and f"({program.code})" in body["reply"] for program in isb)
+    assert "- Bachelor in Business Administration (BBA) : Licence, 3 ans, en anglais" in body["reply"]
+    assert "(MBA) (MBA)" not in body["reply"]
+
+    general = client.post("/api/v1/chat/message", headers=guest.headers,
+                          json={"message": "Quelles formations proposez-vous ?"}).json()
+    assert general["reply"].startswith("Nos formations (") and calls == []
+    # Sujet inconnu du catalogue : la liste complète ne répond pas, le LLM dit qu'il n'y en a pas.
+    astronomy = client.post("/api/v1/chat/message", headers=guest.headers,
+                            json={"message": "Est-ce que vous avez des formations en astronomie ?"}).json()
+    assert astronomy["reply"] == "Réponse test." and len(calls) == 1
+
+    english = client.post("/api/v1/chat/message", headers=guest.headers,
+                          json={"message": "What programs does the IIT offer?"}).json()
+    assert english["reply"].startswith("Programs offered by IIT")
+    assert "Cycle Ingénieur en Génie Informatique (ING-INFO) : Engineering cycle" in english["reply"]
+
+    # Une question plus large que la liste reste traitée par le LLM, avec le résultat de l'outil.
+    wider = client.post("/api/v1/chat/message", headers=guest.headers,
+                        json={"message": "Je veux étudier l'informatique, c'est possible avec un bac lettres ?"}).json()
+    assert wider["reply"] == "Réponse test." and '<tool_result name="rechercher_formations">' in calls[-1][0]["content"]
 
 
 @requires_db

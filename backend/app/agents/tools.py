@@ -163,6 +163,22 @@ def _fee_lines(fees) -> list[str]:
     return lines
 
 
+TUITION_NOT_PUBLISHED = (
+    "- Frais de scolarité : NON PUBLIÉS dans le catalogue officiel (à demander à l'école). Le coût de la "
+    "formation n'est donc pas connu : les montants ci-dessous sont seulement des frais d'inscription ou de "
+    "dossier."
+)
+
+
+def _official_fee_lines(fees) -> list[str]:
+    """Frais publiés ; si seuls des frais d'inscription ou de dossier le sont, on le dit clairement :
+    sinon le modèle présente « 800 TND de frais d'inscription » comme le prix de la formation."""
+    lines = _fee_lines(fees)
+    if lines and not any(fee.fee_type == "tuition" for fee in fees):
+        lines.insert(0, TUITION_NOT_PUBLISHED)  # en tête : le modèle suit surtout la première ligne
+    return lines
+
+
 def _plan_lines(plan) -> list[str]:
     methods = ", ".join(PAYMENT_METHOD_LABELS.get(m, m) for m in plan.payment_methods) or "non précisés"
     line = f"- Modalité « {plan.name} » ({plan.academic_year}) : moyens de paiement {methods}"
@@ -216,13 +232,75 @@ def _program_line(program) -> str:
 NO_MATCHING_PROGRAM = "Aucune formation du catalogue ne correspond"
 
 
-def search_programs(conn: psycopg.Connection, arguments: dict, _context: ToolContext) -> str:
+_CYCLE_EN = {"preparatory": "Preparatory cycle", "engineering": "Engineering cycle", "bachelor": "Bachelor's degree",
+             "master": "Master's degree", "other": "Other"}
+_TEACHING_LANGUAGES = {"fr": ("français", "French"), "en": ("anglais", "English"), "ar": ("arabe", "Arabic")}
+
+
+def _list_item(program, english: bool) -> str:
+    """« - Bachelor in Business Administration (BBA) : Licence, 3 ans, en anglais ; frais … »
+    Le nom est celui du catalogue, jamais traduit."""
+    code = str(getattr(program.cycle, "value", program.cycle))
+    cycle = _CYCLE_EN.get(code, code) if english else _cycle(code)
+    details = [cycle]
+    if program.duration_years:
+        details.append(f"{program.duration_years} year{'s' if program.duration_years > 1 else ''}" if english
+                       else _duration(program.duration_years))
+    languages = [_TEACHING_LANGUAGES.get(code, (code, code))[1 if english else 0]
+                 for code in program.teaching_languages]
+    if languages:
+        details.append(("taught in " if english else "en ") + (" / ".join(languages)))
+    name = program.name if f"({program.code})" in program.name else f"{program.name} ({program.code})"
+    line = f"- {name} : {', '.join(details)}"
+    if program.tuition_from is not None:
+        amount = _money(program.tuition_from, program.tuition_currency)
+        line += f" ; tuition from {amount}" if english else f" ; frais de scolarité à partir de {amount}"
+    return line
+
+
+def program_list_reply(items, *, query: str | None, school: str | None, no_match: bool, total: int,
+                       language: str) -> str:
+    """Réponse écrite par le Backend à « quelles formations propose l'ISB ? » : la liste exacte du
+    catalogue (noms officiels, aucune formation oubliée ni ajoutée), regroupée par école."""
+    english = language == "en"
+    lines = []
+    if no_match:
+        lines.append(f"None of our programs matches “{query}”. Here are all our programs:" if english
+                     else f"Aucune de nos formations ne correspond à « {query} ». Voici toutes nos formations :")
+    elif query:
+        lines.append(f"Programs related to “{query}” ({total}):" if english
+                     else f"Formations en lien avec « {query} » ({total}) :")
+    else:
+        lines.append(f"Our programs ({total}):" if english else f"Nos formations ({total}) :")
+    by_school: dict[str, list] = {}
+    for program in items:
+        by_school.setdefault(program.school, []).append(program)
+    for code, programs in by_school.items():
+        name = programs[0].institution_name
+        lines.append(f"\n{code}" + (f" — {name}" if name else "") + " :")
+        lines += [_list_item(program, english) for program in programs]
+    if total > len(items):
+        lines.append(f"\n({len(items)} of {total} programs shown.)" if english
+                     else f"\n({len(items)} formations affichées sur {total}.)")
+    lines.append("\nI can give you the details, fees or admission requirements of any of these programs." if english
+                 else "\nJe peux vous donner la fiche, les frais ou les conditions d'admission de l'une de ces "
+                      "formations.")
+    if school and not no_match and not query:
+        lines[0] = (f"Programs offered by {school} ({total}):" if english
+                    else f"Formations proposées par {school} ({total}) :")
+    return "\n".join(lines)
+
+
+def search_programs(conn: psycopg.Connection, arguments: dict, context: ToolContext) -> ToolResult:
     query = (arguments.get("query") or "").strip()[:100] or None
     school = (arguments.get("school") or "").strip().upper()[:10] or None
-    page = programs_service.list_programs(conn, q=query, school=school, size=MAX_LISTED_PROGRAMS)
+    # Toutes les formations trouvées, pas seulement les premières : « les formations de l'ISB »
+    # doit donner la liste complète. Les présentations ne sont ajoutées que si la liste est courte.
+    page = programs_service.list_programs(conn, q=query, school=school, size=MAX_OVERVIEW_PROGRAMS)
     lines = []
-    overview = False
-    if query and not page.items:
+    overview = page.total > MAX_LISTED_PROGRAMS
+    no_match = bool(query and not page.items)
+    if no_match:
         # Aucun résultat pour ce mot-clé : on montre quand même tout le catalogue (sans les présentations).
         lines.append(f"{NO_MATCHING_PROGRAM} à « {query} ».")
         page = programs_service.list_programs(conn, school=school, size=MAX_OVERVIEW_PROGRAMS)
@@ -230,14 +308,22 @@ def search_programs(conn: psycopg.Connection, arguments: dict, _context: ToolCon
         if page.items:
             lines.append("Formations disponibles dans le catalogue :")
     if not page.items:
-        return "\n".join(lines) or "Le catalogue ne contient aucune formation active pour cette recherche."
+        text = "\n".join(lines) or "Le catalogue ne contient aucune formation active pour cette recherche."
+        return ToolResult("rechercher_formations", "catalog", text, "explain_program")
     if not lines:
         lines.append(f"Formations trouvées dans le catalogue officiel ({page.total}) :")
     for program in page.items:
         lines.append(_program_line(program))
         if program.description and not overview:
             lines.append(f"  {_shorten(program.description, MAX_DESCRIPTION_CHARS)}")
-    return "\n".join(lines)
+    if page.total > len(page.items):
+        lines.append(f"(Liste partielle : {len(page.items)} formations affichées sur {page.total}. "
+                     "Le dire à l'étudiant et lui proposer de préciser l'école ou le domaine.)")
+    # `text` va au LLM quand la question demande plus qu'une liste ; `reply` est la liste écrite
+    # par le Backend, utilisée quand l'étudiant demande simplement quelles formations existent.
+    reply = program_list_reply(page.items, query=query, school=school, no_match=no_match, total=page.total,
+                               language=context.language)
+    return ToolResult("rechercher_formations", "catalog", "\n".join(lines), "explain_program", reply=reply)
 
 
 def _shorten(text: str, limit: int) -> str:
@@ -252,25 +338,29 @@ def program_sheet(conn: psycopg.Connection, arguments: dict, _context: ToolConte
         f"durée : {_duration(detail.duration_years)} ; langues d'enseignement : "
         f"{', '.join(detail.teaching_languages) or 'non précisées'}",
     ]
-    if detail.description:
-        lines.append(f"Description : {detail.description}")
-    if detail.career_outcomes:
-        lines.append(f"Débouchés : {detail.career_outcomes}")
+    # Données officielles d'abord, textes longs ensuite : si le résultat dépasse MAX_TOOL_TEXT,
+    # seule la fin de la présentation est coupée, jamais les frais ni les conditions.
     if detail.specialties:
         lines.append("Spécialités : " + " ; ".join(s.name for s in detail.specialties))
     if detail.tuition_fees:
-        lines += ["Frais officiels :", *_fee_lines(detail.tuition_fees)]
+        lines += ["Frais officiels :", *_official_fee_lines(detail.tuition_fees)]
+    else:
+        lines.append("Frais officiels : aucun frais publié et valide aujourd'hui.")
     if detail.admission_requirements:
         lines += ["Conditions officielles :", *_requirement_lines(detail.admission_requirements)]
     if detail.payment_plans:
         lines.append("Modalités de paiement : " + " ; ".join(plan.name for plan in detail.payment_plans))
+    if detail.description:
+        lines.append(f"Description : {detail.description}")
+    if detail.career_outcomes:
+        lines.append(f"Débouchés : {detail.career_outcomes}")
     return "\n".join(lines)
 
 
 def tuition(conn: psycopg.Connection, arguments: dict, _context: ToolContext) -> str:
     result = programs_service.get_tuition(conn, _program_id(arguments))
     lines = [f"Frais officiels de « {result.program_name} » ({result.school}) :"]
-    lines += _fee_lines(result.fees) or ["- Aucun frais officiel publié et valide aujourd'hui."]
+    lines += _official_fee_lines(result.fees) or ["- Aucun frais officiel publié et valide aujourd'hui."]
     if result.payment_plans:
         lines.append("Modalités de paiement :")
         for plan in result.payment_plans:

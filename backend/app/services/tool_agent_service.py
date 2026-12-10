@@ -210,7 +210,8 @@ def tool_directive(result: tools.ToolResult) -> str:
         f"\nThe SmartCampus backend called the tool `{result.name}` for this message. Its result "
         "comes from the official catalog database (information published and valid today). "
         "Use it to answer: quote amounts, currencies, dates and conditions exactly as written, "
-        "and never change or extrapolate them. If a document excerpt disagrees with it, trust "
+        "and never change or extrapolate them. Write program names exactly as in the result, "
+        "never translated. If a document excerpt disagrees with it, trust "
         "this result. Never cite it with brackets and never write the tool name in the reply. "
         "If it is about a different program than the one the student asked about, ignore it."
         f"\n{block}"
@@ -541,7 +542,14 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
         step.tools_used = [result.name]
         step.next_action = decision.next_action or result.next_action
         step.agent_run_id = _log_run(connect, conversation, started, call, "success")
-        if result.reply is not None:
+        if call.name == "rechercher_formations":
+            # La liste écrite par le Backend sert seulement à une simple demande de liste ; une
+            # question plus large (« c'est possible avec un bac lettres ? ») passe par le LLM.
+            if (result.reply is not None and decision.need == tool_selection.NEED_SEARCH
+                    and tool_selection.answered_by_list(message, call.arguments, catalog)):
+                step.reply = result.reply + (f"\n\n{step.reminder}" if step.reminder else "")
+                step.reminder = ""
+        elif result.reply is not None:
             step.reply, step.reminder = result.reply, ""
         return step
     except action_guard.PermissionDenied as exc:

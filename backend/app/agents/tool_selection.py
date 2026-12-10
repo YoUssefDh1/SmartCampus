@@ -192,6 +192,50 @@ def detect_need(text: str | None) -> str | None:
     return None
 
 
+# « Quelles formations propose l'ISB ? », « What programs do you offer? » : une simple demande de
+# liste, à laquelle le Backend répond lui-même (noms officiels exacts, liste complète).
+_PROGRAM_WORDS = r"(?:formations?|filieres?|programmes?|programs?|licences?|masters?|cycles?|cursus|degrees?|courses?)"
+LIST_REQUEST = re.compile(
+    rf"\b(?:quel(?:le)?s? (?:sont (?:les|vos) )?{_PROGRAM_WORDS}|"
+    rf"(?:liste[rz]?|list|show|donne[rz]? moi|affiche[rz]?|montre[rz]? moi)\b.*\b{_PROGRAM_WORDS}|"
+    rf"{_PROGRAM_WORDS} (?:propos\w*|offert\w*|disponibles?|available|offered|existants?)|"
+    rf"(?:propos\w*|offr\w*|avez vous|vous avez|y a t il|il y a)\b.*\b{_PROGRAM_WORDS}|"
+    rf"(?:what|which) {_PROGRAM_WORDS})\b"
+)
+
+
+# Mots d'une demande de liste générale (« quelles formations proposez-vous ? ») : s'il reste un
+# autre mot (« … en astronomie ? »), la liste complète ne répond pas à la question.
+_LIST_FILLER = {
+    "quel", "quelle", "quelles", "quels", "sont", "vos", "les", "des", "est", "que", "qu", "il", "y", "a", "t",
+    "vous", "nous", "avez", "proposez", "propose", "proposes", "proposee", "proposees", "offrez", "offre",
+    "offert", "offertes", "disponible", "disponibles", "existe", "existent", "existantes", "liste", "lister",
+    "listez", "donnez", "donne", "moi", "montrez", "montre", "affichez", "affiche", "toutes", "tous", "votre",
+    "chez", "ecole", "etablissement", "institut", "what", "which", "do", "does", "you", "your", "offer",
+    "offered", "available", "have", "there", "are", "is", "the", "list", "show", "me", "all", "school",
+    "of", "at", "in", "en", "de", "du", "la", "le", "l", "d", "au", "aux", "ce", "se", "on", "peut", "on",
+    "bonjour", "salut", "hello", "hi", "svp", "please", "merci", "actuellement", "cette", "annee",
+}
+
+
+def asks_for_list(message: str) -> bool:
+    return LIST_REQUEST.search(normalize(message)) is not None
+
+
+def answered_by_list(message: str, arguments: dict, catalog: list[CatalogProgram]) -> bool:
+    """La liste écrite par le Backend répond-elle entièrement au message ? Oui si la recherche a
+    reconnu le sujet ou l'école, ou si le message ne demande que la liste générale."""
+    if not asks_for_list(message):
+        return False
+    if arguments.get("query") or arguments.get("school"):
+        return True
+    schools = {program.school.casefold() for program in catalog}
+    words = set(re.findall(r"\w+", normalize(message)))
+    program_words = set(re.findall(r"\w+", _PROGRAM_WORDS))  # « formations », « licences »…
+    program_words |= {word[:-1] for word in program_words if word.endswith("s")}
+    return not (words - _LIST_FILLER - program_words - schools)
+
+
 def continues_orientation(message: str, message_need: str | None) -> bool:
     """Réponse à une question de l'orientation (« bac math », « informatique », « je ne sais
     pas »), ou autre question posée au milieu (« quels sont les frais ? »)."""
