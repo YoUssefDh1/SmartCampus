@@ -347,7 +347,7 @@ def test_chat_uses_the_llm_choice_when_rules_find_nothing(guest: GuestContext, m
     calls = _capture_llm(monkeypatch)
     prepa = _real_program("PREPA-INT")
 
-    async def choose(message, catalog, *, settings):
+    async def choose(message, catalog, *, settings, excluded=frozenset()):
         assert prepa in catalog
         return ToolCall("fiche_formation", {"program_id": str(prepa.id)}, "llm")
 

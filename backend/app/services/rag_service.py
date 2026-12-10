@@ -1033,7 +1033,17 @@ def _candidates(
         LEFT JOIN document_version AS version ON version.id = chunk.document_version_id
         WHERE chunk.embedding_model = %s
           AND (
-              chunk.document_id IS NULL
+              -- Fiches du dossier : l'école est le début du nom de fichier (« iit-... »).
+              -- Configuration de l'agent (migration 014) : réglage global puis réglage de l'école.
+              (chunk.document_id IS NULL AND NOT EXISTS (
+                  SELECT 1
+                  FROM agent_setting AS setting
+                  LEFT JOIN institution AS school ON school.id = setting.institution_id
+                  WHERE NOT setting.knowledge_base_enabled
+                    AND (setting.institution_id IS NULL
+                         OR lower(school.code) = lower(split_part(
+                                regexp_replace(chunk.source_path, '^.*/', ''), '-', 1)))
+              ))
               OR EXISTS (
                   SELECT 1
                   FROM document_source AS document
@@ -1041,6 +1051,14 @@ def _candidates(
                     AND document.status = 'active'
                     AND document.deleted_at IS NULL
                     AND document.current_version_id = chunk.document_version_id
+                    AND document.agent_enabled
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM agent_setting AS setting
+                        WHERE NOT setting.uploaded_documents_enabled
+                          AND (setting.institution_id IS NULL
+                               OR setting.institution_id = document.institution_id)
+                    )
               )
           )
           AND 1 - (chunk.embedding <=> %s::vector) >= %s

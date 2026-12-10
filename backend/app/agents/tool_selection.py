@@ -374,10 +374,11 @@ def parse_selection(raw: str, catalog: list[CatalogProgram]) -> ToolCall | None:
 
 
 async def select_with_llm(message: str, catalog: list[CatalogProgram], *,
-                          settings: Settings) -> ToolCall | None:
+                          settings: Settings, excluded: frozenset[str] = frozenset()) -> ToolCall | None:
+    """`excluded` : outils désactivés par la configuration de l'agent, jamais proposés au modèle."""
     tools_text = "\n".join(
         f"- {tool.name} : {tool.description} Format : {tool.arguments}"
-        for tool in TOOLS.values() if tool.name not in WORKFLOW_ONLY_TOOLS
+        for tool in TOOLS.values() if tool.name not in WORKFLOW_ONLY_TOOLS and tool.name not in excluded
     )
     programs_text = "\n".join(f"- {p.code} : {p.name} ({p.school})" for p in catalog) or "(aucune)"
     prompt = SELECTION_PROMPT.replace("@@TOOLS@@", tools_text).replace("@@PROGRAMS@@", programs_text)
@@ -389,4 +390,5 @@ async def select_with_llm(message: str, catalog: list[CatalogProgram], *,
     except AIUnavailableError:
         logger.warning("Choix d'outil par le LLM impossible : on continue sans outil.")
         return None
-    return parse_selection(raw, catalog)
+    call = parse_selection(raw, catalog)
+    return None if call is not None and call.name in excluded else call

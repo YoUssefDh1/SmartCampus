@@ -26,7 +26,7 @@ from psycopg.types.json import Jsonb
 from app.agents import action_guard, tool_selection, tools
 from app.core.config import Settings
 from app.core.errors import AppError
-from app.services import programs_service
+from app.services import agent_config_service, programs_service
 
 logger = logging.getLogger(__name__)
 
@@ -102,6 +102,28 @@ def _resumed(step: "ToolStep", language: str) -> "ToolStep":
         lead = "All right, I am going ahead after all. " if language == "en" else "Très bien, je reprends. "
         step.reply = lead + step.reply
     return step
+
+
+DISABLED_TOOL_DIRECTIVE = (
+    "\nThe school has turned off the assistant service that would answer this request. Do not "
+    "perform it and do not pretend it was done. Answer only from the retrieved official excerpts, "
+    "if any; otherwise tell the student briefly to contact the school or use the website."
+)
+
+
+def _service_disabled_reply(language: str) -> str:
+    if language == "en":
+        return ("This service is not available in the assistant at the moment. You can use the forms in "
+                "your candidate space or contact the school directly.")
+    return ("Ce service n'est pas disponible dans l'assistant pour le moment. Vous pouvez utiliser les "
+            "formulaires de votre espace candidat ou contacter directement l'école.")
+
+
+def _call_schools(call: tools.ToolCall, catalog: list[tools.CatalogProgram]) -> set[str]:
+    """Écoles des formations visées par l'appel (outils frais, conditions, fiche, comparaison…)."""
+    ids = [call.arguments.get("program_id"), *(call.arguments.get("program_ids") or [])]
+    by_id = {str(program.id): program.school for program in catalog}
+    return {by_id[str(program_id)] for program_id in ids if program_id and str(program_id) in by_id}
 
 
 def _technical_problem_reply(language: str) -> str:
@@ -227,9 +249,18 @@ def _log_run(connect: Connect, conversation_id: str | None, started: float, call
 
 
 def _answer_pending(pending: action_guard.PendingAction, answer: str, context: tools.ToolContext,
-                    connect: Connect, started: float) -> ToolStep:
+                    connect: Connect, started: float,
+                    policy: agent_config_service.AgentPolicy | None = None) -> ToolStep:
     """L'étudiant répond à une action en attente : « oui » l'exécute, « non » l'annule."""
     call = tools.ToolCall(pending.tool, pending.arguments, "confirmation")
+    if answer == "yes" and policy is not None and not policy.tool_allowed(pending.tool):
+        # Désactivé entre la proposition et le « oui » : la configuration en vigueur l'emporte.
+        with connect() as conn:
+            action_guard.close_pending(conn, pending.id, "cancelled")
+            _clear_workflows(conn, context)
+        run_id = _log_run(connect, context.conversation_id, started, call, "denied",
+                          "outil désactivé par la configuration de l'agent")
+        return ToolStep(reply=_service_disabled_reply(context.language), agent_run_id=run_id)
     if answer == "no":
         with connect() as conn:
             action_guard.close_pending(conn, pending.id, "cancelled")
@@ -314,6 +345,8 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
         with connect() as conn:
             pending = action_guard.get_pending(conn, conversation) if conversation else None
             catalog = load_catalog(conn)
+            # Outils autorisés par la configuration de l'agent (Dashboard responsable).
+            policy = agent_config_service.load_policy(conn)
             calls = action_guard.recent_tool_calls(conn, context.guest_session_id, conversation,
                                                    settings.agent_tool_window_minutes,
                                                    candidate_id=context.candidate_id)
@@ -322,7 +355,7 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
         if pending:
             answer = action_guard.read_confirmation(message) or ("no" if stops else None)
             if answer is not None:
-                return _answer_pending(pending, answer, context, connect, started)
+                return _answer_pending(pending, answer, context, connect, started, policy)
         elif state.get(tools.CANCELLED_ACTION):
             # Le candidat vient de refuser le récapitulatif : un « en fait oui » juste après
             # exécute l'action refusée ; tout autre message l'oublie.
@@ -337,7 +370,7 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
                         str(cancelled.get("summary") or ""), settings.agent_confirmation_ttl_minutes,
                     )
             if resumed is not None:
-                return _resumed(_answer_pending(resumed, "yes", context, connect, started), language)
+                return _resumed(_answer_pending(resumed, "yes", context, connect, started, policy), language)
         if not pending and stops and _workflow_active(state):
             # « annuler », « no need thank you » au milieu d'un parcours : on arrête tout.
             with connect() as conn:
@@ -357,7 +390,20 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
                                 reply=tools.login_required_reply(decision.need, language, intent=True))
         if (call is None and decision.need is None and not over_budget
                 and settings.agent_tool_llm_fallback and tool_selection.worth_asking_llm(message)):
-            call = await tool_selection.select_with_llm(message, catalog, settings=settings)
+            call = await tool_selection.select_with_llm(message, catalog, settings=settings,
+                                                        excluded=policy.disabled_tools)
+
+        if call is not None and not policy.tool_allowed(call.name, _call_schools(call, catalog)):
+            # Outil désactivé par la configuration de l'agent : la réponse se fait sans lui.
+            step = ToolStep(hint=decision.hint, directive=DISABLED_TOOL_DIRECTIVE)
+            step.agent_run_id = _log_run(connect, conversation, started, call, "denied",
+                                         "outil désactivé par la configuration de l'agent")
+            if call.name in WORKFLOW_TOOLS:
+                # Parcours guidé désactivé : on n'y reste pas bloqué.
+                with connect() as conn:
+                    _clear_workflows(conn, context)
+                return ToolStep(reply=_service_disabled_reply(language), agent_run_id=step.agent_run_id)
+            return step
 
         step = ToolStep(hint=decision.hint)
         if decision.login_required:
@@ -419,6 +465,13 @@ async def run_tool_step(*, message: str, search_query: str | None, history: list
                 raise tools.ToolError(f"Aucune action de confirmation pour {result.name}.")
             action_call = tools.ToolCall(action_name, result.action_arguments, "rules")
             action_tool = tools.TOOLS[action_name]
+            if not policy.tool_allowed(action_name):
+                # Le parcours est autorisé mais pas l'action finale : ne rien proposer.
+                with connect() as conn:
+                    _clear_workflows(conn, context)
+                return ToolStep(reply=_service_disabled_reply(language),
+                                agent_run_id=_log_run(connect, conversation, started, action_call, "denied",
+                                                      "outil désactivé par la configuration de l'agent"))
             with connect() as conn:
                 action_guard.check_permission(conn, action_tool, context)
                 if action_guard.already_done(conn, conversation, action_call):
