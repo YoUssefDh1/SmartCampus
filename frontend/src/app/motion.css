@@ -12,6 +12,9 @@
   --motion-route-ms: 400;
   --motion-route-start: .58;
   --motion-auth-ms: 380;
+  /* Arrivées (message, panneau) : décélération franche, rien ne rebondit. */
+  --motion-ease-out: cubic-bezier(.16, 1, .3, 1);
+  --motion-reply: 420ms;
 }
 
 @keyframes enter {
@@ -254,4 +257,122 @@
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .nav::after { animation: none; }
+}
+
+/* ------------------------------------------------------------------ chat
+   Moment principal : la réponse de l'assistant se pose (opacité, légère montée, flou qui se
+   dissipe), puis ses sources apparaissent : d'abord la réponse, ensuite sa preuve.
+   Seuls les messages arrivés pendant la visite ([data-fresh]) s'animent : un historique
+   restauré s'affiche tel quel. */
+
+/* Points d'attente : visibles et immobiles par défaut (mouvement réduit). */
+.chat-typing-dots { display: inline-flex; gap: 3px; margin-inline-start: 5px; }
+.chat-typing-dots span { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+
+@keyframes chat-reply-in {
+  from { opacity: 0; transform: translateY(8px); filter: blur(3px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes chat-send-in {
+  from { opacity: 0; transform: translateX(14px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes chat-evidence-in {
+  from { opacity: 0; clip-path: inset(0 0 100% 0); }
+  to { opacity: 1; clip-path: inset(0); }
+}
+@keyframes chat-dot {
+  0%, 70%, 100% { opacity: .3; transform: none; }
+  35% { opacity: 1; transform: translateY(-2px); }
+}
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+/* Changement d'onglet ou d'étape : le nouveau contenu part d'un état déjà visible (pas de creux). */
+@keyframes panel-swap {
+  from { opacity: .5; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes backdrop-in { from { background-color: transparent; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bubble-user[data-fresh] {
+    animation: chat-send-in var(--motion-fast) var(--motion-ease-out) backwards;
+    transform-origin: right bottom;
+  }
+  .bubble-assistant[data-fresh] {
+    animation: chat-reply-in var(--motion-reply) var(--motion-ease-out) backwards;
+  }
+  .bubble-assistant[data-fresh] .bubble-sources {
+    animation: chat-evidence-in var(--motion-overlay) var(--motion-ease-out) 240ms backwards;
+  }
+  :is(.bubble-error, .bubble-notice)[data-fresh], .chat-quota-card, .chat-typing {
+    animation: panel-in var(--motion-overlay) var(--motion-ease-out) backwards;
+  }
+
+  .chat-typing-dots span { animation: chat-dot 1.1s ease-in-out infinite; }
+  .chat-typing-dots span:nth-child(2) { animation-delay: .15s; }
+  .chat-typing-dots span:nth-child(3) { animation-delay: .3s; }
+
+  /* Les exemples arrivent comme une liste : décalage court, plafonné à trois. */
+  .chat-starter { animation: panel-in var(--motion-overlay) var(--motion-ease-out) backwards; }
+  .chat-starter:nth-child(2) { animation-delay: 60ms; }
+  .chat-starter:nth-child(3) { animation-delay: 120ms; }
+  .chat-starter, .chat-input textarea {
+    transition:
+      border-color var(--motion-fast) var(--motion-ease),
+      background-color var(--motion-fast) var(--motion-ease);
+  }
+
+  @supports (transition-behavior: allow-discrete) and (interactivity: inert) {
+    .bubble-consulted::details-content {
+      opacity: 0;
+      interactivity: inert;
+      transition:
+        opacity var(--motion-overlay) var(--motion-ease),
+        content-visibility var(--motion-overlay) allow-discrete;
+    }
+    .bubble-consulted[open]::details-content { opacity: 1; interactivity: auto; }
+  }
+
+  /* ---------------------------------------------------------------- tableaux de bord
+     Changer d'étape ou d'onglet : le nouveau panneau se pose, l'onglet actif se souligne
+     comme les liens de la barre de navigation. */
+  .dossier-panel, #catalog-panel {
+    animation: panel-swap var(--motion-overlay) var(--motion-ease-out) backwards;
+  }
+  .dossier-step {
+    transition:
+      border-color var(--motion-fast) var(--motion-ease),
+      background-color var(--motion-fast) var(--motion-ease);
+  }
+  .dossier-step-index, .status-pill {
+    transition:
+      border-color var(--motion-fast) var(--motion-ease),
+      background-color var(--motion-fast) var(--motion-ease),
+      color var(--motion-fast) var(--motion-ease);
+  }
+
+  .tabs .tab { position: relative; transition: color var(--motion-fast) var(--motion-ease); }
+  .tabs .tab-active { border-bottom-color: transparent; }
+  .tabs .tab::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -2px;
+    height: 2px;
+    background: var(--blue);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--motion-fast) var(--motion-ease);
+  }
+  /* L'onglet quitté s'efface vite ; le nouvel onglet se souligne plus posément. */
+  .tabs .tab-active::after {
+    transform: scaleX(1);
+    transition: transform var(--motion-overlay) var(--motion-ease-out);
+  }
+
+  .table td { transition: background-color var(--motion-fast) var(--motion-ease); }
+
+  .modal-backdrop { animation: backdrop-in var(--motion-overlay) linear; }
 }

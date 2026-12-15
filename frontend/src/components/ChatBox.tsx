@@ -18,6 +18,8 @@ interface Msg {
   sources?: ChatSource[];
   retryMessage?: string;
   retryHistory?: boolean;
+  /** Message arrivé pendant cette visite (pas restauré depuis l'historique) : lui seul s'anime. */
+  fresh?: boolean;
 }
 
 // Limite du backend (MAX_MESSAGE_LENGTH).
@@ -106,7 +108,7 @@ export default function ChatBox({
 
   function createMessage(role: MessageRole, text: string, extra: Partial<Msg> = {}): Msg {
     messageCounter.current += 1;
-    return { id: `message-${messageCounter.current}`, role, text, ...extra };
+    return { id: `message-${messageCounter.current}`, role, text, fresh: true, ...extra };
   }
 
   async function restoreHistory() {
@@ -203,6 +205,9 @@ export default function ChatBox({
 
   async function send(text = input.trim(), appendUserMessage = true) {
     if (!text || sending || restoring || quotaReached) return;
+    // L'exemple cliqué disparaît et « Envoyer » se désactive : sans ceci, le focus retombe sur la
+    // page, ce qui relance l'animation d'entrée de toute la page pendant l'envoi.
+    if (document.activeElement !== inputElement.current) inputElement.current?.focus({ preventScroll: true });
     setInput("");
     setSending(true);
     if (appendUserMessage) {
@@ -242,6 +247,16 @@ export default function ChatBox({
       setSending(false);
       inputElement.current?.focus({ preventScroll: true });
     }
+  }
+
+  // Une entrée ne joue qu'une fois : sans cela, rouvrir le widget (panneau caché puis réaffiché)
+  // rejouerait l'arrivée de tous les messages de la visite.
+  function settleEntrance(message: Msg, animationName: string) {
+    const last = message.role === "assistant" && message.sources?.length ? "chat-evidence-in"
+      : message.role === "assistant" ? "chat-reply-in"
+      : message.role === "user" ? "chat-send-in" : "panel-in";
+    if (!message.fresh || animationName !== last) return;
+    setMessages((current) => current.map((item) => (item.id === message.id ? { ...item, fresh: false } : item)));
   }
 
   function retryMessage(message: Msg) {
@@ -301,7 +316,9 @@ export default function ChatBox({
         aria-relevant="additions text"
       >
         {messages.map((message) => (
-          <div className={`bubble bubble-${message.role}`} key={message.id} role={message.role === "error" ? "alert" : undefined}>
+          <div className={`bubble bubble-${message.role}`} key={message.id} role={message.role === "error" ? "alert" : undefined}
+               data-fresh={message.fresh ? "" : undefined}
+               onAnimationEnd={(event) => settleEntrance(message, event.animationName)}>
             {message.role === "assistant"
               ? <ChatMarkdown text={message.text} sourceCount={message.sources?.length ?? 0} />
               : <div className="bubble-text" dir="auto">{message.text}</div>}
@@ -356,7 +373,12 @@ export default function ChatBox({
           </div>
         )}
         {restoring && <div className="chat-status loading-status" role="status">Chargement de votre conversation…</div>}
-        {sending && <div className="chat-status" role="status">L&apos;assistant prépare une réponse…</div>}
+        {sending && (
+          <div className="chat-status chat-typing" role="status">
+            L&apos;assistant prépare une réponse
+            <span className="chat-typing-dots" aria-hidden="true"><span /><span /><span /></span>
+          </div>
+        )}
         <div ref={messageEnd} />
       </div>
       <div className="chat-input">
