@@ -15,7 +15,7 @@ import { onDossierChanged, openDossierStep } from "@/lib/candidate/dossierEvents
 import { BOOKABLE, FINAL_STATUSES, LIVE_STATUSES, preregStatusLabel } from "@/lib/candidate/status";
 import { appointmentsApi, candidateDocumentsApi, candidateEquivalenceApi, candidatePreregistrationApi, programsApi } from "@/lib/api/services";
 import { useSession } from "@/lib/auth/useSession";
-import { SCHOOLS, schoolBrand } from "@/lib/schools";
+import { schoolBrand } from "@/lib/schools";
 import type { Appointment, Preregistration } from "@/types/api";
 
 type StepId = "documents" | "pre-analyse" | "preinscription" | "entretien" | "decision";
@@ -260,7 +260,7 @@ export default function CandidateDossier() {
         </p>
       ))}
 
-      <div className="dossier-panel" id={`etape-${active}`}>
+      <div className="dossier-panel" id={`etape-${active}`} key={active}>
         {active === "entretien" && states?.entretien === "locked" ? (
           <section className="card empty-action">
             <h2>Mon entretien</h2>
@@ -281,20 +281,20 @@ export default function CandidateDossier() {
 }
 
 /**
- * Aide toujours visible au bas du dossier : qui contacter (l'école de la formation demandée, ou
- * toutes tant qu'aucune demande n'est envoyée), les termes du parcours, et l'assistant.
+ * Aide toujours visible au bas du dossier : le contact de l'école de la formation demandée, les
+ * termes du parcours, et l'assistant. Sans demande, pas de liste d'écoles : le pied de page donne
+ * déjà les contacts de chaque établissement, juste en dessous.
  */
 function DossierHelp({ school }: { school: string | null }) {
   const brand = schoolBrand(school);
-  const contacts = brand ? [brand] : SCHOOLS;
   return (
-    <section className="dossier-help" aria-labelledby="dossier-help-title">
+    <section className={`dossier-help${brand ? "" : " dossier-help-solo"}`} aria-labelledby="dossier-help-title">
       <div className="dossier-help-intro">
         <h2 id="dossier-help-title">Une question sur votre dossier ?</h2>
         <p className="muted">
           {brand
             ? <>Le service des admissions {brand.of} répond aux questions sur votre demande.</>
-            : <>Chaque établissement répond aux questions sur ses formations.</>}
+            : <>Chaque établissement répond aux questions sur ses formations : leurs contacts sont en bas de page.</>}
           {" "}Pour une question générale, <Link href="/chat" className="inline-link">demandez à l&apos;assistant</Link>.
         </p>
         <details className="dossier-help-terms">
@@ -309,14 +309,14 @@ function DossierHelp({ school }: { school: string | null }) {
           </dl>
         </details>
       </div>
-      <ul className="dossier-help-contacts">
-        {contacts.map((contact) => (
-          <li key={contact.code}>
-            <SchoolLogo code={contact.code} height={40} />
-            <SchoolContact school={contact} />
+      {brand && (
+        <ul className="dossier-help-contacts">
+          <li>
+            <SchoolLogo code={brand.code} height={40} />
+            <SchoolContact school={brand} />
           </li>
-        ))}
-      </ul>
+        </ul>
+      )}
     </section>
   );
 }

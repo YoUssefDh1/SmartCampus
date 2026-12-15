@@ -7,8 +7,8 @@ import { SCHOOLS, schoolsSentence } from "@/lib/schools";
 export default function SiteFooter() {
   const pathname = usePathname();
   // Écrans du personnel : un pied de page discret, sans les contacts destinés aux candidats. Le dossier
-  // candidat affiche déjà les contacts de son école dans son bloc d'aide : inutile de les répéter.
-  if (pathname === "/manager" || pathname.startsWith("/manager/") || pathname === "/candidate") {
+  // candidat garde le pied de page complet, comme toutes les pages qu'un candidat parcourt.
+  if (pathname === "/manager" || pathname.startsWith("/manager/")) {
     return (
       <footer className="site-footer site-footer-slim">
         <div className="site-footer-inner">
