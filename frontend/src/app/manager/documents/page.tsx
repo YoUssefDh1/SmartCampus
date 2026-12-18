@@ -16,7 +16,8 @@ import { MANAGER_ROLES } from "@/lib/auth/roles";
 import { useSession } from "@/lib/auth/useSession";
 import { useDebounced } from "@/lib/useDebounced";
 import type {
-  OfficialDocument, OfficialDocumentStatus, OfficialDocumentType, OfficialDocumentVersion,
+  OfficialDocument, OfficialDocumentIndexingJob, OfficialDocumentIndexingStatus,
+  OfficialDocumentIndexingStep, OfficialDocumentStatus, OfficialDocumentType, OfficialDocumentVersion,
 } from "@/types/api";
 
 const READ_ROLES = ["admin", ...MANAGER_ROLES, "direction"];
@@ -45,6 +46,22 @@ const DOCUMENT_STATUSES: Record<OfficialDocumentStatus, string> = {
   active: "Publié",
   archived: "Archivé",
   deleted: "Retiré",
+};
+
+const INDEXING_STATUSES: Record<OfficialDocumentIndexingStatus, string> = {
+  queued: "En attente",
+  running: "En cours",
+  succeeded: "Synchronisé",
+  failed: "Échec",
+  cancelled: "Annulé",
+};
+
+const INDEXING_STEPS: Record<OfficialDocumentIndexingStep, string> = {
+  extract: "Extraction",
+  chunk: "Découpage",
+  embed: "Calcul des embeddings",
+  index: "Indexation",
+  cleanup: "Nettoyage",
 };
 
 function statusBadge(status: OfficialDocumentStatus) {
@@ -281,6 +298,8 @@ function DocumentManagerModal({ document, programs, isAdmin, onClose, onChanged,
   const [docType, setDocType] = useState(document.doc_type);
   const [programId, setProgramId] = useState(document.program_id);
   const [versions, setVersions] = useState<OfficialDocumentVersion[]>([]);
+  const [indexingDocument, setIndexingDocument] = useState(document);
+  const [indexingJobs, setIndexingJobs] = useState<OfficialDocumentIndexingJob[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [language, setLanguage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -293,6 +312,36 @@ function DocumentManagerModal({ document, programs, isAdmin, onClose, onChanged,
       .catch((caught) => { if (active) setError(toApiError(caught)); });
     return () => { active = false; };
   }, [document.id]);
+
+  useEffect(() => {
+    setIndexingDocument(document);
+  }, [document]);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        const [latest, jobs] = await Promise.all([
+          documentsApi.get(document.id),
+          documentsApi.indexingJobs(document.id),
+        ]);
+        if (active) {
+          setIndexingDocument(latest);
+          setIndexingJobs(jobs);
+        }
+      } catch (caught) {
+        if (active) setError(toApiError(caught));
+      }
+    };
+    void refresh();
+    const polling = ["queued", "running"].includes(indexingDocument.indexing_status ?? "")
+      ? window.setInterval(() => void refresh(), 5000)
+      : null;
+    return () => {
+      active = false;
+      if (polling !== null) window.clearInterval(polling);
+    };
+  }, [document.id, indexingDocument.indexing_status]);
 
   async function saveMetadata(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -343,6 +392,21 @@ function DocumentManagerModal({ document, programs, isAdmin, onClose, onChanged,
       onChanged(await documentsApi.publish(document.id, versionId));
       setVersions(await documentsApi.versions(document.id));
       notify("Version publiée.");
+    } catch (caught) {
+      setError(toApiError(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reindex() {
+    setBusy(true);
+    setError(null);
+    try {
+      const job = await documentsApi.reindex(document.id);
+      setIndexingDocument((current) => ({ ...current, indexing_status: job.status }));
+      setIndexingJobs((current) => [job, ...current]);
+      notify("Réindexation demandée.");
     } catch (caught) {
       setError(toApiError(caught));
     } finally {
@@ -463,6 +527,51 @@ function DocumentManagerModal({ document, programs, isAdmin, onClose, onChanged,
         <button className="btn" onClick={() => void addVersion()} disabled={busy || !file}>
           {busy ? "Traitement…" : "Ajouter une version"}
         </button>
+      </section>
+
+      <section className="stack">
+        <h3>Synchronisation avec l'assistant</h3>
+        <div className="spread">
+          <div>
+            <strong>{indexingDocument.indexing_status
+              ? INDEXING_STATUSES[indexingDocument.indexing_status]
+              : "Jamais synchronisé"}</strong>
+            {indexingDocument.indexing_status === "running" && indexingDocument.indexing_message && (
+              <div className="muted small">{indexingDocument.indexing_message}</div>
+            )}
+            {indexingDocument.indexing_finished_at && (
+              <div className="muted small">Dernière tentative : {formatDate(indexingDocument.indexing_finished_at)}</div>
+            )}
+          </div>
+          {indexingDocument.indexing_status === "failed" && (
+            <button className="btn btn-light" onClick={() => void reindex()} disabled={busy}>Réindexer</button>
+          )}
+        </div>
+        {indexingDocument.indexing_status === "failed" && indexingDocument.indexing_message && (
+          <Banner status="error">{indexingDocument.indexing_message}</Banner>
+        )}
+        {indexingJobs[0]?.current_step && (
+          <p className="muted small">Étape actuelle : {INDEXING_STEPS[indexingJobs[0].current_step]}</p>
+        )}
+        {indexingJobs.length > 0 && (
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Action</th><th>État</th><th>Étape</th><th>Résultat</th></tr></thead>
+              <tbody>
+                {indexingJobs.slice(0, 10).map((job) => (
+                  <tr key={job.id}>
+                    <td>{job.action}</td>
+                    <td>{INDEXING_STATUSES[job.status]}</td>
+                    <td>{job.current_step ? INDEXING_STEPS[job.current_step] : "—"}</td>
+                    <td>
+                      {job.passages_count !== null ? `${job.passages_count} passage${job.passages_count > 1 ? "s" : ""}` : job.last_error ?? "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <div className="form-actions">
