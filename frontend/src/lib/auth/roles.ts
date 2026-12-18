@@ -49,6 +49,11 @@ export const STAFF_TOOLS: StaffTool[] = [
     roles: ["admin", ...MANAGER_ROLES, "direction"],
   },
   {
+    href: "/manager/documents", label: "Documents", title: "Documents officiels",
+    description: "Gérer les documents officiels des formations et leur synchronisation avec l'assistant.",
+    roles: ["admin", ...MANAGER_ROLES, "direction"],
+  },
+  {
     href: "/manager/equivalence-reports", label: "Pré-analyses", title: "Pré-analyses d'équivalence",
     description: "Examiner les pré-analyses jointes par les candidats et indiquer si chacune est retenue.",
     roles: ["admin", ...MANAGER_ROLES],
