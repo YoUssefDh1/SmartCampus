@@ -7,6 +7,8 @@ import type {
   Curriculum, CurriculumDetail, CurriculumInput, CurriculumSubjectInput,
   EquivalenceComparison, EquivalenceComparisonRequest, EquivalenceReport, EquivalenceReportPage, EquivalenceReportStatus,
   HealthResponse, Institution, InstitutionPublic, Page,
+  OfficialDocument, OfficialDocumentCreateInput, OfficialDocumentIndexingJob, OfficialDocumentPage,
+  OfficialDocumentStatus, OfficialDocumentType, OfficialDocumentUpdateInput, OfficialDocumentVersion,
   AppointmentDossier, InterviewSlot, InterviewSlotInput, InterviewSlotUpdateInput, PaymentPlan, PaymentPlanInput, Preregistration, PreregistrationDraft, PreregistrationDraftInput,
   PreregistrationDraftPage, PreregistrationPage, PreregistrationDecisionStatus, PreregistrationReview,
   PreregistrationReviewItem, Program, ProgramCurriculum, ProgramDetail, ProgramInput,
@@ -148,6 +150,59 @@ export const candidateDocumentsApi = {
     requestFile(`/candidates/me/documents/${encodeURIComponent(id)}/download`),
   remove: (id: string) =>
     request<void>(`/candidates/me/documents/${encodeURIComponent(id)}`, { method: "DELETE" }),
+};
+
+export interface OfficialDocumentQuery extends Query {
+  program_id?: string;
+  doc_type?: OfficialDocumentType;
+  status?: OfficialDocumentStatus;
+  q?: string;
+  page?: number;
+  size?: number;
+}
+
+export const documentsApi = {
+  list: (params?: OfficialDocumentQuery) =>
+    request<OfficialDocumentPage>("/documents", { query: params }),
+  get: (id: string) =>
+    request<OfficialDocument>(`/documents/${encodeURIComponent(id)}`),
+  create: ({ title, doc_type, program_id, file, description, language }: OfficialDocumentCreateInput) => {
+    const body = new FormData();
+    body.append("title", title);
+    body.append("doc_type", doc_type);
+    body.append("program_id", program_id);
+    body.append("file", file);
+    if (description) body.append("description", description);
+    if (language) body.append("language", language);
+    return request<OfficialDocument>("/documents", { method: "POST", body });
+  },
+  update: (id: string, body: OfficialDocumentUpdateInput) =>
+    request<OfficialDocument>(`/documents/${encodeURIComponent(id)}`, { method: "PATCH", body }),
+  versions: (id: string) =>
+    request<OfficialDocumentVersion[]>(`/documents/${encodeURIComponent(id)}/versions`),
+  addVersion: (id: string, file: File, language?: string | null) => {
+    const body = new FormData();
+    body.append("file", file);
+    if (language) body.append("language", language);
+    return request<OfficialDocumentVersion>(`/documents/${encodeURIComponent(id)}/versions`, {
+      method: "POST",
+      body,
+    });
+  },
+  publish: (id: string, versionId: string) =>
+    request<OfficialDocument>(`/documents/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}/publish`, {
+      method: "POST",
+    }),
+  download: (id: string, versionId?: string) =>
+    requestFile(versionId
+      ? `/documents/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}/download`
+      : `/documents/${encodeURIComponent(id)}/download`),
+  remove: (id: string) =>
+    request<void>(`/documents/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  indexingJobs: (id: string) =>
+    request<OfficialDocumentIndexingJob[]>(`/documents/${encodeURIComponent(id)}/indexing-jobs`),
+  reindex: (id: string) =>
+    request<OfficialDocumentIndexingJob>(`/documents/${encodeURIComponent(id)}/reindex`, { method: "POST" }),
 };
 
 export const candidateEquivalenceApi = {

@@ -34,6 +34,97 @@ export interface CandidateDocument {
 }
 export type CandidateDocumentPage = Page<CandidateDocument>;
 
+export type OfficialDocumentType =
+  | "brochure"
+  | "regulation"
+  | "curriculum"
+  | "admission_conditions"
+  | "equivalence_rules"
+  | "other";
+export type OfficialDocumentStatus = "draft" | "active" | "archived" | "deleted";
+export type OfficialDocumentIndexingStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
+export type OfficialDocumentIndexingAction = "add" | "update" | "delete" | "reindex";
+export type OfficialDocumentIndexingStep = "extract" | "chunk" | "embed" | "index" | "cleanup";
+
+export interface OfficialDocument {
+  id: string;
+  institution_id: string;
+  school: string;
+  program_id: string;
+  program_code: string;
+  program_name: string;
+  title: string;
+  description: string | null;
+  doc_type: OfficialDocumentType;
+  status: OfficialDocumentStatus;
+  original_filename: string;
+  current_version_id: string | null;
+  current_version_number: number | null;
+  current_mime_type: string | null;
+  current_size_bytes: number | null;
+  current_checksum_sha256: string | null;
+  current_uploaded_at: string | null;
+  created_by_id: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  indexing_status: OfficialDocumentIndexingStatus | null;
+  indexing_message: string | null;
+  indexing_finished_at: string | null;
+  extraction_warning: string | null;
+}
+export type OfficialDocumentPage = Page<OfficialDocument>;
+
+export interface OfficialDocumentVersion {
+  id: string;
+  document_id: string;
+  version_number: number;
+  original_filename: string;
+  mime_type: string;
+  size_bytes: number;
+  checksum_sha256: string;
+  language: string | null;
+  uploaded_by_id: string;
+  uploaded_at: string;
+  is_current: boolean;
+  extraction_warning: string | null;
+}
+
+export interface OfficialDocumentIndexingJob {
+  id: string;
+  document_id: string;
+  version_id: string | null;
+  action: OfficialDocumentIndexingAction;
+  status: OfficialDocumentIndexingStatus;
+  current_step: OfficialDocumentIndexingStep | null;
+  attempt_count: number;
+  max_attempts: number;
+  run_after: string;
+  embedding_model: string | null;
+  passages_count: number | null;
+  last_error: string | null;
+  requested_by_id: string | null;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface OfficialDocumentCreateInput {
+  title: string;
+  doc_type: OfficialDocumentType;
+  program_id: string;
+  file: File;
+  description?: string | null;
+  language?: string | null;
+}
+
+export interface OfficialDocumentUpdateInput {
+  title?: string;
+  description?: string | null;
+  doc_type?: OfficialDocumentType;
+  program_id?: string;
+}
+
 export interface ChatRequest { session_id?: string; message: string; new_conversation?: boolean }
 export interface ChatSource { source_id: string; title: string; origin: string; page?: number | null }
 export interface ChatResponse {
