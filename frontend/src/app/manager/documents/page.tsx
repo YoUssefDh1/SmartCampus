@@ -314,10 +314,6 @@ function DocumentManagerModal({ document, programs, isAdmin, onClose, onChanged,
   }, [document.id]);
 
   useEffect(() => {
-    setIndexingDocument(document);
-  }, [document]);
-
-  useEffect(() => {
     let active = true;
     const refresh = async () => {
       try {
