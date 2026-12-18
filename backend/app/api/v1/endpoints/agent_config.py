@@ -17,8 +17,8 @@ from app.services import agent_config_service as svc
 
 router = APIRouter(prefix="/agent/config", tags=["Configuration de l'agent"])
 
-reader = require_roles(*MANAGER_ROLES, Role.DIRECTION)
-manager = require_roles(*MANAGER_ROLES)
+reader = require_roles(*MANAGER_ROLES, Role.DIRECTION, Role.ADMIN)
+manager = require_roles(*MANAGER_ROLES, Role.ADMIN)
 admin = require_roles(Role.ADMIN)
 ERRORS = {404: {"model": ErrorResponse, "description": "École ou document introuvable"}}
 

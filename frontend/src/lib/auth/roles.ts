@@ -39,6 +39,11 @@ export interface StaffTool {
 /** Outils réellement disponibles, par rôle. Un outil absent d'ici n'est montré à personne. */
 export const STAFF_TOOLS: StaffTool[] = [
   {
+    href: "/manager/agent", label: "Agent IA", title: "Paramètres de l'agent",
+    description: "Activer les outils, choisir les sources officielles et gérer les documents consultables.",
+    roles: ["admin", ...MANAGER_ROLES, "direction"],
+  },
+  {
     href: "/manager/preregistrations", label: "Préinscriptions", title: "Préinscriptions",
     description: "Étudier les demandes des candidats, consulter leur dossier et rendre une décision motivée.",
     roles: ["admin", ...MANAGER_ROLES, "direction", "advisor"],
