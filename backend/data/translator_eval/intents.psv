@@ -1,0 +1,79 @@
+train|FORM-01|options|Quelles spécialisations sont proposées|شنوّة الاختصاصات المتوفّرة|chneya les specialites eli najm na5tar|Which specializations are available|شنوّة les options de spécialisation
+train|FORM-05|langue|Quelle est la langue d’enseignement|بأي لغة يقرّيو|b ay lougha na9raw|What is the language of instruction|Les cours b ay langue
+train|FORM-08|programmation|Quels cours de programmation sont prévus en 1re année|شنوّة مواد البرمجة في السنة الأولى|chnouma mawed el programmation fel 1ere annee|Which programming courses are taught in year 1|En 1re année شنوّة les cours de programmation
+train|PRE-01|bac|Quelles séries du bac sont acceptées|شنوّة شعب الباك اللي يقبلوها|chneya cho3ab el bac elli ya9blouhom|Which baccalaureate streams are accepted|Quelles sections du bac ينجموا يدخلوا
+train|PRE-08|pre_langue|Quelles langues faut-il maîtriser pour être admis|شنوّة اللغات اللي لازم نتقنها باش نتقبل|chneya loughat elli lezem net9enhom bech net9bel|Which languages must I know for admission|Pour être admis شنوّة les langues exigées
+train|ADM-02|selection|Comment se déroule la sélection des candidats|كيفاش يختاروا المترشّحين|kifech ya5tarou el candidats|How are applicants selected|La sélection des candidats كيفاش تصير
+train|ADM-05|direct|Peut-on accéder directement à la 2e année|نجم ندخل طول للسنة الثانية|najjem nod5ol direct lel 2eme annee|Can I enter year 2 directly|Accès direct en 2e année ممكن
+train|ADM-07|moyenne|Quelle moyenne annuelle faut-il pour valider une année|قدّاش يلزم معدّل سنوي باش ننجح|9adech lezem moyenne annuelle bech nenja7|What annual average is needed to pass|Pour valider l’année يلزم قدّاش moyenne
+train|TAR-04|hausse|Les frais augmentent-ils après la 1re année|المعلوم يزيد بعد السنة الأولى|el soum yzid ba3d el 1ere annee|Do tuition fees rise after year 1|Les frais يزيدوا après la 1re année
+train|HORS-06|foyer|Existe-t-il un logement universitaire|فمّا مبيت جامعي|famma foyer jem3i|Is student housing available|فمّا logement universitaire
+train|HORS-07|rentree|Quelle est la date de rentrée|وقتاش تبدا القراية|wa9tech tabda l9raya|When do classes start|La rentrée وقتاش
+train|HORS-08|reussite|Quel est le taux de réussite|قدّاش نسبة النجاح|9adech nesbet ennejah|What is the pass rate|Taux de réussite قداش
+train|original|stage|Un stage est-il obligatoire|التربّص إجباري|el stage obligatoire walla le|Is an internship compulsory|Le stage إجباري
+train|original|pfe|Comment choisir un sujet de PFE|كيفاش نختار موضوع مشروع التخرّج|kifech na5tar sujet PFE|How do I choose a PFE topic|Sujet de PFE كيفاش نختارو
+train|original|absence|Combien d’absences sont autorisées|قدّاش من غياب مسموح|9adech men ghyeb masmou7|How many absences are allowed|Nombre d’absences المسموح بيه قداش
+train|original|rattrapage|Existe-t-il une session de rattrapage|فمّا دورة تدارك|famma dawret tadarok|Is there a resit session|فمّا session de rattrapage
+train|original|credits|Combien de crédits faut-il pour obtenir le diplôme|قدّاش يلزمني من رصيد باش ناخذ الشهادة|9adech men credit lezem bech net5arrej|How many credits are required to graduate|Pour décrocher le diplôme قداش من crédits
+train|original|capacite|Combien de places sont ouvertes en 2027|قدّاش من بلاصة في 2027|9adech men blassa fi 2027|How many places are open in 2027|En 2027 قداش de places disponibles
+train|original|materiel|Un ordinateur personnel est-il obligatoire|لازم حاسوب شخصي|lezem pc perso|Is a personal computer mandatory|Un PC personnel لازم
+train|original|certif|Quelles certifications peut-on préparer|شنوّة الشهايد المهنية اللي نجم نحضّرلها|chneya certifications elli najem n7adherhom|Which certifications can I prepare for|شنوّة les certifications proposées
+train|original|alternance|Peut-on étudier en alternance|نجم نقرا بالتداول بين الجامعة والخدمة|najjem na9ra en alternance|Is a work-study track available|فمّا parcours en alternance
+train|original|reconnaissance|Le diplôme est-il reconnu en France|الشهادة معترف بيها في فرنسا|el diplome mo3taraf bih fi Fransa|Is the degree recognized in France|Diplôme reconnu في فرنسا
+train|original|samedi|Y a-t-il cours le samedi|نقراو نهار السبت|na9raw nhar essebt|Are there Saturday classes|فمّا cours samedi
+train|original|remboursement|Les frais sont-ils remboursables en cas de désistement|يرجّعولي فلوسي كان بطّلت|yraj3ouli floussi ken battalt|Are fees refundable if I withdraw|Remboursement des frais ممكن كان نبطّل
+validation|original|mobilite|Peut-on effectuer un semestre à l’étranger|نجم نقرا سداسي في الخارج|najjem na9ra semestre lbarra|Can I study abroad for one semester|نجم نعمل un semestre à l’étranger
+validation|original|visite|Comment organiser une visite du campus|كيفاش ننظّم زيارة للجامعة|kifech norganisi visite lel campus|How can I arrange a campus visit|Visite du campus كيفاش نبرمجها
+validation|original|groupes|Combien y a-t-il d’étudiants par groupe|قدّاش من طالب في كل مجموعة|9adech men etudiant fi kol groupe|How many students are in each group|Taille des groupes قداش طلبة
+test|FORM-02|debouches|Quels métiers peut-on exercer après le diplôme|شنوّة نجم نخدم بعد التخرّج|chnowa najjem ne5dem ba3d ett5arroj|What jobs can graduates pursue|Après le diplôme شنوّة les débouchés
+test|original|credits_transfert|Peut-on transférer des crédits obtenus ailleurs|نجم ننقل أرصدة خذيتها في جامعة أخرى|najjem na3mel transfert credits men fac o5ra|Can I transfer credits from another university|Transfert de crédits من جامعة أخرى ممكن
+test|original|handicap|Quels aménagements sont prévus en cas de handicap|شنوّة التسهيلات للطلبة ذوي الإعاقة|chneya tashilet lel talaba dhawi el i3a9a|What disability accommodations are available|Quels aménagements للطلبة ذوي الإعاقة
+test|original|jury|Comment le jury de soutenance est-il composé|شكون في لجنة المناقشة|chkoun fi lajnet el mouna9cha|Who sits on the defense panel|Jury de soutenance شكون فيه
+train|original|orientation|Comment vérifier si cette formation correspond à mon profil|كيفاش نعرف التكوين يناسبني|kifeh naaref ken tenesebni|How can I tell if this program suits my profile|Mon profil يناسب التكوين هذا
+train|original|maths|Quel niveau en mathématiques est recommandé|قداش يلزمني نكون قوي في الماط|chnowa niveau el math eli tans7ouni bih|How much math should I know|شنوّة niveau en maths اللي تنصحوني بيه
+train|original|experience|Puis-je postuler sans expérience professionnelle|نجم نقدّم من غير تجربة في الخدمة|ma 3andich experience pro najem n9addem|Can I apply without work experience|Sans expérience pro نجم نقدّم
+train|original|etranger|Un diplôme obtenu à l’étranger permet-il de postuler|نجم نقدّم بشهادة من الخارج|diplome mel barra ynajjem y5allini n9addem|Can I apply with a foreign degree|Avec un diplôme étranger نجم نقدّم
+train|original|concours|Faut-il passer un concours d’entrée|لازم نعدّي مناظرة دخول|lezem n3addi concours bech nod5ol|Is an entrance exam required|فمّا concours d’entrée obligatoire
+train|original|age|Existe-t-il une limite d’âge pour candidater|فمّا عمر أقصى للترشّح|famma 7add lel 3mor bech n9addem|Is there an age limit for applicants|Limite d’âge للترشّح فمّا
+train|original|cv|Le CV est-il obligatoire dans le dossier|لازم نحطّ السيرة الذاتية في الملف|el cv obligatoire fel dossier|Must I include a CV in my application|Le CV لازم في الملف
+train|original|motivation|À qui adresser la lettre de motivation|لشكون نوجّه رسالة التحفيز|lchkoun nwajjah lettre de motivation|Who should I address my cover letter to|Lettre de motivation نوجّهها لشكون
+train|original|copies|Les copies des diplômes doivent-elles être certifiées conformes|نسخ الشهايد يلزمها مطابقة للأصل|les copies mta3 chheda lezem copie conforme|Must diploma copies be certified|Copies conformes للشهايد لازمين
+train|original|traduction|Faut-il traduire les relevés de notes en français|لازم نترجم كشوف الأعداد للفرنسية|lezem ntarjem relevés de notes bel francais|Do transcripts need a French translation|Les relevés لازم نترجمهم بالفرنسية
+train|original|provisoire|Une attestation provisoire de réussite est-elle acceptée|تقبلوا شهادة نجاح وقتية|ta9blou attestation provisoire de réussite|Is a provisional pass certificate accepted|Attestation provisoire de réussite تقبلوها
+train|original|entretien_langue|Dans quelle langue se déroule l’entretien|بأي لغة تصير المقابلة|b ay lougha ysir el entretien|What language is the interview in|L’entretien يصير بأي لغة
+train|original|resultats|Comment consulter le résultat de ma candidature|كيفاش نعرف نتيجة الترشّح|win nchouf resultat candidature mte3i|How can I see my application result|Résultat de candidature نلقاه وين
+train|original|attente|Comment fonctionne la liste d’attente|كيفاش تخدم قائمة الانتظار|kifeh temchi liste attente|How does the waiting list work|Liste d’attente كيفاش تخدم
+train|original|recours|Peut-on contester un refus d’admission|نجم نعترض كان ما قبلونيش|najjem na3mel recours ken ma 9blounich|Can I appeal a rejection|En cas de refus نجم نعمل recours
+train|original|report|Puis-je reporter mon admission d’un an|نجم نأجّل قبولي بعام|najem na5er admission b 3am|Can I defer admission for a year|Report d’admission بعام ممكن
+train|original|confirmation|Comment confirmer ma place après acceptation|كيفاش نأكّد بلاصتي بعد القبول|kifach n2aked blasti ba3d ma yet9ablouni|How do I confirm my place after acceptance|Après admission كيفاش نأكّد بلاصتي
+train|original|suivi|Où suivre l’état de mon dossier|وين نتابع وين وصل ملفّي|win netba3 dossier mte3i|Where can I track my application status|État du dossier نتابعو وين
+train|original|correction|Comment corriger une erreur après envoi du dossier|كيفاش نصلّح غلطة بعد ما بعثت الملف|ghlett fel dossier w b3athtou kifech nsalla7|How can I correct a submitted application|Après envoi نجم نصلّح erreur كيفاش
+train|original|depot|Puis-je déposer mon dossier en personne|نجم نهز الملف بيدي|najjem nhez dossier b yeddi|Can I submit my application in person|Dépôt sur place ممكن
+train|original|facture|Comment obtenir une facture de scolarité|كيفاش ناخذ فاتورة القراية|kifeh nekhou facture mta3 l9raya|How do I get a tuition invoice|Facture de scolarité كيفاش ناخذها
+train|original|virement|Peut-on régler les frais par virement bancaire|نجم نخلّص بتحويل بنكي|najjem n5alles b virement bancaire|Can I pay by bank transfer|Paiement par virement ممكن
+train|original|avance|Quel acompte faut-il verser pour réserver une place|قدّاش نسبّق باش نحجز بلاصة|9addech nsabba9 bech nreserver blassa|What deposit secures a place|Pour réserver قداش l’acompte
+train|original|extra|Quels frais ne sont pas inclus dans la scolarité|شنوّة المصاريف اللي موش داخلة في معلوم القراية|chnouma les frais elli mech de5lin fi soum el 9raya|Which fees are excluded from tuition|Quels frais موش inclus في القراية
+train|original|volume|Combien d’heures de cours y a-t-il par semaine|قداش من ساعة قراية في الجمعة|9dh se3a 9raya fel jem3a|How many class hours are there per week|Volume horaire في الجمعة قداش
+train|original|planning|Où consulter l’emploi du temps|وين نلقى جدول الأوقات|win nal9a emploi du temps|Where can I find the timetable|Emploi du temps وين نلقاه
+train|original|tp|Quelle proportion des cours est consacrée aux travaux pratiques|قدّاش نسبة الأشغال التطبيقية في القراية|9adeh nesbet les TP mel cours|How much of the course is practical|Les TP قداش نسبتهم
+train|original|examen|Comment les examens sont-ils organisés|كيفاش ينظّموا الامتحانات|kifeh yetnadhmou les exams|How are exams organized|Organisation des examens كيفاش
+train|original|compensation|La compensation entre matières est-elle possible|فمّا تعويض بين المواد|famma compensation bin el mawed|Can grades in different subjects compensate for one another|Compensation بين المواد ممكنة
+train|original|projets|Quels projets réalisent les étudiants|شنوّة المشاريع اللي يخدموها الطلبة|chneya les projets y5admouhom ettolba|What projects do students work on|Projets étudiants شنوّة أمثلة عليهم
+train|original|partenaires|Quelles entreprises sont partenaires de la formation|شنوّة الشركات الشريكة للتكوين|chnouma chariket partenaires mta3 formation|Which companies partner with the program|Entreprises partenaires شكونهم
+train|original|tutorat|Un tutorat est-il proposé aux étudiants en difficulté|فمّا دروس دعم للطلبة اللي عندهم صعوبات|famma tutorat lel talaba eli 3andhom sou3oubet|Is tutoring available to struggling students|Tutorat للطلبة اللي عندهم صعوبات فمّا
+train|original|bibliotheque|Comment accéder aux ressources de la bibliothèque|كيفاش نستعمل موارد المكتبة|kifeh nesta3mel mawared el maktba|How can I access library resources|Ressources de la bibliothèque كيفاش نوصللهم
+train|original|contact|Comment contacter le responsable de la formation|كيفاش نكلّم المسؤول على التكوين|kifech nkallem mas2oul el formation|How can I contact the program director|Responsable de formation كيفاش نكلّمو
+train|original|inscrits|Combien d’étudiants se sont inscrits en 2025|قدّاش من طالب تسجّل في 2025|9adeh men taleb tsajjel fi 2025|How many students enrolled in 2025|En 2025 قداش من étudiant inscrit
+validation|original|test_langue|Quel test de langue est accepté|شنوّة امتحان اللغة اللي تقبلوه|chneya test langue eli ta9blouh|Which language test is accepted|Quel test de langue تقبلوه
+validation|original|calendrier|Quand commencent les examens du semestre 2|وقتاش يبداو امتحانات السداسي الثاني|wa9tech exams semestre 2 yabdew|When do semester 2 exams start|Examens du semestre 2 وقتاش يبداو
+validation|original|transport|Une navette dessert-elle le campus|فمّا نقل خاص للجامعة|famma navette lel campus|Is there a campus shuttle|Navette للجامعة موجودة
+validation|original|ordinateur|Quels logiciels faut-il installer|شنوّة البرامج اللي لازم نصبّها|chnouma les logiciels elli nsobhom|What software should I install|Quels logiciels لازم نصبّ
+validation|original|justificatif|Comment justifier une absence pour maladie|كيفاش نبرّر غياب على خاطر مرض|kifeh nbarar ghyeb 3la 5ater maradh|How do I justify a sick absence|Justificatif d’absence كي نمرض نعمل كيفاش
+validation|original|these|Peut-on poursuivre en doctorat après ce diplôme|نجم نكمّل دكتوراه بعد الشهادة|najjem nkamel doctorat ba3d chheda|Can I pursue a doctorate after graduating|Doctorat بعد الدبلوم ممكن
+test|original|double|Existe-t-il une possibilité de double diplôme|نجم نتحصّل على شهادة مزدوجة|famma double diplome|Is a dual degree available|Double diplôme موجود
+test|original|soir|Peut-on suivre les cours après 18 h|نجم نقرا بعد الساعة 18|najem na9ra ba3d 18h|Can I attend classes after 18:00|Cours بعد 18 h ممكن
+test|original|dossier_tardif|Une candidature hors délai peut-elle être examinée|ينجموا يدرسوا مطلبي كان فات الأجل|ken nab3ath dossier ba3d el délai, tnajmou t9aymouh walla lé|Will a late application be considered|Dossier hors délai يتدرس
+test|original|absence_bac|Peut-on postuler sans avoir encore reçu les résultats du bac|نجم نترشّح قبل ما تخرج نتيجة الباك|najjem n9addem 9bal resultat el bac|Can I apply before getting my bac results|Avant les résultats du bac نجم نقدّم
+test|original|stage_etranger|Peut-on effectuer le stage à l’étranger|نجم نعمل التربّص في الخارج|najjem na3mel stage lbarra|Can I intern abroad|Stage à l’étranger ممكن
+test|original|gel|Peut-on suspendre ses études pendant 1 an|نجم نجمّد قرايتي عام واحد|najjem njammed 9rayti 1 an|Can I pause my studies for 1 year|Gel des études لعام واحد ممكن
+test|original|oral|La soutenance peut-elle se faire à distance|نجم نعدّي المناقشة عن بعد|najjem na3mel soutenance a distance|Can I defend my project remotely|Soutenance عن بعد ممكنة

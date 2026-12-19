@@ -1,0 +1,16 @@
+train|سلام|السلام عليكم|سلام عليكم يا جماعة|عسلامة|صباح الخير|صباح النور|مسا الخير|أهلا وسهلا|أهلا بيك|مرحبا بيكم
+train|يعطيك الصحة|يعيشك|عيشك خويا|مشكور على وقتك|ربي يفضّلك|تعيش على التوضيح|شكرا برشا|بارك الله فيك|شكرا على تعاونك|يعطيكم الصحة الكل
+train|salem|sbe7 el 5ir|ahla bik|ahlan|mar7ba|salam 3likom|salut les amis|bonjour à tous|bonsoir|coucou
+train|3aychek|ya3tik essa7a|merci 3al réponse|mersi 3la wa9tek|rabbi yfadhlek|chokran barcha|merci infiniment|merci pour ces infos|merci pour les précisions|grand merci à toute l’équipe
+train|hello|hi there|good morning|hey everyone|good afternoon|thanks for your time|many thanks|I appreciate your help|thank you so much|thanks for explaining
+train|je vous remercie|merci d’avoir pris le temps|très gentil de votre part|merci pour votre aide|merci pour cette réponse rapide|salut tout le monde|bonjour SmartCampus|un grand merci|merci de votre patience|merci encore une fois
+validation|تصبح على خير|بسلامة|نخلّيك على خير|نهارك زين|نكمّلوا غدوة|إلى اللقاء|نشوفك غدوة|سهرة طيّبة|في أمان الله
+validation|bonne soirée|à demain|à la prochaine|au revoir|bonne continuation|à plus tard|bonne nuit|je vous laisse|on reprend demain
+validation|see you tomorrow|goodbye|have a nice day|talk to you later|bye for now|take care|good night|see you soon|have a great evening
+validation|besslema|nharek zin|tesba7 3la 5ir|n5allik 3la 5ir|net9ablou ghodwa|liltek zina|nkammlou mba3d|bye w rabbi m3ak|fi amen allah
+validation|merci et au revoir|à plus|bye bye|bonne fin de journée|نرجعلك من بعد|bonne journée ليك|see you next time|je dois y aller|نخلّي الباقي لغدوة
+test|فهمت|وضحتلي الفكرة|توّا كل شي واضح|ما عادش عندي أسئلة|إي بالضبط|صحيح هذا اللي نقصدو|تمام|هاكّا خير|وصلت المعلومة|هذا اللي حبيت نعرفو
+test|ok fhemt|behy tawa fhemt|kol chay wadha7|ey hedheka|ma3adech 3andi as2la|jawna behi|woslet el fekra|hakka 5ir|ey s7i7|hedha elli n7eb na3rfou
+test|c’est clair|j’ai compris|parfait|oui exactement|je n’ai plus de questions|ça marche|d’accord|c’est tout pour moi|tout est clair maintenant|c’est bien ce que je voulais dire
+test|got it|that makes sense|I understand now|no more questions|exactly|sounds good|that answers my question|all clear|that's all I needed|okay I see
+test|فهمت merci|oui هذا قصدي|ça y est fhemt|تمام هكّا|ok وصلت|parfait توّا واضح|behy c’est bon|yes بالضبط|ça marche فهمت|توّا فهمت الحكاية

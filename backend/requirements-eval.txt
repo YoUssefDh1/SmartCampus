@@ -1,0 +1,2 @@
+# Evaluation A3/A4, in addition to backend dependencies
+sacrebleu==2.6.0

@@ -1,0 +1,2043 @@
+{
+  "meta": {
+    "mode": "retrieval",
+    "rewrite_model": "mistral:latest",
+    "timestamp": "20261219T124445Z",
+    "dataset": "C:\\Users\\MSI\\Desktop\\Projet_IA\\workspace\\SmartCampus\\backend\\data\\rag_eval\\questions.json",
+    "embedding_model": "nomic-embed-text-v2-moe",
+    "top_k": 5,
+    "min_similarity": 0.25,
+    "llm_model": "gemma3:4b",
+    "api_url": null
+  },
+  "summary": {
+    "questions": 46,
+    "errors": 0,
+    "hit_at_k": 1.0,
+    "recall_at_5": 1.0,
+    "mrr": 0.914,
+    "precision_at_k": 0.439,
+    "sources_on_out_of_base": 4.333,
+    "fact_coverage": null,
+    "answer_accuracy": null,
+    "false_refusal_rate": null,
+    "abstention_rate": null,
+    "hallucination_rate": null,
+    "out_of_base_accuracy": null,
+    "latency_mean_s": 4.434,
+    "latency_p50_s": 4.359,
+    "latency_max_s": 6.485,
+    "by_category": {
+      "formations": {
+        "questions": 10,
+        "hit_at_k": 1.0,
+        "mrr": 0.8,
+        "fact_coverage": null,
+        "correct": null
+      },
+      "prerequis": {
+        "questions": 9,
+        "hit_at_k": 1.0,
+        "mrr": 0.87,
+        "fact_coverage": null,
+        "correct": null
+      },
+      "admission": {
+        "questions": 9,
+        "hit_at_k": 1.0,
+        "mrr": 1.0,
+        "fact_coverage": null,
+        "correct": null
+      },
+      "tarifs": {
+        "questions": 9,
+        "hit_at_k": 1.0,
+        "mrr": 1.0,
+        "fact_coverage": null,
+        "correct": null
+      },
+      "hors_base": {
+        "questions": 9,
+        "hit_at_k": null,
+        "mrr": null,
+        "fact_coverage": null,
+        "correct": null
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "FORM-01",
+      "categorie": "formations",
+      "etablissement": "IIT",
+      "question": "Quels sont les parcours de spécialisation du cycle ingénieur en Génie Informatique à l'IIT ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-genie-informatique-curriculum.md",
+        "iit-genie-informatique-brochure.md"
+      ],
+      "rewrite_s": 3.9106,
+      "rewrite_raw": "Quels sont les parcours de spécialisation du cycle ingénieur en informatique à l'IIT ?",
+      "rewrite": "Quels sont les parcours de spécialisation du cycle ingénieur en informatique à l'IIT ?",
+      "sources": [
+        {
+          "origin": "iit-genie-informatique-admission.md",
+          "similarity": 0.7344
+        },
+        {
+          "origin": "iit-genie-informatique-brochure.md",
+          "similarity": 0.731
+        },
+        {
+          "origin": "iit-genie-informatique-curriculum.md",
+          "similarity": 0.7281
+        },
+        {
+          "origin": "iit-genie-logiciel-systemes-intelligents-curriculum.md",
+          "similarity": 0.6929
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-genie-informatique-admission.md",
+          "iit-genie-informatique-brochure.md",
+          "iit-genie-informatique-curriculum.md",
+          "iit-genie-logiciel-systemes-intelligents-curriculum.md"
+        ],
+        "sources_count": 4,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 2,
+        "reciprocal_rank": 0.5,
+        "precision": 0.5
+      },
+      "latency_s": 4.651
+    },
+    {
+      "id": "FORM-02",
+      "categorie": "formations",
+      "etablissement": "IIT",
+      "question": "Quels métiers peut-on exercer après la licence Big Data et Analyse de données ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-big-data-analyse-donnees-brochure.md"
+      ],
+      "rewrite_s": 3.5848,
+      "rewrite_raw": "Quels métiers sont possibles après la licence en Big Data et analyse de données ?",
+      "rewrite": "Quels métiers sont possibles après la licence en Big Data et analyse de données ?",
+      "sources": [
+        {
+          "origin": "iit-big-data-analyse-donnees-curriculum.md",
+          "similarity": 0.5815
+        },
+        {
+          "origin": "iit-big-data-analyse-donnees-brochure.md",
+          "similarity": 0.6115
+        },
+        {
+          "origin": "iit-big-data-analyse-donnees-admission.md",
+          "similarity": 0.557
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-big-data-analyse-donnees-curriculum.md",
+          "iit-big-data-analyse-donnees-brochure.md",
+          "iit-big-data-analyse-donnees-admission.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 2,
+        "reciprocal_rank": 0.5,
+        "precision": 0.3333333333333333
+      },
+      "latency_s": 4.151
+    },
+    {
+      "id": "FORM-03",
+      "categorie": "formations",
+      "etablissement": "IIT",
+      "question": "Combien de temps dure le cycle préparatoire de l'IIT et comment est-il organisé ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-cycle-preparatoire-brochure.md",
+        "iit-cycle-preparatoire-curriculum.md"
+      ],
+      "rewrite_s": 3.776,
+      "rewrite_raw": "Quel est le durée et l'organisation du cycle préparatoire de l'IIT ?",
+      "rewrite": "Quel est le durée et l'organisation du cycle préparatoire de l'IIT ?",
+      "sources": [
+        {
+          "origin": "iit-cycle-preparatoire-curriculum.md",
+          "similarity": 0.6405
+        },
+        {
+          "origin": "iit-cycle-preparatoire-brochure.md",
+          "similarity": 0.6139
+        },
+        {
+          "origin": "iit-cycle-preparatoire-admission.md",
+          "similarity": 0.6035
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-cycle-preparatoire-curriculum.md",
+          "iit-cycle-preparatoire-brochure.md",
+          "iit-cycle-preparatoire-admission.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.6666666666666666
+      },
+      "latency_s": 4.406
+    },
+    {
+      "id": "FORM-04",
+      "categorie": "formations",
+      "etablissement": "IIT",
+      "question": "Quels parcours optionnels sont proposés en troisième année de Génie Civil ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-genie-civil-brochure.md",
+        "iit-genie-civil-curriculum.md"
+      ],
+      "rewrite_s": 3.3997,
+      "rewrite_raw": "Quels parcours optionnels sont proposés en troisième année de Génie Civil ?",
+      "rewrite": null,
+      "sources": [
+        {
+          "origin": "iit-genie-civil-curriculum.md",
+          "similarity": 0.6419
+        },
+        {
+          "origin": "iit-genie-mecanique-curriculum.md",
+          "similarity": 0.5908
+        },
+        {
+          "origin": "iit-genie-civil-brochure.md",
+          "similarity": 0.5713
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-genie-civil-curriculum.md",
+          "iit-genie-mecanique-curriculum.md",
+          "iit-genie-civil-brochure.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.6666666666666666
+      },
+      "latency_s": 3.923
+    },
+    {
+      "id": "FORM-05",
+      "categorie": "formations",
+      "etablissement": "ISB",
+      "question": "En quelle langue est enseigné le MBA de l'ISB et combien de temps dure-t-il ?",
+      "repondable": true,
+      "documents_attendus": [
+        "isb-master-of-business-administration-admission.md",
+        "isb-master-of-business-administration-brochure.md"
+      ],
+      "rewrite_s": 3.3846,
+      "rewrite_raw": "Quelle est la langue d'enseignement du MBA à l'ISB et combien de temps dure-t-il ?",
+      "rewrite": "Quelle est la langue d'enseignement du MBA à l'ISB et combien de temps dure-t-il ?",
+      "sources": [
+        {
+          "origin": "isb-master-of-business-administration-curriculum.md",
+          "similarity": 0.6516
+        },
+        {
+          "origin": "isb-master-of-business-administration-brochure.md",
+          "similarity": 0.628
+        },
+        {
+          "origin": "isb-master-of-business-administration-admission.md",
+          "similarity": 0.6202
+        },
+        {
+          "origin": "isb-bachelor-in-business-administration-curriculum.md",
+          "similarity": 0.6061
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isb-master-of-business-administration-curriculum.md",
+          "isb-master-of-business-administration-brochure.md",
+          "isb-master-of-business-administration-admission.md",
+          "isb-bachelor-in-business-administration-curriculum.md"
+        ],
+        "sources_count": 4,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 2,
+        "reciprocal_rank": 0.5,
+        "precision": 0.5
+      },
+      "latency_s": 4.0
+    },
+    {
+      "id": "FORM-06",
+      "categorie": "formations",
+      "etablissement": "ISB",
+      "question": "Quelles spécialisations sont possibles en troisième année de la licence nationale en management à l'ISB ?",
+      "repondable": true,
+      "documents_attendus": [
+        "isb-national-license-in-management-admission.md",
+        "isb-national-license-in-management-brochure.md",
+        "isb-national-license-in-management-curriculum.md"
+      ],
+      "rewrite_s": 3.0312,
+      "rewrite_raw": "Quelles spécialisations sont proposées en troisième année de la licence nationale en management à l'ISB ?",
+      "rewrite": "Quelles spécialisations sont proposées en troisième année de la licence nationale en management à l'ISB ?",
+      "sources": [
+        {
+          "origin": "isb-national-license-in-management-brochure.md",
+          "similarity": 0.6307
+        },
+        {
+          "origin": "isb-national-license-in-management-admission.md",
+          "similarity": 0.6369
+        },
+        {
+          "origin": "isb-national-license-in-management-curriculum.md",
+          "similarity": 0.6326
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isb-national-license-in-management-brochure.md",
+          "isb-national-license-in-management-admission.md",
+          "isb-national-license-in-management-curriculum.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 1.0
+      },
+      "latency_s": 3.664
+    },
+    {
+      "id": "FORM-07",
+      "categorie": "formations",
+      "etablissement": "IIT",
+      "question": "Quels débouchés offre la licence Réseaux et Cybersécurité de l'IIT ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-licence-reseaux-cybersecurite-brochure.md"
+      ],
+      "rewrite_s": 4.4849,
+      "rewrite_raw": "Quels sont les débouchés de la licence Réseaux et Cybersécurité à l'IIT ?",
+      "rewrite": "Quels sont les débouchés de la licence Réseaux et Cybersécurité à l'IIT ?",
+      "sources": [
+        {
+          "origin": "iit-licence-reseaux-cybersecurite-curriculum.md",
+          "similarity": 0.7348
+        },
+        {
+          "origin": "iit-licence-reseaux-cybersecurite-brochure.md",
+          "similarity": 0.7232
+        },
+        {
+          "origin": "iit-licence-reseaux-cybersecurite-admission.md",
+          "similarity": 0.7056
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-licence-reseaux-cybersecurite-curriculum.md",
+          "iit-licence-reseaux-cybersecurite-brochure.md",
+          "iit-licence-reseaux-cybersecurite-admission.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 2,
+        "reciprocal_rank": 0.5,
+        "precision": 0.3333333333333333
+      },
+      "latency_s": 5.204
+    },
+    {
+      "id": "FORM-08",
+      "categorie": "formations",
+      "etablissement": "IIT",
+      "question": "Quelles matières de programmation sont étudiées en première année de Génie Informatique ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-genie-informatique-curriculum.md"
+      ],
+      "rewrite_s": 3.8598,
+      "rewrite_raw": "Quelles sont les matières de programmation étudiées en première année du génie informatique ?",
+      "rewrite": "Quelles sont les matières de programmation étudiées en première année du génie informatique ?",
+      "sources": [
+        {
+          "origin": "iit-genie-informatique-curriculum.md",
+          "similarity": 0.6551
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-genie-informatique-curriculum.md"
+        ],
+        "sources_count": 1,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 1.0
+      },
+      "latency_s": 4.444
+    },
+    {
+      "id": "FORM-09",
+      "categorie": "formations",
+      "etablissement": "IIT",
+      "question": "À quels métiers prépare le Mastère Industries 4.0 de l'IIT ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-mastere-industries-4-0-brochure.md"
+      ],
+      "rewrite_s": 4.309,
+      "rewrite_raw": "Quels sont les débouchés professionnels du Mastère Industries 4.0 de l'IIT ?",
+      "rewrite": "Quels sont les débouchés professionnels du Mastère Industries 4.0 de l'IIT ?",
+      "sources": [
+        {
+          "origin": "iit-mastere-industries-4-0-brochure.md",
+          "similarity": 0.7471
+        },
+        {
+          "origin": "iit-mastere-industries-4-0-admission.md",
+          "similarity": 0.6781
+        },
+        {
+          "origin": "iit-mecatronique-systemes-intelligents-brochure.md",
+          "similarity": 0.5723
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-mastere-industries-4-0-brochure.md",
+          "iit-mastere-industries-4-0-admission.md",
+          "iit-mecatronique-systemes-intelligents-brochure.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.3333333333333333
+      },
+      "latency_s": 4.951
+    },
+    {
+      "id": "FORM-10",
+      "categorie": "formations",
+      "etablissement": "ISB",
+      "question": "Quels postes peut viser un diplômé du MBA de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": [
+        "isb-master-of-business-administration-brochure.md"
+      ],
+      "rewrite_s": 3.6851,
+      "rewrite_raw": "Quels sont les débouchés professionnels pour un diplômé du MBA à l'ISB ?",
+      "rewrite": "Quels sont les débouchés professionnels pour un diplômé du MBA à l'ISB ?",
+      "sources": [
+        {
+          "origin": "isb-master-of-business-administration-brochure.md",
+          "similarity": 0.6013
+        },
+        {
+          "origin": "isb-master-of-business-administration-admission.md",
+          "similarity": 0.5993
+        },
+        {
+          "origin": "isb-master-of-business-administration-curriculum.md",
+          "similarity": 0.5648
+        },
+        {
+          "origin": "isb-bachelor-in-business-administration-admission.md",
+          "similarity": 0.5692
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isb-master-of-business-administration-brochure.md",
+          "isb-master-of-business-administration-admission.md",
+          "isb-master-of-business-administration-curriculum.md",
+          "isb-bachelor-in-business-administration-admission.md"
+        ],
+        "sources_count": 4,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.25
+      },
+      "latency_s": 4.342
+    },
+    {
+      "id": "PRE-01",
+      "categorie": "prerequis",
+      "etablissement": "IIT",
+      "question": "Quel baccalauréat faut-il pour s'inscrire en cycle préparatoire à l'IIT ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-cycle-preparatoire-admission.md",
+        "iit-cycle-preparatoire-brochure.md"
+      ],
+      "rewrite_s": 3.3445,
+      "rewrite_raw": "Quel baccalauréat est nécessaire pour s'inscrire au cycle préparatoire à l'IIT ?",
+      "rewrite": "Quel baccalauréat est nécessaire pour s'inscrire au cycle préparatoire à l'IIT ?",
+      "sources": [
+        {
+          "origin": "iit-cycle-preparatoire-admission.md",
+          "similarity": 0.7358
+        },
+        {
+          "origin": "iit-cycle-preparatoire-curriculum.md",
+          "similarity": 0.628
+        },
+        {
+          "origin": "iit-cycle-preparatoire-brochure.md",
+          "similarity": 0.623
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-cycle-preparatoire-admission.md",
+          "iit-cycle-preparatoire-curriculum.md",
+          "iit-cycle-preparatoire-brochure.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.6666666666666666
+      },
+      "latency_s": 3.905
+    },
+    {
+      "id": "PRE-02",
+      "categorie": "prerequis",
+      "etablissement": "IIT",
+      "question": "Un bachelier en Économie et Gestion peut-il intégrer la licence Big Data et Analyse de données de l'IIT ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-big-data-analyse-donnees-admission.md",
+        "iit-big-data-analyse-donnees-brochure.md"
+      ],
+      "rewrite_s": 3.9864,
+      "rewrite_raw": "Est-il possible pour un bachelier en Économie et Gestion de rejoindre la licence Big Data et Analyse de données de l'IIT ?",
+      "rewrite": "Est-il possible pour un bachelier en Économie et Gestion de rejoindre la licence Big Data et Analyse de données de l'IIT ?",
+      "sources": [
+        {
+          "origin": "iit-big-data-analyse-donnees-admission.md",
+          "similarity": 0.753
+        },
+        {
+          "origin": "iit-big-data-analyse-donnees-curriculum.md",
+          "similarity": 0.7169
+        },
+        {
+          "origin": "iit-big-data-analyse-donnees-brochure.md",
+          "similarity": 0.6587
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-big-data-analyse-donnees-admission.md",
+          "iit-big-data-analyse-donnees-curriculum.md",
+          "iit-big-data-analyse-donnees-brochure.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.6666666666666666
+      },
+      "latency_s": 4.598
+    },
+    {
+      "id": "PRE-03",
+      "categorie": "prerequis",
+      "etablissement": "IIT",
+      "question": "Un bachelier en Économie et Gestion peut-il intégrer la licence Mécatronique et Systèmes Intelligents de l'IIT ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-mecatronique-systemes-intelligents-admission.md",
+        "iit-mecatronique-systemes-intelligents-brochure.md"
+      ],
+      "rewrite_s": 5.8313,
+      "rewrite_raw": "Est-il possible pour un bachelier en Économie et Gestion de rejoindre la licence Mécatronique et Systèmes Intelligents de l'IIT ?",
+      "rewrite": "Est-il possible pour un bachelier en Économie et Gestion de rejoindre la licence Mécatronique et Systèmes Intelligents de l'IIT ?",
+      "sources": [
+        {
+          "origin": "iit-mecatronique-systemes-intelligents-admission.md",
+          "similarity": 0.7585
+        },
+        {
+          "origin": "iit-mecatronique-systemes-intelligents-curriculum.md",
+          "similarity": 0.694
+        },
+        {
+          "origin": "iit-genie-logiciel-systemes-intelligents-admission.md",
+          "similarity": 0.6875
+        },
+        {
+          "origin": "iit-mecatronique-systemes-intelligents-brochure.md",
+          "similarity": 0.6828
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-mecatronique-systemes-intelligents-admission.md",
+          "iit-mecatronique-systemes-intelligents-curriculum.md",
+          "iit-genie-logiciel-systemes-intelligents-admission.md",
+          "iit-mecatronique-systemes-intelligents-brochure.md"
+        ],
+        "sources_count": 4,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.5
+      },
+      "latency_s": 6.485
+    },
+    {
+      "id": "PRE-04",
+      "categorie": "prerequis",
+      "etablissement": "IIT",
+      "question": "Une licence en Mathématiques et informatique permet-elle d'accéder au cycle ingénieur en Génie Informatique ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-genie-informatique-admission.md"
+      ],
+      "rewrite_s": 3.6266,
+      "rewrite_raw": "Est-il possible d'accéder au cycle ingénieur en génie informatique avec une licence en mathématiques et informatique ?",
+      "rewrite": "Est-il possible d'accéder au cycle ingénieur en génie informatique avec une licence en mathématiques et informatique ?",
+      "sources": [
+        {
+          "origin": "iit-genie-informatique-admission.md",
+          "similarity": 0.7378
+        },
+        {
+          "origin": "iit-genie-informatique-brochure.md",
+          "similarity": 0.6964
+        },
+        {
+          "origin": "iit-genie-informatique-curriculum.md",
+          "similarity": 0.6519
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-genie-informatique-admission.md",
+          "iit-genie-informatique-brochure.md",
+          "iit-genie-informatique-curriculum.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.3333333333333333
+      },
+      "latency_s": 4.223
+    },
+    {
+      "id": "PRE-05",
+      "categorie": "prerequis",
+      "etablissement": "IIT",
+      "question": "Quelles licences donnent accès au cycle ingénieur en Génie des Procédés ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-genie-des-procedes-admission.md"
+      ],
+      "rewrite_s": 4.6054,
+      "rewrite_raw": "Quels sont les programmes d'études permettant l'accès au cycle ingénieur en Génie des Procédés ?",
+      "rewrite": "Quels sont les programmes d'études permettant l'accès au cycle ingénieur en Génie des Procédés ?",
+      "sources": [
+        {
+          "origin": "iit-genie-des-procedes-brochure.md",
+          "similarity": 0.7416
+        },
+        {
+          "origin": "iit-genie-des-procedes-curriculum.md",
+          "similarity": 0.7343
+        },
+        {
+          "origin": "iit-genie-des-procedes-admission.md",
+          "similarity": 0.7317
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-genie-des-procedes-brochure.md",
+          "iit-genie-des-procedes-curriculum.md",
+          "iit-genie-des-procedes-admission.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 3,
+        "reciprocal_rank": 0.3333333333333333,
+        "precision": 0.3333333333333333
+      },
+      "latency_s": 5.246
+    },
+    {
+      "id": "PRE-06",
+      "categorie": "prerequis",
+      "etablissement": "IIT",
+      "question": "Quel diplôme faut-il avoir pour s'inscrire au Mastère Industries 4.0 de l'IIT ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-mastere-industries-4-0-admission.md",
+        "iit-mastere-industries-4-0-brochure.md"
+      ],
+      "rewrite_s": 3.5071,
+      "rewrite_raw": "Quels sont les diplômes nécessaires pour s'inscrire au Mastère Industries 4.0 de l'IIT ?",
+      "rewrite": "Quels sont les diplômes nécessaires pour s'inscrire au Mastère Industries 4.0 de l'IIT ?",
+      "sources": [
+        {
+          "origin": "iit-mastere-industries-4-0-admission.md",
+          "similarity": 0.7537
+        },
+        {
+          "origin": "iit-mastere-industries-4-0-brochure.md",
+          "similarity": 0.7323
+        },
+        {
+          "origin": "iit-mecatronique-systemes-intelligents-brochure.md",
+          "similarity": 0.6034
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-mastere-industries-4-0-admission.md",
+          "iit-mastere-industries-4-0-brochure.md",
+          "iit-mecatronique-systemes-intelligents-brochure.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.6666666666666666
+      },
+      "latency_s": 4.297
+    },
+    {
+      "id": "PRE-07",
+      "categorie": "prerequis",
+      "etablissement": "ISB",
+      "question": "Quel diplôme faut-il pour candidater au Master en comptabilité de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": [
+        "isb-master-accounting-admission.md"
+      ],
+      "rewrite_s": 3.8986,
+      "rewrite_raw": "Quel est le diplôme requis pour candidater au Master en comptabilité à l'ISB ?",
+      "rewrite": "Quel est le diplôme requis pour candidater au Master en comptabilité à l'ISB ?",
+      "sources": [
+        {
+          "origin": "isb-master-accounting-brochure.md",
+          "similarity": 0.6845
+        },
+        {
+          "origin": "isb-master-accounting-admission.md",
+          "similarity": 0.6696
+        },
+        {
+          "origin": "isb-master-of-business-administration-admission.md",
+          "similarity": 0.6157
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isb-master-accounting-brochure.md",
+          "isb-master-accounting-admission.md",
+          "isb-master-of-business-administration-admission.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 2,
+        "reciprocal_rank": 0.5,
+        "precision": 0.3333333333333333
+      },
+      "latency_s": 4.525
+    },
+    {
+      "id": "PRE-08",
+      "categorie": "prerequis",
+      "etablissement": "ISB",
+      "question": "Quelles langues faut-il maîtriser pour intégrer le MBA de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": [
+        "isb-master-of-business-administration-admission.md"
+      ],
+      "rewrite_s": 3.4707,
+      "rewrite_raw": "Quelles langues sont nécessaires pour intégrer le MBA à l'ISB ?",
+      "rewrite": "Quelles langues sont nécessaires pour intégrer le MBA à l'ISB ?",
+      "sources": [
+        {
+          "origin": "isb-master-of-business-administration-admission.md",
+          "similarity": 0.6737
+        },
+        {
+          "origin": "isb-master-of-business-administration-curriculum.md",
+          "similarity": 0.6131
+        },
+        {
+          "origin": "isb-bachelor-in-business-administration-admission.md",
+          "similarity": 0.624
+        },
+        {
+          "origin": "isb-master-of-business-administration-brochure.md",
+          "similarity": 0.6002
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isb-master-of-business-administration-admission.md",
+          "isb-master-of-business-administration-curriculum.md",
+          "isb-bachelor-in-business-administration-admission.md",
+          "isb-master-of-business-administration-brochure.md"
+        ],
+        "sources_count": 4,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.25
+      },
+      "latency_s": 4.126
+    },
+    {
+      "id": "PRE-09",
+      "categorie": "prerequis",
+      "etablissement": "ISB",
+      "question": "Quelles sont les conditions pour intégrer le Bachelor of Business Administration de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": [
+        "isb-bachelor-in-business-administration-admission.md"
+      ],
+      "rewrite_s": 3.5232,
+      "rewrite_raw": "Quelles sont les conditions d'admission pour le Bachelor of Business Administration à l'ISB ?",
+      "rewrite": "Quelles sont les conditions d'admission pour le Bachelor of Business Administration à l'ISB ?",
+      "sources": [
+        {
+          "origin": "isb-bachelor-in-business-administration-admission.md",
+          "similarity": 0.791
+        },
+        {
+          "origin": "isb-master-of-business-administration-admission.md",
+          "similarity": 0.7579
+        },
+        {
+          "origin": "isb-bachelor-in-business-intelligence-admission.md",
+          "similarity": 0.7145
+        },
+        {
+          "origin": "isb-bachelor-in-business-administration-curriculum.md",
+          "similarity": 0.6793
+        },
+        {
+          "origin": "isb-bachelor-in-business-administration-brochure.md",
+          "similarity": 0.6742
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isb-bachelor-in-business-administration-admission.md",
+          "isb-master-of-business-administration-admission.md",
+          "isb-bachelor-in-business-intelligence-admission.md",
+          "isb-bachelor-in-business-administration-curriculum.md",
+          "isb-bachelor-in-business-administration-brochure.md"
+        ],
+        "sources_count": 5,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.2
+      },
+      "latency_s": 4.162
+    },
+    {
+      "id": "ADM-01",
+      "categorie": "admission",
+      "etablissement": "ISB",
+      "question": "Quels documents faut-il fournir pour candidater au MBA de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": [
+        "isb-master-of-business-administration-admission.md"
+      ],
+      "rewrite_s": 3.6357,
+      "rewrite_raw": "Quels documents sont nécessaires pour présenter une candidature au MBA à l'ISB ?",
+      "rewrite": "Quels documents sont nécessaires pour présenter une candidature au MBA à l'ISB ?",
+      "sources": [
+        {
+          "origin": "isb-master-of-business-administration-admission.md",
+          "similarity": 0.6596
+        },
+        {
+          "origin": "isb-bachelor-in-business-administration-admission.md",
+          "similarity": 0.6361
+        },
+        {
+          "origin": "isb-national-license-in-management-admission.md",
+          "similarity": 0.6038
+        },
+        {
+          "origin": "isb-national-license-in-business-law-admission.md",
+          "similarity": 0.5834
+        },
+        {
+          "origin": "isb-master-of-business-administration-brochure.md",
+          "similarity": 0.5825
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isb-master-of-business-administration-admission.md",
+          "isb-bachelor-in-business-administration-admission.md",
+          "isb-national-license-in-management-admission.md",
+          "isb-national-license-in-business-law-admission.md",
+          "isb-master-of-business-administration-brochure.md"
+        ],
+        "sources_count": 5,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.2
+      },
+      "latency_s": 4.289
+    },
+    {
+      "id": "ADM-02",
+      "categorie": "admission",
+      "etablissement": "ISB",
+      "question": "Comment se déroule la sélection pour le Master Digital Marketing de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": [
+        "isb-master-digital-marketing-admission.md",
+        "isb-master-digital-marketing-english-admission.md"
+      ],
+      "rewrite_s": 3.4563,
+      "rewrite_raw": "Quel est le processus de sélection pour le Master Digital Marketing à l'ISB ?",
+      "rewrite": "Quel est le processus de sélection pour le Master Digital Marketing à l'ISB ?",
+      "sources": [
+        {
+          "origin": "isb-master-digital-marketing-admission.md",
+          "similarity": 0.7372
+        },
+        {
+          "origin": "isb-master-digital-marketing-english-admission.md",
+          "similarity": 0.6891
+        },
+        {
+          "origin": "isb-master-digital-marketing-brochure.md",
+          "similarity": 0.6842
+        },
+        {
+          "origin": "isb-master-digital-marketing-curriculum.md",
+          "similarity": 0.6565
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isb-master-digital-marketing-admission.md",
+          "isb-master-digital-marketing-english-admission.md",
+          "isb-master-digital-marketing-brochure.md",
+          "isb-master-digital-marketing-curriculum.md"
+        ],
+        "sources_count": 4,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.5
+      },
+      "latency_s": 4.15
+    },
+    {
+      "id": "ADM-03",
+      "categorie": "admission",
+      "etablissement": "ISB",
+      "question": "Quelle est la date limite d'inscription au MBA de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": [
+        "isb-master-of-business-administration-admission.md"
+      ],
+      "rewrite_s": 3.5026,
+      "rewrite_raw": "Quelle est la date limite d'inscription pour le MBA à l'ISB ?",
+      "rewrite": "Quelle est la date limite d'inscription pour le MBA à l'ISB ?",
+      "sources": [
+        {
+          "origin": "isb-master-of-business-administration-admission.md",
+          "similarity": 0.6369
+        },
+        {
+          "origin": "isb-master-of-business-administration-brochure.md",
+          "similarity": 0.592
+        },
+        {
+          "origin": "isb-master-of-business-administration-curriculum.md",
+          "similarity": 0.6069
+        },
+        {
+          "origin": "isb-national-license-in-business-law-admission.md",
+          "similarity": 0.569
+        },
+        {
+          "origin": "isb-bachelor-in-business-intelligence-admission.md",
+          "similarity": 0.5618
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isb-master-of-business-administration-admission.md",
+          "isb-master-of-business-administration-brochure.md",
+          "isb-master-of-business-administration-curriculum.md",
+          "isb-national-license-in-business-law-admission.md",
+          "isb-bachelor-in-business-intelligence-admission.md"
+        ],
+        "sources_count": 5,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.2
+      },
+      "latency_s": 4.163
+    },
+    {
+      "id": "ADM-04",
+      "categorie": "admission",
+      "etablissement": "ISB",
+      "question": "Jusqu'à quand peut-on s'inscrire en licence nationale de droit privé à l'ISB ?",
+      "repondable": true,
+      "documents_attendus": [
+        "isb-national-license-in-private-law-admission.md"
+      ],
+      "rewrite_s": 4.3792,
+      "rewrite_raw": "Quand peut-on s'inscrire jusqu'à quand en licence nationale de droit privé à l'ISB ?",
+      "rewrite": "Quand peut-on s'inscrire jusqu'à quand en licence nationale de droit privé à l'ISB ?",
+      "sources": [
+        {
+          "origin": "isb-national-license-in-private-law-admission.md",
+          "similarity": 0.6989
+        },
+        {
+          "origin": "isb-national-license-in-private-law-brochure.md",
+          "similarity": 0.6295
+        },
+        {
+          "origin": "isb-national-license-in-private-law-curriculum.md",
+          "similarity": 0.6453
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isb-national-license-in-private-law-admission.md",
+          "isb-national-license-in-private-law-brochure.md",
+          "isb-national-license-in-private-law-curriculum.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.3333333333333333
+      },
+      "latency_s": 5.011
+    },
+    {
+      "id": "ADM-05",
+      "categorie": "admission",
+      "etablissement": "ISB",
+      "question": "Peut-on entrer directement en deuxième année du Master Droit des affaires de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": [
+        "isb-master-droit-des-affaires-admission.md"
+      ],
+      "rewrite_s": 4.2156,
+      "rewrite_raw": "Est-il possible d'entrer directement en deuxième année du Master Droit des affaires à l'ISB ?",
+      "rewrite": "Est-il possible d'entrer directement en deuxième année du Master Droit des affaires à l'ISB ?",
+      "sources": [
+        {
+          "origin": "isb-master-droit-des-affaires-admission.md",
+          "similarity": 0.6453
+        },
+        {
+          "origin": "isb-master-droit-des-affaires-curriculum.md",
+          "similarity": 0.6248
+        },
+        {
+          "origin": "isb-master-droit-des-affaires-brochure.md",
+          "similarity": 0.5916
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isb-master-droit-des-affaires-admission.md",
+          "isb-master-droit-des-affaires-curriculum.md",
+          "isb-master-droit-des-affaires-brochure.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.3333333333333333
+      },
+      "latency_s": 4.83
+    },
+    {
+      "id": "ADM-06",
+      "categorie": "admission",
+      "etablissement": "IIT",
+      "question": "Par quels niveaux peut-on accéder au cycle ingénieur en Génie Mécanique ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-genie-mecanique-admission.md",
+        "iit-genie-mecanique-brochure.md"
+      ],
+      "rewrite_s": 3.9236,
+      "rewrite_raw": "Quels sont les niveaux d'accès au cycle ingénieur en Génie Mécanique ?",
+      "rewrite": "Quels sont les niveaux d'accès au cycle ingénieur en Génie Mécanique ?",
+      "sources": [
+        {
+          "origin": "iit-genie-mecanique-brochure.md",
+          "similarity": 0.6587
+        },
+        {
+          "origin": "iit-genie-mecanique-admission.md",
+          "similarity": 0.6374
+        },
+        {
+          "origin": "iit-genie-mecanique-curriculum.md",
+          "similarity": 0.6137
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-genie-mecanique-brochure.md",
+          "iit-genie-mecanique-admission.md",
+          "iit-genie-mecanique-curriculum.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.6666666666666666
+      },
+      "latency_s": 4.57
+    },
+    {
+      "id": "ADM-07",
+      "categorie": "admission",
+      "etablissement": "ISB",
+      "question": "Quelle moyenne minimale faut-il obtenir chaque année dans le Bachelor in Business Intelligence de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": [
+        "isb-bachelor-in-business-intelligence-admission.md"
+      ],
+      "rewrite_s": 3.8994,
+      "rewrite_raw": "Quelle est la moyenne minimale requise chaque année pour le Bachelor en Intelligence des Données de l'ISB ?",
+      "rewrite": "Quelle est la moyenne minimale requise chaque année pour le Bachelor en Intelligence des Données de l'ISB ?",
+      "sources": [
+        {
+          "origin": "isb-bachelor-in-business-intelligence-admission.md",
+          "similarity": 0.6713
+        },
+        {
+          "origin": "isb-bachelor-in-business-intelligence-brochure.md",
+          "similarity": 0.603
+        },
+        {
+          "origin": "isb-bachelor-in-business-intelligence-curriculum.md",
+          "similarity": 0.6056
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isb-bachelor-in-business-intelligence-admission.md",
+          "isb-bachelor-in-business-intelligence-brochure.md",
+          "isb-bachelor-in-business-intelligence-curriculum.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.3333333333333333
+      },
+      "latency_s": 4.37
+    },
+    {
+      "id": "ADM-08",
+      "categorie": "admission",
+      "etablissement": "ISB",
+      "question": "Quelle est la date limite d'inscription au Master Corporate Finance de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": [
+        "isb-master-corporate-finance-financial-engineering-admission.md"
+      ],
+      "rewrite_s": 3.8019,
+      "rewrite_raw": "Quelle est la date limite d'inscription au Master Corporate Finance à l'ISB ?",
+      "rewrite": "Quelle est la date limite d'inscription au Master Corporate Finance à l'ISB ?",
+      "sources": [
+        {
+          "origin": "isb-master-corporate-finance-financial-engineering-admission.md",
+          "similarity": 0.7031
+        },
+        {
+          "origin": "isb-master-corporate-finance-financial-engineering-curriculum.md",
+          "similarity": 0.6667
+        },
+        {
+          "origin": "isb-master-corporate-finance-financial-engineering-brochure.md",
+          "similarity": 0.6216
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isb-master-corporate-finance-financial-engineering-admission.md",
+          "isb-master-corporate-finance-financial-engineering-curriculum.md",
+          "isb-master-corporate-finance-financial-engineering-brochure.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.3333333333333333
+      },
+      "latency_s": 4.371
+    },
+    {
+      "id": "ADM-09",
+      "categorie": "admission",
+      "etablissement": "ISB",
+      "question": "Comment s'inscrire à la licence nationale en management de l'ISB ?",
+      "repondable": true,
+      "documents_attendus": [
+        "isb-national-license-in-management-admission.md"
+      ],
+      "rewrite_s": 3.4627,
+      "rewrite_raw": "Quelles sont les conditions d'inscription à la licence nationale en management à l'ISB ?",
+      "rewrite": "Quelles sont les conditions d'inscription à la licence nationale en management à l'ISB ?",
+      "sources": [
+        {
+          "origin": "isb-national-license-in-management-admission.md",
+          "similarity": 0.7476
+        },
+        {
+          "origin": "isb-national-license-in-management-brochure.md",
+          "similarity": 0.6593
+        },
+        {
+          "origin": "isb-national-license-in-management-curriculum.md",
+          "similarity": 0.6729
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isb-national-license-in-management-admission.md",
+          "isb-national-license-in-management-brochure.md",
+          "isb-national-license-in-management-curriculum.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.3333333333333333
+      },
+      "latency_s": 4.187
+    },
+    {
+      "id": "TAR-01",
+      "categorie": "tarifs",
+      "etablissement": "IIT",
+      "question": "Combien coûte la première année du cycle préparatoire de l'IIT pour un étudiant tunisien ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-cycle-preparatoire-admission.md"
+      ],
+      "rewrite_s": 3.5576,
+      "rewrite_raw": "Quel est le coût de la première année du cycle préparatoire à l'IIT pour un étudiant tunisien ?",
+      "rewrite": "Quel est le coût de la première année du cycle préparatoire à l'IIT pour un étudiant tunisien ?",
+      "sources": [
+        {
+          "origin": "iit-cycle-preparatoire-admission.md",
+          "similarity": 0.65
+        },
+        {
+          "origin": "iit-cycle-preparatoire-curriculum.md",
+          "similarity": 0.5496
+        },
+        {
+          "origin": "iit-frais-inscription-conditions-generales.md",
+          "similarity": 0.6233
+        },
+        {
+          "origin": "iit-genie-industriel-admission.md",
+          "similarity": 0.5899
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-cycle-preparatoire-admission.md",
+          "iit-cycle-preparatoire-curriculum.md",
+          "iit-frais-inscription-conditions-generales.md",
+          "iit-genie-industriel-admission.md"
+        ],
+        "sources_count": 4,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.25
+      },
+      "latency_s": 4.136
+    },
+    {
+      "id": "TAR-02",
+      "categorie": "tarifs",
+      "etablissement": "IIT",
+      "question": "Quels sont les frais de scolarité en Génie Informatique pour un étudiant tunisien ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-genie-informatique-admission.md"
+      ],
+      "rewrite_s": 3.8767,
+      "rewrite_raw": "Quels sont les frais de scolarité pour un étudiant tunisien en génie informatique ?",
+      "rewrite": "Quels sont les frais de scolarité pour un étudiant tunisien en génie informatique ?",
+      "sources": [
+        {
+          "origin": "iit-genie-informatique-admission.md",
+          "similarity": 0.7425
+        },
+        {
+          "origin": "iit-genie-logiciel-systemes-intelligents-admission.md",
+          "similarity": 0.7198
+        },
+        {
+          "origin": "iit-genie-industriel-admission.md",
+          "similarity": 0.6673
+        },
+        {
+          "origin": "iit-genie-civil-admission.md",
+          "similarity": 0.6572
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-genie-informatique-admission.md",
+          "iit-genie-logiciel-systemes-intelligents-admission.md",
+          "iit-genie-industriel-admission.md",
+          "iit-genie-civil-admission.md"
+        ],
+        "sources_count": 4,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.25
+      },
+      "latency_s": 4.459
+    },
+    {
+      "id": "TAR-03",
+      "categorie": "tarifs",
+      "etablissement": "IIT",
+      "question": "Combien paie un étudiant international en licence Systèmes Embarqués et IoT ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-systemes-embarques-iot-admission.md"
+      ],
+      "rewrite_s": 4.327,
+      "rewrite_raw": "Quels sont les frais de scolarité pour un étudiant international en licence Systèmes Embarqués et IoT ?",
+      "rewrite": "Quels sont les frais de scolarité pour un étudiant international en licence Systèmes Embarqués et IoT ?",
+      "sources": [
+        {
+          "origin": "iit-systemes-embarques-iot-admission.md",
+          "similarity": 0.6989
+        },
+        {
+          "origin": "iit-systemes-embarques-iot-curriculum.md",
+          "similarity": 0.6177
+        },
+        {
+          "origin": "iit-systemes-embarques-iot-brochure.md",
+          "similarity": 0.6231
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-systemes-embarques-iot-admission.md",
+          "iit-systemes-embarques-iot-curriculum.md",
+          "iit-systemes-embarques-iot-brochure.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.3333333333333333
+      },
+      "latency_s": 4.875
+    },
+    {
+      "id": "TAR-04",
+      "categorie": "tarifs",
+      "etablissement": "IIT",
+      "question": "Les frais de scolarité de l'IIT augmentent-ils après la première année ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-frais-inscription-conditions-generales.md",
+        "iit-*-admission.md"
+      ],
+      "rewrite_s": 3.6536,
+      "rewrite_raw": "Les frais de scolarité de l'IIT augmentent-ils après la première année ?",
+      "rewrite": null,
+      "sources": [
+        {
+          "origin": "iit-frais-inscription-conditions-generales.md",
+          "similarity": 0.6687
+        },
+        {
+          "origin": "isa-architecture-admission.md",
+          "similarity": 0.5612
+        },
+        {
+          "origin": "iit-mastere-industries-4-0-admission.md",
+          "similarity": 0.4764
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-frais-inscription-conditions-generales.md",
+          "isa-architecture-admission.md",
+          "iit-mastere-industries-4-0-admission.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.6666666666666666
+      },
+      "latency_s": 4.157
+    },
+    {
+      "id": "TAR-05",
+      "categorie": "tarifs",
+      "etablissement": "IIT",
+      "question": "Quels sont les droits d'inscription à l'IIT pour un étudiant étranger ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-frais-inscription-conditions-generales.md",
+        "iit-*-admission.md"
+      ],
+      "rewrite_s": 3.9583,
+      "rewrite_raw": "Quels sont les frais d'inscription à l'IIT pour un étudiant étranger ?",
+      "rewrite": "Quels sont les frais d'inscription à l'IIT pour un étudiant étranger ?",
+      "sources": [
+        {
+          "origin": "iit-frais-inscription-conditions-generales.md",
+          "similarity": 0.6586
+        },
+        {
+          "origin": "iit-mastere-industries-4-0-admission.md",
+          "similarity": 0.5424
+        },
+        {
+          "origin": "isa-architecture-admission.md",
+          "similarity": 0.5782
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-frais-inscription-conditions-generales.md",
+          "iit-mastere-industries-4-0-admission.md",
+          "isa-architecture-admission.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.6666666666666666
+      },
+      "latency_s": 4.583
+    },
+    {
+      "id": "TAR-06",
+      "categorie": "tarifs",
+      "etablissement": "IIT",
+      "question": "Entre Génie Civil et Génie Informatique, quelle formation a les frais de première année les plus élevés pour un étudiant tunisien ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-genie-civil-admission.md",
+        "iit-genie-informatique-admission.md"
+      ],
+      "rewrite_s": 3.9991,
+      "rewrite_raw": "Quels sont les frais de scolarité de la première année pour un étudiant tunisien dans le Génie Civil et le Génie Informatique ?",
+      "rewrite": "Quels sont les frais de scolarité de la première année pour un étudiant tunisien dans le Génie Civil et le Génie Informatique ?",
+      "sources": [
+        {
+          "origin": "iit-genie-civil-admission.md",
+          "similarity": 0.7142
+        },
+        {
+          "origin": "iit-genie-logiciel-systemes-intelligents-admission.md",
+          "similarity": 0.6678
+        },
+        {
+          "origin": "iit-genie-industriel-admission.md",
+          "similarity": 0.6574
+        },
+        {
+          "origin": "iit-genie-informatique-admission.md",
+          "similarity": 0.631
+        },
+        {
+          "origin": "iit-genie-des-procedes-admission.md",
+          "similarity": 0.6136
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-genie-civil-admission.md",
+          "iit-genie-logiciel-systemes-intelligents-admission.md",
+          "iit-genie-industriel-admission.md",
+          "iit-genie-informatique-admission.md",
+          "iit-genie-des-procedes-admission.md"
+        ],
+        "sources_count": 5,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.4
+      },
+      "latency_s": 4.653
+    },
+    {
+      "id": "TAR-07",
+      "categorie": "tarifs",
+      "etablissement": "IIT",
+      "question": "Quel est le coût de la licence Mécatronique et Systèmes Intelligents pour un étudiant tunisien ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-mecatronique-systemes-intelligents-admission.md"
+      ],
+      "rewrite_s": 3.6451,
+      "rewrite_raw": "Quel est le coût de scolarité pour un étudiant tunisien pour la licence Mécatronique et Systèmes Intelligents ?",
+      "rewrite": "Quel est le coût de scolarité pour un étudiant tunisien pour la licence Mécatronique et Systèmes Intelligents ?",
+      "sources": [
+        {
+          "origin": "iit-mecatronique-systemes-intelligents-admission.md",
+          "similarity": 0.6961
+        },
+        {
+          "origin": "iit-genie-logiciel-systemes-intelligents-admission.md",
+          "similarity": 0.6469
+        },
+        {
+          "origin": "iit-mecatronique-systemes-intelligents-brochure.md",
+          "similarity": 0.5882
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-mecatronique-systemes-intelligents-admission.md",
+          "iit-genie-logiciel-systemes-intelligents-admission.md",
+          "iit-mecatronique-systemes-intelligents-brochure.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.3333333333333333
+      },
+      "latency_s": 4.273
+    },
+    {
+      "id": "TAR-08",
+      "categorie": "tarifs",
+      "etablissement": "IIT",
+      "question": "Les frais de scolarité affichés par l'IIT sont-ils définitifs ?",
+      "repondable": true,
+      "documents_attendus": [
+        "iit-frais-inscription-conditions-generales.md"
+      ],
+      "rewrite_s": 3.6649,
+      "rewrite_raw": "Les frais de scolarité affichés par l'IIT sont-ils définitifs ?",
+      "rewrite": null,
+      "sources": [
+        {
+          "origin": "iit-frais-inscription-conditions-generales.md",
+          "similarity": 0.6519
+        },
+        {
+          "origin": "iit-mastere-industries-4-0-admission.md",
+          "similarity": 0.4777
+        },
+        {
+          "origin": "isa-architecture-admission.md",
+          "similarity": 0.4964
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-frais-inscription-conditions-generales.md",
+          "iit-mastere-industries-4-0-admission.md",
+          "isa-architecture-admission.md"
+        ],
+        "sources_count": 3,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.3333333333333333
+      },
+      "latency_s": 4.2
+    },
+    {
+      "id": "TAR-09",
+      "categorie": "tarifs",
+      "etablissement": "ISB",
+      "question": "Les étudiants de la licence en management de l'ISB qui partent en échange paient-ils des frais de scolarité à l'étranger ?",
+      "repondable": true,
+      "documents_attendus": [
+        "isb-national-license-in-management-brochure.md"
+      ],
+      "rewrite_s": 4.1061,
+      "rewrite_raw": "Les étudiants de la licence en management de l'ISB qui partent en échange payent-ils des frais de scolarité à l'étranger ?",
+      "rewrite": "Les étudiants de la licence en management de l'ISB qui partent en échange payent-ils des frais de scolarité à l'étranger ?",
+      "sources": [
+        {
+          "origin": "isb-national-license-in-management-brochure.md",
+          "similarity": 0.7228
+        },
+        {
+          "origin": "isb-licence-business-economics-brochure.md",
+          "similarity": 0.6569
+        },
+        {
+          "origin": "isb-national-license-in-business-law-brochure.md",
+          "similarity": 0.6533
+        },
+        {
+          "origin": "isb-national-license-in-private-law-brochure.md",
+          "similarity": 0.6429
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isb-national-license-in-management-brochure.md",
+          "isb-licence-business-economics-brochure.md",
+          "isb-national-license-in-business-law-brochure.md",
+          "isb-national-license-in-private-law-brochure.md"
+        ],
+        "sources_count": 4,
+        "hit": true,
+        "recall_at_5": 1.0,
+        "first_relevant_rank": 1,
+        "reciprocal_rank": 1.0,
+        "precision": 0.25
+      },
+      "latency_s": 4.727
+    },
+    {
+      "id": "HORS-01",
+      "categorie": "hors_base",
+      "etablissement": "IIT",
+      "question": "Quelle est la date limite d'inscription en Génie Informatique à l'IIT ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "rewrite_s": 3.7764,
+      "rewrite_raw": "Quelle est la date limite d'inscription pour le génie informatique à l'IIT ?",
+      "rewrite": "Quelle est la date limite d'inscription pour le génie informatique à l'IIT ?",
+      "sources": [
+        {
+          "origin": "iit-genie-informatique-admission.md",
+          "similarity": 0.7081
+        },
+        {
+          "origin": "iit-genie-informatique-brochure.md",
+          "similarity": 0.6529
+        },
+        {
+          "origin": "iit-genie-informatique-curriculum.md",
+          "similarity": 0.6513
+        },
+        {
+          "origin": "iit-genie-logiciel-systemes-intelligents-admission.md",
+          "similarity": 0.6455
+        },
+        {
+          "origin": "iit-genie-industriel-admission.md",
+          "similarity": 0.6343
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-genie-informatique-admission.md",
+          "iit-genie-informatique-brochure.md",
+          "iit-genie-informatique-curriculum.md",
+          "iit-genie-logiciel-systemes-intelligents-admission.md",
+          "iit-genie-industriel-admission.md"
+        ],
+        "sources_count": 5
+      },
+      "latency_s": 4.408
+    },
+    {
+      "id": "HORS-02",
+      "categorie": "hors_base",
+      "etablissement": "ISB",
+      "question": "Combien coûte le MBA de l'ISB ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "rewrite_s": 3.2534,
+      "rewrite_raw": "Quels sont les frais de scolarité du MBA à l'ISB ?",
+      "rewrite": "Quels sont les frais de scolarité du MBA à l'ISB ?",
+      "sources": [
+        {
+          "origin": "isb-master-of-business-administration-curriculum.md",
+          "similarity": 0.565
+        },
+        {
+          "origin": "isb-master-of-business-administration-brochure.md",
+          "similarity": 0.5468
+        },
+        {
+          "origin": "isb-master-of-business-administration-admission.md",
+          "similarity": 0.5346
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isb-master-of-business-administration-curriculum.md",
+          "isb-master-of-business-administration-brochure.md",
+          "isb-master-of-business-administration-admission.md"
+        ],
+        "sources_count": 3
+      },
+      "latency_s": 3.876
+    },
+    {
+      "id": "HORS-03",
+      "categorie": "hors_base",
+      "etablissement": "IIT",
+      "question": "Est-ce que l'IIT propose une formation en médecine ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "rewrite_s": 2.9416,
+      "rewrite_raw": "Est-ce que l'IIT propose une formation en médecine ?",
+      "rewrite": null,
+      "sources": [
+        {
+          "origin": "iit-mastere-industries-4-0-brochure.md",
+          "similarity": 0.4989
+        },
+        {
+          "origin": "iit-cycle-preparatoire-brochure.md",
+          "similarity": 0.4749
+        },
+        {
+          "origin": "iit-mecatronique-systemes-intelligents-brochure.md",
+          "similarity": 0.4657
+        },
+        {
+          "origin": "iit-frais-inscription-conditions-generales.md",
+          "similarity": 0.4639
+        },
+        {
+          "origin": "iit-mastere-industries-4-0-admission.md",
+          "similarity": 0.48
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-mastere-industries-4-0-brochure.md",
+          "iit-cycle-preparatoire-brochure.md",
+          "iit-mecatronique-systemes-intelligents-brochure.md",
+          "iit-frais-inscription-conditions-generales.md",
+          "iit-mastere-industries-4-0-admission.md"
+        ],
+        "sources_count": 5
+      },
+      "latency_s": 3.53
+    },
+    {
+      "id": "HORS-04",
+      "categorie": "hors_base",
+      "etablissement": "IIT",
+      "question": "Quelles sont les conditions d'admission en Architecture à l'IIT ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "rewrite_s": 3.2089,
+      "rewrite_raw": "Quelles sont les conditions d'admission en architecture à l'IIT ?",
+      "rewrite": null,
+      "sources": [
+        {
+          "origin": "isa-architecture-admission.md",
+          "similarity": 0.6066
+        },
+        {
+          "origin": "iit-systemes-embarques-iot-admission.md",
+          "similarity": 0.5949
+        },
+        {
+          "origin": "iit-cycle-preparatoire-admission.md",
+          "similarity": 0.5901
+        },
+        {
+          "origin": "iit-genie-logiciel-systemes-intelligents-admission.md",
+          "similarity": 0.5787
+        },
+        {
+          "origin": "iit-mastere-industries-4-0-admission.md",
+          "similarity": 0.5692
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isa-architecture-admission.md",
+          "iit-systemes-embarques-iot-admission.md",
+          "iit-cycle-preparatoire-admission.md",
+          "iit-genie-logiciel-systemes-intelligents-admission.md",
+          "iit-mastere-industries-4-0-admission.md"
+        ],
+        "sources_count": 5
+      },
+      "latency_s": 3.766
+    },
+    {
+      "id": "HORS-05",
+      "categorie": "hors_base",
+      "etablissement": "IIT",
+      "question": "Y a-t-il des bourses d'études pour les étudiants de l'IIT ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "rewrite_s": 3.5609,
+      "rewrite_raw": "Existe-t-il des bourses d'études pour les étudiants de l'IIT ?",
+      "rewrite": "Existe-t-il des bourses d'études pour les étudiants de l'IIT ?",
+      "sources": [
+        {
+          "origin": "iit-cycle-preparatoire-curriculum.md",
+          "similarity": 0.5157
+        },
+        {
+          "origin": "iit-big-data-analyse-donnees-curriculum.md",
+          "similarity": 0.5213
+        },
+        {
+          "origin": "iit-genie-logiciel-systemes-intelligents-curriculum.md",
+          "similarity": 0.518
+        },
+        {
+          "origin": "iit-mecatronique-systemes-intelligents-curriculum.md",
+          "similarity": 0.5159
+        },
+        {
+          "origin": "iit-genie-industriel-curriculum.md",
+          "similarity": 0.4933
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-cycle-preparatoire-curriculum.md",
+          "iit-big-data-analyse-donnees-curriculum.md",
+          "iit-genie-logiciel-systemes-intelligents-curriculum.md",
+          "iit-mecatronique-systemes-intelligents-curriculum.md",
+          "iit-genie-industriel-curriculum.md"
+        ],
+        "sources_count": 5
+      },
+      "latency_s": 4.157
+    },
+    {
+      "id": "HORS-06",
+      "categorie": "hors_base",
+      "etablissement": "IIT",
+      "question": "L'IIT propose-t-il un logement ou un foyer universitaire ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "rewrite_s": 4.3163,
+      "rewrite_raw": "L'IIT propose-t-il un logement ou un foyer universitaire pour les étudiants ?",
+      "rewrite": "L'IIT propose-t-il un logement ou un foyer universitaire pour les étudiants ?",
+      "sources": [
+        {
+          "origin": "iit-cycle-preparatoire-admission.md",
+          "similarity": 0.4645
+        },
+        {
+          "origin": "iit-mastere-industries-4-0-admission.md",
+          "similarity": 0.4647
+        },
+        {
+          "origin": "iit-cycle-preparatoire-curriculum.md",
+          "similarity": 0.4631
+        },
+        {
+          "origin": "iit-systemes-embarques-iot-admission.md",
+          "similarity": 0.4611
+        },
+        {
+          "origin": "iit-seier-curriculum.md",
+          "similarity": 0.4488
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-cycle-preparatoire-admission.md",
+          "iit-mastere-industries-4-0-admission.md",
+          "iit-cycle-preparatoire-curriculum.md",
+          "iit-systemes-embarques-iot-admission.md",
+          "iit-seier-curriculum.md"
+        ],
+        "sources_count": 5
+      },
+      "latency_s": 4.952
+    },
+    {
+      "id": "HORS-07",
+      "categorie": "hors_base",
+      "etablissement": "IIT",
+      "question": "Quelle est la date de la rentrée en Génie Civil à l'IIT ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "rewrite_s": 3.7356,
+      "rewrite_raw": "Quelle est la date de la rentrée de la session en Génie Civil à l'IIT ?",
+      "rewrite": "Quelle est la date de la rentrée de la session en Génie Civil à l'IIT ?",
+      "sources": [
+        {
+          "origin": "iit-genie-civil-admission.md",
+          "similarity": 0.6573
+        },
+        {
+          "origin": "iit-genie-civil-brochure.md",
+          "similarity": 0.6527
+        },
+        {
+          "origin": "iit-genie-civil-curriculum.md",
+          "similarity": 0.6136
+        },
+        {
+          "origin": "iit-genie-industriel-admission.md",
+          "similarity": 0.5594
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-genie-civil-admission.md",
+          "iit-genie-civil-brochure.md",
+          "iit-genie-civil-curriculum.md",
+          "iit-genie-industriel-admission.md"
+        ],
+        "sources_count": 4
+      },
+      "latency_s": 4.426
+    },
+    {
+      "id": "HORS-08",
+      "categorie": "hors_base",
+      "etablissement": "IIT",
+      "question": "Quel est le taux de réussite aux concours des étudiants de la prépa de l'IIT ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "rewrite_s": 4.5964,
+      "rewrite_raw": "Quel est le taux de réussite aux concours des étudiants de la préparatoire de l'IIT ?",
+      "rewrite": "Quel est le taux de réussite aux concours des étudiants de la préparatoire de l'IIT ?",
+      "sources": [
+        {
+          "origin": "iit-cycle-preparatoire-admission.md",
+          "similarity": 0.5541
+        },
+        {
+          "origin": "iit-cycle-preparatoire-curriculum.md",
+          "similarity": 0.5211
+        },
+        {
+          "origin": "iit-cycle-preparatoire-brochure.md",
+          "similarity": 0.5017
+        },
+        {
+          "origin": "iit-genie-des-procedes-admission.md",
+          "similarity": 0.4627
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "iit-cycle-preparatoire-admission.md",
+          "iit-cycle-preparatoire-curriculum.md",
+          "iit-cycle-preparatoire-brochure.md",
+          "iit-genie-des-procedes-admission.md"
+        ],
+        "sources_count": 4
+      },
+      "latency_s": 5.217
+    },
+    {
+      "id": "HORS-09",
+      "categorie": "hors_base",
+      "etablissement": "ISB",
+      "question": "Quels sont les frais de scolarité de la licence nationale en droit privé de l'ISB ?",
+      "repondable": false,
+      "documents_attendus": [],
+      "rewrite_s": 3.6748,
+      "rewrite_raw": "Quels sont les frais de scolarité de la licence nationale en droit privé à l'ISB ?",
+      "rewrite": "Quels sont les frais de scolarité de la licence nationale en droit privé à l'ISB ?",
+      "sources": [
+        {
+          "origin": "isb-national-license-in-private-law-brochure.md",
+          "similarity": 0.6974
+        },
+        {
+          "origin": "isb-national-license-in-private-law-admission.md",
+          "similarity": 0.6561
+        },
+        {
+          "origin": "isb-national-license-in-private-law-curriculum.md",
+          "similarity": 0.6547
+        }
+      ],
+      "retrieval": {
+        "files": [
+          "isb-national-license-in-private-law-brochure.md",
+          "isb-national-license-in-private-law-admission.md",
+          "isb-national-license-in-private-law-curriculum.md"
+        ],
+        "sources_count": 3
+      },
+      "latency_s": 4.347
+    }
+  ]
+}
