@@ -56,11 +56,17 @@ body button:focus-visible, body a.action-back:focus-visible {
   .nav .theme-toggle { margin-inline-start: var(--space-2); }
   .nav nav { order: 1; }
 }
-/* Le personnel a plus d'outils : sa barre passe sur deux lignes plus tôt, au lieu de se casser
-   n'importe où. */
-@media (max-width: 1299px) {
-  .nav:has(.nav-user-role) .theme-toggle { margin-inline-start: auto; }
-  .nav:has(.nav-user-role) nav { order: 1; }
+@media (min-width: 1120px) {
+  .nav, .nav nav { flex-wrap: nowrap; }
+  .nav .brand { flex: none; }
+  .nav nav { min-width: 0; white-space: nowrap; }
+  .nav .nav-account, .nav .nav-user { min-width: 0; }
+  .nav .nav-logout { flex: none; }
+}
+@media (min-width: 1120px) and (max-width: 1359px) {
+  .nav:has(.nav-user-role) { column-gap: 10px; padding-inline: 12px; }
+  .nav:has(.nav-user-role) nav { gap: 1px; }
+  .nav:has(.nav-user-role) :is(.nav-link, .nav-logout) { padding-inline: 6px; }
 }
 .theme-toggle svg { width: 22px; height: 22px; }
 .theme-toggle .theme-sun, :root[data-theme=dark] .theme-toggle .theme-moon { display: none; }
