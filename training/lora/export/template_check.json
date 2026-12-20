@@ -1,0 +1,422 @@
+[
+  {
+    "id": "transport-05-followup",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Conversation so far:\nStudent: Architecture (ISA) walla MBA (ISB) ?\nAssistant: Laquelle souhaitez-vous examiner ?\nStudent: ethenya\n\nMessage: fama navette lel campus ?\nQuery:"
+      }
+    ],
+    "hf_output": "La formation Architecture (ISA) est-elle proposée sur le campus ?"
+  },
+  {
+    "id": "visite-03-mix",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: nheb nes2el 3la Génie des Procédés (IIT). Visite du campus كيفاش نبرمجها ?\nQuery:"
+      }
+    ],
+    "hf_output": "Pour le programme Génie des Procédures (IIT) :\n\n1. Pourquoi ne pourrions-nous pas programmer cette formation ?"
+  },
+  {
+    "id": "groupes-08-mix",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Meaning of Tunisian words in this message (university vocabulary): قداش = combien\nMessage: Bachelor in Business Intelligence (ISB) : Taille des groupes قداش طلبة ?\nQuery:"
+      }
+    ],
+    "hf_output": "Quelle est la taille des groupes dans le Master Finance (ISB) ?"
+  },
+  {
+    "id": "mobilite-03-followup",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Conversation so far:\nStudent: Je me renseigne sur Génie des Procédés (IIT).\n\nMessage: Can I study abroad for one semester?\nQuery:"
+      }
+    ],
+    "hf_output": "Je suis intéressé(e) par le Master Finance (ISB). Pouvez-vous m’expliquer comment je peux obtenir un visa pour étudier à l’étranger pendant une année ?"
+  },
+  {
+    "id": "test_langue-05-followup",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Conversation so far:\nStudent: Bachelor in Business Intelligence (ISB) walla MBA (ISB) ?\nAssistant: Laquelle souhaitez-vous examiner ?\nStudent: ethenya\n\nMessage: Quel test de langue تقبلوه ?\nQuery:"
+      }
+    ],
+    "hf_output": "Quelle est la liste des tests de français acceptés ?"
+  },
+  {
+    "id": "ordinateur-10-mix",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: nheb nes2el 3la Architecture (ISA). Quels logiciels لازم نصبّ ?\nQuery:"
+      }
+    ],
+    "hf_output": "Pour obtenir une formation en Architecture (ISA) au sein de notre établissement, nous vous recommandons de télécharger le document des logiciels nécessaires. Vous pouvez trouver ce document sur le site web de l'école ou dans la section des ressources pédagogiques. Si vous avez besoin d'aide pour télécharger le document, n'hésitez pas à me cont"
+  },
+  {
+    "id": "mobilite-00-followup",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Conversation so far:\nStudent: Bachelor in Business Intelligence (ISB) walla Génie Civil (IIT) ?\nAssistant: Laquelle souhaitez-vous examiner ?\nStudent: ethenya\n\nMessage: njm na9ra semestre lbarra ?\nQuery:"
+      }
+    ],
+    "hf_output": "Quelle est la durée des études pour le Master Finance (ISB) ?"
+  },
+  {
+    "id": "none-validation-025",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: see you soon\nQuery:"
+      }
+    ],
+    "hf_output": "NONE"
+  },
+  {
+    "id": "calendrier-09-tn",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: نخمّم في Licence en Sciences infirmières (2I2S). وقتاش يبداو امتحانات السداسي الثاني؟\nQuery:"
+      }
+    ],
+    "hf_output": "Je suis dans le cursus Licence en Sciences infirmières (2I2S). Y a-t-il des examens pour le deuxième semestre ?"
+  },
+  {
+    "id": "calendrier-11-en",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: For Réseaux et Cybersécurité (IIT), when do semester 2 exams start?\nQuery:"
+      }
+    ],
+    "hf_output": "Pour le Master Réseaux et Cybersécurité (IIT), quand commencent les examens de deuxième semestre ?"
+  },
+  {
+    "id": "mobilite-08-followup",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Conversation so far:\nStudent: Génie Mécanique (IIT) walla Bachelor in Business Intelligence (ISB) ?\nAssistant: Laquelle souhaitez-vous examiner ?\nStudent: ethenya\n\nMessage: najjem na9ra semestre lbarra ?\nQuery:"
+      }
+    ],
+    "hf_output": "Pour le Master en Finance de l’ISB, quel est le montant des frais ?"
+  },
+  {
+    "id": "these-00-mix",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: nheb nes2el 3la Génie Civil (IIT). Doctorat بعد الدبلوم ممكن ?\nQuery:"
+      }
+    ],
+    "hf_output": "Pour le doctorat après le diplôme en Génie Civil (IIT), il est possible ?"
+  },
+  {
+    "id": "ordinateur-06-tn",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: شنوّة البرامج اللي لازم نصبّها في Master Digital Marketing (ISB)؟\nQuery:"
+      }
+    ],
+    "hf_output": "Quels sont les programmes nécessaires pour suivre le Master en Marketing Numérique (ISB) ?"
+  },
+  {
+    "id": "mobilite-06-tn",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: Master Digital Marketing (ISB)، نجم نقرا سداسي في الخارج؟\nQuery:"
+      }
+    ],
+    "hf_output": "Pour le Master Digital Marketing (ISB), est-ce que vous avez un diplôme avec une note étoile hexagone ?"
+  },
+  {
+    "id": "test_langue-08-mix",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: عندي سؤال على Bachelor in Business Intelligence (ISB). Quel test de langue تقبلوه؟\nQuery:"
+      }
+    ],
+    "hf_output": "Pour le Master en intelligence économique (ISB), il y a un examen de français obligatoire."
+  },
+  {
+    "id": "justificatif-08-mix",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: عندي سؤال على Bachelor in Business Intelligence (ISB). Justificatif d’absence كي نمرض نعمل كيفاش؟\nQuery:"
+      }
+    ],
+    "hf_output": "Pour le Master en Finance, il y a des frais pour les étudiants qui ont une note inférieure à 10/20. Pour le Master en Management, il n'y a pas de frais. Pour le Master en Communication, il y a des frais. Pour le Master en Marketing, il y a des frais. Pour le Master en Innovation, il y a des frais"
+  },
+  {
+    "id": "groupes-07-mix",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Meaning of Tunisian words in this message (university vocabulary): قداش = combien\nMessage: عندي سؤال على Master Droit des affaires (ISB). Taille des groupes قداش طلبة؟\nQuery:"
+      }
+    ],
+    "hf_output": "Pour le Master Droit des affaires (ISB), quelle est la taille des groupes ?"
+  },
+  {
+    "id": "these-00-tn",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: نخمّم في Génie Civil (IIT). نجم نكمّل دكتوراه بعد الشهادة؟\nQuery:"
+      }
+    ],
+    "hf_output": "Pour le programme Génie Civil (IIT), est-il possible de poursuivre un doctorat après avoir obtenu une licence ?"
+  },
+  {
+    "id": "none-validation-001",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: بسلامة\nQuery:"
+      }
+    ],
+    "hf_output": "NONE"
+  },
+  {
+    "id": "groupes-06-tn",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Meaning of Tunisian words in this message (university vocabulary): قداش = combien\nMessage: نخمّم في Master Digital Marketing (ISB). قدّاش من طالب في كل مجموعة؟\nQuery:"
+      }
+    ],
+    "hf_output": "Je suis intéressé(e) par le Master Digital Marketing (ISB). Combien y a-t-il de places disponibles dans chaque groupe ?"
+  },
+  {
+    "id": "none-validation-034",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: bye w rabbi m3ak\nQuery:"
+      }
+    ],
+    "hf_output": "NONE"
+  },
+  {
+    "id": "visite-06-followup",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Conversation so far:\nStudent: nheb na9ra Master Digital Marketing (ISB)\nAssistant: Que voulez-vous savoir sur cette formation ?\n\nMessage: كيفاش ننظّم زيارة للجامعة؟\nQuery:"
+      }
+    ],
+    "hf_output": "Je ne peux pas répondre à votre question car elle est trop vague. Pourriez-vous préciser ce que vous souhaitez savoir ?"
+  },
+  {
+    "id": "ordinateur-01-tn",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: بالله بالنسبة لـ Génie Mécanique (IIT)، شنوّة البرامج اللي لازم نصبّها؟\nQuery:"
+      }
+    ],
+    "hf_output": "Pour le programme Génie Mécanique (IIT), quelle est la liste des programmes qui doivent être inscrits ?"
+  },
+  {
+    "id": "transport-00-followup",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Conversation so far:\nStudent: Je pensais à Big Data et Analyse de données (IIT).\nAssistant: Vous confirmez ce choix ?\nStudent: لا، بدلّت رايي. نحب Génie Civil (IIT).\n\nMessage: Is there a campus shuttle?\nQuery:"
+      }
+    ],
+    "hf_output": "Je ne peux pas répondre à cette question car elle n'est pas dans le cadre des programmes IIT. Pourriez-vous me dire si vous souhaitez poursuivre votre cursus avec Génie Civil ?"
+  },
+  {
+    "id": "groupes-06-arabizi",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: n7eb nes2el 3la Master Digital Marketing (ISB), 9adech men etudiant fi kol groupe ?\nQuery:"
+      }
+    ],
+    "hf_output": "Pour le Master Digital Marketing (ISB), est-ce que vous êtes inscrit dans un groupe ?"
+  },
+  {
+    "id": "none-validation-012",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: au revoir\nQuery:"
+      }
+    ],
+    "hf_output": "NONE"
+  },
+  {
+    "id": "these-08-arabizi",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: bellehi njm nkamel doctorat ba3d chheda fel Bachelor in Business Intelligence (ISB)\nQuery:"
+      }
+    ],
+    "hf_output": "Bonjour,\n\nJe voudrais savoir si il est possible de poursuivre un doctorat après avoir obtenu le Bachelor in Business Intelligence (ISB)."
+  },
+  {
+    "id": "justificatif-02-arabizi",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: kifeh nbarar ghyeb 3la 5ater maradh fi Génie Industriel (IIT) ?\nQuery:"
+      }
+    ],
+    "hf_output": "Quelle est la durée des études pour le Master Génie Industriel (IIT) ?"
+  },
+  {
+    "id": "ordinateur-00-arabizi",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: ena interessé b Génie Civil (IIT). chnouma les logiciels elli nsobhom\nQuery:"
+      }
+    ],
+    "hf_output": "Je suis intéressé par le Master Génie Civil (IIT). Pouvez-vous me dire quelles sont les logiciels utilisées dans ce programme ?"
+  },
+  {
+    "id": "calendrier-08-mix",
+    "messages": [
+      {
+        "role": "system",
+        "content": "You convert a prospective student's latest message into ONE search query for a\nFrench-language database of official university documents (programs, admission\nrequirements, fees, curricula, careers).\n\nThe student may write in French, English, Tunisian Arabic in Arabic script,\nArabizi (Tunisian written with Latin letters and digits: 3=ع, 7=ح, 9=ق, 5=خ,\n8=غ, 2=ء), or a mix of these.\n\nRules:\n- Write the query in French, as one complete standalone question.\n- Use the conversation to resolve references such as \"it\", \"that program\",\n  \"w el frais?\" or \"and the second one?\".\n- Keep program names, school names and acronyms, degrees and numbers as written.\n- When the meaning of Tunisian words is given, use exactly that meaning (in Tunisia,\n  الإجازة is the licence degree and الإعلامية is computer science).\n- Never answer the question and never add facts.\n- If the message asks for no information (greeting, thanks, small talk),\n  output exactly: NONE\n- Output only the query, on a single line.\n\nExamples:\nMessage: chneya les conditions bech nod5ol l génie informatique?\nQuery: Quelles sont les conditions d'admission en génie informatique ?\n\nMessage: 9adech yetkallef el master finance fel ISB?\nQuery: Quels sont les frais de scolarité du master en finance à l'ISB ?\n\nMessage: شنوة نجم نخدم كي نكمل big data؟\nQuery: Quels sont les débouchés de la formation Big Data et analyse de données ?\n\nMessage: aslema, ya3tik saha\nQuery: NONE\n"
+      },
+      {
+        "role": "user",
+        "content": "Message: Bachelor in Business Intelligence (ISB) : Examens du semestre 2 وقتاش يبداو ?\nQuery:"
+      }
+    ],
+    "hf_output": "Pour obtenir le Baccalauréat en Intelligence Opérationnelle (BOI) à l’ISB, il faut passer les examens du semestre 2."
+  }
+]

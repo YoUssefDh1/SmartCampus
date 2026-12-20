@@ -31,12 +31,8 @@ def api(route, payload=None):
 
 
 def messages(case):
-    history = qr._conversation_excerpt(case["history"])
-    prefix = f"Conversation so far:\n{history}\n\n" if history else ""
-    text = case["message"]
-    content = prefix + qr.glossary.rewrite_hint(text) + f"Message: {text}\nQuery:"
-    return [{"role": "system", "content": qr.REWRITE_PROMPT},
-            {"role": "user", "content": content}]
+    # Meme fonction que le chat et l'entrainement LoRA (source unique).
+    return qr.build_rewrite_messages(case["message"], case["history"])
 
 
 def missing(case, output):

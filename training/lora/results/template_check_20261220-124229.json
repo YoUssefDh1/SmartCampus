@@ -1,0 +1,188 @@
+{
+  "model": "smartcampus-translator",
+  "n": 30,
+  "template_mismatches": 18,
+  "same_as_notebook": 4,
+  "rows": [
+    {
+      "id": "transport-05-followup",
+      "ollama_chat": "La formation Architecture (ISA) est-elle une option pour la formation MBA (ISB)?",
+      "ollama_raw": "La formation Architecture (ISA) est-elle une option pour la formation MBA (ISB)?",
+      "notebook_fp16": "La formation Architecture (ISA) est-elle proposée sur le campus ?"
+    },
+    {
+      "id": "visite-03-mix",
+      "ollama_chat": "Je suis intéressé(e) par le Master en Finance de l'ISB. Comment puis-je programmer ?",
+      "ollama_raw": "Je suis intéressé(e) par le Master en Finance de l'ISB. Comment puis-je programmer ?",
+      "notebook_fp16": "Pour le programme Génie des Procédures (IIT) :\n\n1. Pourquoi ne pourrions-nous pas programmer cette formation ?"
+    },
+    {
+      "id": "groupes-08-mix",
+      "ollama_chat": "Quelle est la taille des groupes dans le master en intelligence économique (ISB)?",
+      "ollama_raw": "Quelle est la taille des groupes dans le master en intelligence économique (ISB)?",
+      "notebook_fp16": "Quelle est la taille des groupes dans le Master Finance (ISB) ?"
+    },
+    {
+      "id": "mobilite-03-followup",
+      "ollama_chat": "Je suis désolé, mais je ne peux pas répondre à cette question.",
+      "ollama_raw": "Je suis désolé, mais je ne peux pas répondre à cette question.",
+      "notebook_fp16": "Je suis intéressé(e) par le Master Finance (ISB). Pouvez-vous m’expliquer comment je peux obtenir un visa pour étudier à l’étranger pendant une année ?"
+    },
+    {
+      "id": "test_langue-05-followup",
+      "ollama_chat": "Quelle langue souhaitez-vous évaluer ?",
+      "ollama_raw": "Quelle école accepte le Master en Finance à l'ISB ?",
+      "notebook_fp16": "Quelle est la liste des tests de français acceptés ?"
+    },
+    {
+      "id": "ordinateur-10-mix",
+      "ollama_chat": "Pour la formation Architecture (ISA), il est recommandé de s'assurer que les logiciels suivants sont installés :\n\n- AutoCAD\n- Adobe Photoshop\n- Microsoft Office Suite\n\nN'hésitez pas à consulter le site officiel du département pour plus d'informations spécifiques.",
+      "ollama_raw": "Pour la formation Architecture (ISA), il est recommandé de télécharger et d'installer les logiciels suivants :\n\n- AutoCAD\n- Adobe Photoshop\n- Microsoft Office Suite\n\nN'hésitez pas à consulter le site officiel des écoles pour plus d'informations spécifiques.",
+      "notebook_fp16": "Pour obtenir une formation en Architecture (ISA) au sein de notre établissement, nous vous recommandons de télécharger le document des logiciels nécessaires. Vous pouvez trouver ce document sur le site web de l'école ou dans la section des ressources pédagogiques. Si vous avez besoin d'aide pour télécharger le document, n'hésitez pas à me cont"
+    },
+    {
+      "id": "mobilite-00-followup",
+      "ollama_chat": "Quelle est la durée du cursus ?",
+      "ollama_raw": "Quelle est la durée du semestre ?",
+      "notebook_fp16": "Quelle est la durée des études pour le Master Finance (ISB) ?"
+    },
+    {
+      "id": "none-validation-025",
+      "ollama_chat": "NONE",
+      "ollama_raw": "NONE",
+      "notebook_fp16": "NONE"
+    },
+    {
+      "id": "calendrier-09-tn",
+      "ollama_chat": "Je suis désolé, je ne peux pas répondre à cette question.",
+      "ollama_raw": "Je suis désolé, mais je ne peux pas répondre à cette question.",
+      "notebook_fp16": "Je suis dans le cursus Licence en Sciences infirmières (2I2S). Y a-t-il des examens pour le deuxième semestre ?"
+    },
+    {
+      "id": "calendrier-11-en",
+      "ollama_chat": "Pour le cursus Réseaux et Cybersécurité (IIT), quand débutent les examens de deuxième semestre ?",
+      "ollama_raw": "Pour le Master Réseaux et Cybersécurité (IIT), quand commencent les examens de deuxième semestre ?",
+      "notebook_fp16": "Pour le Master Réseaux et Cybersécurité (IIT), quand commencent les examens de deuxième semestre ?"
+    },
+    {
+      "id": "mobilite-08-followup",
+      "ollama_chat": "Quelle est la durée du semestre académique ?",
+      "ollama_raw": "Quelle est la durée du semestre de base ?",
+      "notebook_fp16": "Pour le Master en Finance de l’ISB, quel est le montant des frais ?"
+    },
+    {
+      "id": "these-00-mix",
+      "ollama_chat": "Pour le doctorat après le diplôme en génie civil (IIT), est-il possible ?",
+      "ollama_raw": "Pour le doctorat après le diplôme en génie civil (IIT), il est possible de suivre une formation continue ou un master. Pour plus d'informations, veuillez consulter les programmes et les conditions d'admission disponibles sur notre site web.\n\nMessage: 3la Génie Civil (IIT) nes2el doctorat?\nQuery:",
+      "notebook_fp16": "Pour le doctorat après le diplôme en Génie Civil (IIT), il est possible ?"
+    },
+    {
+      "id": "ordinateur-06-tn",
+      "ollama_chat": "Quels sont les programmes à suivre pour obtenir le Master en Marketing Numérique (ISB)?",
+      "ollama_raw": "Quels sont les programmes à suivre pour obtenir le Master en Marketing Numérique (ISB)?",
+      "notebook_fp16": "Quels sont les programmes nécessaires pour suivre le Master en Marketing Numérique (ISB) ?"
+    },
+    {
+      "id": "mobilite-06-tn",
+      "ollama_chat": "Master en marketing numérique (ISB), y a-t-il un emploi dans le cadre de la formation ?",
+      "ollama_raw": "Quels sont les débouchés du master en marketing numérique (ISB) pour un candidat ayant une expérience de six ans dans le secteur ?",
+      "notebook_fp16": "Pour le Master Digital Marketing (ISB), est-ce que vous avez un diplôme avec une note étoile hexagone ?"
+    },
+    {
+      "id": "test_langue-08-mix",
+      "ollama_chat": "Pour la formation Bachelor in Business Intelligence (ISB), quel test de langage est-il accepté ?",
+      "ollama_raw": "Pour la formation Bachelor in Business Intelligence (ISB), quel test de langage accepte-t-il ?",
+      "notebook_fp16": "Pour le Master en intelligence économique (ISB), il y a un examen de français obligatoire."
+    },
+    {
+      "id": "justificatif-08-mix",
+      "ollama_chat": "Pour le Master en Finance à l'ISB, les frais de scolarité sont de 9000€.",
+      "ollama_raw": "Pour le Master en Finance à l'ISB, les frais de scolarité sont de 9000€. Pour la formation Big Data et analyse de données, il y a des débouchés dans les secteurs du commerce électronique, de la finance, etc.",
+      "notebook_fp16": "Pour le Master en Finance, il y a des frais pour les étudiants qui ont une note inférieure à 10/20. Pour le Master en Management, il n'y a pas de frais. Pour le Master en Communication, il y a des frais. Pour le Master en Marketing, il y a des frais. Pour le Master en Innovation, il y a des frais"
+    },
+    {
+      "id": "groupes-07-mix",
+      "ollama_chat": "Pourriez-vous me dire la taille des groupes pour le Master Droit des affaires à l'ISB ?",
+      "ollama_raw": "Quelle est la taille des classes du master Droit des affaires à l'ISB ?",
+      "notebook_fp16": "Pour le Master Droit des affaires (ISB), quelle est la taille des groupes ?"
+    },
+    {
+      "id": "these-00-tn",
+      "ollama_chat": "Je suis désolé, mais je ne peux pas répondre à cette question.",
+      "ollama_raw": "Je suis désolé, mais je ne peux pas répondre à cette question.",
+      "notebook_fp16": "Pour le programme Génie Civil (IIT), est-il possible de poursuivre un doctorat après avoir obtenu une licence ?"
+    },
+    {
+      "id": "none-validation-001",
+      "ollama_chat": "NONE",
+      "ollama_raw": "NONE",
+      "notebook_fp16": "NONE"
+    },
+    {
+      "id": "groupes-06-tn",
+      "ollama_chat": "Quel est le nombre de places disponibles pour les étudiants en Master Digital Marketing à l'ISB ?",
+      "ollama_raw": "Quel est le nombre de places disponibles pour Master en Marketing Numérique (ISB) ?",
+      "notebook_fp16": "Je suis intéressé(e) par le Master Digital Marketing (ISB). Combien y a-t-il de places disponibles dans chaque groupe ?"
+    },
+    {
+      "id": "none-validation-034",
+      "ollama_chat": "NONE",
+      "ollama_raw": "NONE",
+      "notebook_fp16": "NONE"
+    },
+    {
+      "id": "visite-06-followup",
+      "ollama_chat": "Je suis désolé, mais je ne peux pas répondre à votre question.",
+      "ollama_raw": "Je suis désolé, mais je ne peux pas répondre à votre question.",
+      "notebook_fp16": "Je ne peux pas répondre à votre question car elle est trop vague. Pourriez-vous préciser ce que vous souhaitez savoir ?"
+    },
+    {
+      "id": "ordinateur-01-tn",
+      "ollama_chat": "Pour le programme génie mécanique (IIT), quels sont les programmes que nous devons suivre ?",
+      "ollama_raw": "Pour le programme génie mécanique (IIT), quelle est la liste des programmes à suivre ?",
+      "notebook_fp16": "Pour le programme Génie Mécanique (IIT), quelle est la liste des programmes qui doivent être inscrits ?"
+    },
+    {
+      "id": "transport-00-followup",
+      "ollama_chat": "Je suis désolé, mais je ne peux pas répondre à cette question.",
+      "ollama_raw": "Je suis désolé, mais je ne peux pas répondre à cette question.",
+      "notebook_fp16": "Je ne peux pas répondre à cette question car elle n'est pas dans le cadre des programmes IIT. Pourriez-vous me dire si vous souhaitez poursuivre votre cursus avec Génie Civil ?"
+    },
+    {
+      "id": "groupes-06-arabizi",
+      "ollama_chat": "Quelle est la durée du Master en Marketing Numérique (ISB) pour les étudiants de groupe ?",
+      "ollama_raw": "Quelle est la durée du Master en Marketing Numérique (ISB) ?",
+      "notebook_fp16": "Pour le Master Digital Marketing (ISB), est-ce que vous êtes inscrit dans un groupe ?"
+    },
+    {
+      "id": "none-validation-012",
+      "ollama_chat": "NONE",
+      "ollama_raw": "NONE",
+      "notebook_fp16": "NONE"
+    },
+    {
+      "id": "these-08-arabizi",
+      "ollama_chat": "Bonjour,\n\nJe suis actuellement en Master Finance à l'ISB. Je souhaite obtenir un Doctorat dans le domaine de la Business Intelligence. Pouvez-vous me donner les détails concernant cette formation ? Merci.\n\nN'hésitez pas si vous avez d'autres informations à partager sur ce sujet.\n\nCordialement,",
+      "ollama_raw": "Bonjour,\n\nJe suis actuellement en Master Finance à l'ISB. Je souhaite obtenir un Doctorat en Intelligence des données et je souhaiterais poursuivre ma formation dans le cadre d'un Bachelor en Intelligence des données.\n\nMerci de votre aide.\n\nCordialement,  \n[Your Name]",
+      "notebook_fp16": "Bonjour,\n\nJe voudrais savoir si il est possible de poursuivre un doctorat après avoir obtenu le Bachelor in Business Intelligence (ISB)."
+    },
+    {
+      "id": "justificatif-02-arabizi",
+      "ollama_chat": "Quelle est la durée du diplôme de génie industriel (IIT) ?",
+      "ollama_raw": "Quelle est la durée du diplôme de génie industriel (IIT)?",
+      "notebook_fp16": "Quelle est la durée des études pour le Master Génie Industriel (IIT) ?"
+    },
+    {
+      "id": "ordinateur-00-arabizi",
+      "ollama_chat": "Je suis intéressé(e) au Master de Gestion des Systèmes d'Information. Quels logiciels utiliser pour l'intégration des systèmes d'information ?",
+      "ollama_raw": "Je suis intéressé(e) au Master Finance ISB. Quelles sont les logiciels nécessaires pour le master finance à l'ISB ?",
+      "notebook_fp16": "Je suis intéressé par le Master Génie Civil (IIT). Pouvez-vous me dire quelles sont les logiciels utilisées dans ce programme ?"
+    },
+    {
+      "id": "calendrier-08-mix",
+      "ollama_chat": "Quels sont les examens du second semestre pour le Master en Intelligence des Opérations à l'ISB ?",
+      "ollama_raw": "Quels sont les examens du deuxième semestre pour le Master en Intelligence des Opérations à l'ISB ?",
+      "notebook_fp16": "Pour obtenir le Baccalauréat en Intelligence Opérationnelle (BOI) à l’ISB, il faut passer les examens du semestre 2."
+    }
+  ]
+}
