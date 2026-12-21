@@ -16,7 +16,7 @@ h2 { font-size: var(--type-section); }
   --nav-text: #fff;
   --nav-muted: #dce8fa;
   --nav-line: #6683b0;
-  --nav-gutter: max(var(--gutter), calc((100% - 1220px) / 2));
+  --nav-gutter: 16px;
   gap: var(--space-3) var(--space-4);
   background: #0B2A5B;
   border-color: var(--nav-line);
