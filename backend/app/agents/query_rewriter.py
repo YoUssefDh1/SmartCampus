@@ -94,6 +94,25 @@ def parse_rewrite(raw: str) -> str | None:
     return None
 
 
+def build_rewrite_messages(message: str, history: list[dict]) -> list[dict[str, str]]:
+    """Messages EXACTS envoyes au modele de reformulation.
+
+    Source unique : le chat (rewrite_search_query), l'evaluation (A3) et le
+    fine-tuning LoRA (training/lora/prepare_data.py) l'appellent tous. Si ce format
+    change, il faut regenerer les donnees d'entrainement et re-entrainer.
+    """
+    conversation = _conversation_excerpt(history)
+    user_content = (
+        (f"Conversation so far:\n{conversation}\n\n" if conversation else "")
+        + glossary.rewrite_hint(message)
+        + f"Message: {message}\nQuery:"
+    )
+    return [
+        {"role": "system", "content": REWRITE_PROMPT},
+        {"role": "user", "content": user_content},
+    ]
+
+
 async def rewrite_search_query(
     message: str,
     history: list[dict],
@@ -106,20 +125,11 @@ async def rewrite_search_query(
     Toute erreur du modèle renvoie None : la recherche se fait alors avec le
     message original, comme avant.
     """
-    conversation = _conversation_excerpt(history)
-    user_content = (
-        (f"Conversation so far:\n{conversation}\n\n" if conversation else "")
-        + glossary.rewrite_hint(message)
-        + f"Message: {message}\nQuery:"
-    )
     if settings.rag_rewrite_model:
         settings = settings.model_copy(update={"llm_model": settings.rag_rewrite_model})
     try:
         raw = await llm_service.generate_reply(
-            [
-                {"role": "system", "content": REWRITE_PROMPT},
-                {"role": "user", "content": user_content},
-            ],
+            build_rewrite_messages(message, history),
             settings=settings,
             temperature=0,
             max_tokens=REWRITE_MAX_TOKENS,

@@ -1,0 +1,17 @@
+{
+  "models": {
+    "mistral:latest": "6577803aa9a036369e481d648a2baebb381ebc6e897f2bb9a766a2aa7bfbc1cf",
+    "qwen2.5:1.5b": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+    "nomic-embed-text-v2-moe": "ff9c2f10ef5e3722623a1b396e1e04efc27a93112c83e9b7b7b9ca1d05620965"
+  },
+  "embedding": "nomic-embed-text-v2-moe",
+  "main": "mistral:latest",
+  "selected": "qwen2.5:1.5b",
+  "top_k": 5,
+  "indexed_chunks": 490,
+  "sha256": {
+    "questions.json": "4c445d5716047510420376b316ef12679318fb80f9287b4b67dc1d2624a2d3c6",
+    "a4_multilingual.json": "56ae1edbd7bde795786b62a6355113968f69075735e0f4d823bab73119530ebf",
+    "test.jsonl": "d6db0a4cee019112b719f2f7c1fc9090f8a7153cfa316293d9f7b585552426a0"
+  }
+}

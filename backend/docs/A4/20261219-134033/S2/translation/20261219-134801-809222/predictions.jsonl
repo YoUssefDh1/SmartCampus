@@ -1,0 +1,600 @@
+{"id": "oral-05-arabizi", "raw": "Quelle est la procédure pour soumettre une soutenance à distance pour le MBA à l'ISB ?", "latency_ms": 4074.1}
+{"id": "none-test-049", "raw": "Comprends-tu l'histoire ?", "latency_ms": 2402.13}
+{"id": "stage_etranger-01-mix", "raw": "Est-il possible de faire un stage à l'étranger pour le Génie Mécanique (IIT) ?", "latency_ms": 4203.65}
+{"id": "stage_etranger-00-followup", "raw": "Quels sont les conditions pour effectuer un stage dans le génie civil à l'IIT ?", "latency_ms": 2752.25}
+{"id": "dossier_tardif-06-mix", "raw": "Est-ce que le dossier du master Digital Marketing à l'ISB est accepté après délai ?", "latency_ms": 4044.32}
+{"id": "gel-00-tn", "raw": "Quel est le nombre d'années d'études pour le génie civil (IIT) ?", "latency_ms": 2734.08}
+{"id": "handicap-08-tn", "raw": "Quels sont les avantages pour les étudiants handicapés lors de la demande d'admission au Bachelor en Intelligence des Affaires (ISB) ?", "latency_ms": 3877.26}
+{"id": "double-06-en", "raw": "Est-il possible d'obtenir un double diplôme en Master Marketing numérique (ISB) ?", "latency_ms": 3864.08}
+{"id": "gel-02-arabizi", "raw": "Quels sont les délais d'admission pour le génie industriel (IIT) pour une durée de 1 an ?", "latency_ms": 4419.29}
+{"id": "dossier_tardif-08-followup", "raw": "Est-ce que le dossier pour le Bachelor en Intelligence des affaires à l'ISB peut être déposé après la date limite ?", "latency_ms": 3806.78}
+{"id": "credits_transfert-09-en", "raw": "Pouvez-vous transférer des crédits d'une licence en sciences infirmières (2I2S) d'une autre université ?", "latency_ms": 5353.21}
+{"id": "soir-08-tn", "raw": "Quels sont les horaires de consultation pour le Bachelor en Intelligence des Affaires (ISB) après 18h ?", "latency_ms": 3182.55}
+{"id": "oral-07-tn", "raw": "Quels sont les débats possibles pour le master Droit des affaires à l'ISB ?", "latency_ms": 2664.44}
+{"id": "gel-03-tn", "raw": "Quel est le nombre d'années d'études pour le génie des procédés (IIT) ?", "latency_ms": 2907.19}
+{"id": "double-11-tn", "raw": "Est-ce que l'obtention d'une double diplôme est possible dans les Réseaux et Cybersécurité (IIT) ?", "latency_ms": 3773.71}
+{"id": "jury-10-mix", "raw": "Est-il prévu un jury de soutenance pour l'architecture (ISA) ?", "latency_ms": 2594.58}
+{"id": "stage_etranger-03-followup", "raw": "Pouvez-je interner à l'étranger dans le cadre de l'un des deux programmes, Génie Civil ou Génie des Procédés, à l'IIT ?", "latency_ms": 4747.26}
+{"id": "absence_bac-04-arabizi", "raw": "Quels sont les résultats du baccalauréat nécessaires pour intégrer le Big Data et Analyse de données à l'IIT ?", "latency_ms": 4021.09}
+{"id": "oral-06-tn", "raw": "Quels sont les débats prévus pour le master Digital Marketing à l'ISB ?", "latency_ms": 2487.57}
+{"id": "dossier_tardif-03-arabizi", "raw": "Quel est le dossier d'admission pour le génie des procédés à l'IIT, et quel est le délai de soumission et de réponse ?", "latency_ms": 4229.07}
+{"id": "none-test-045", "raw": "Tout est clair ? (French for \"Everything is clear?\")", "latency_ms": 3179.13}
+{"id": "stage_etranger-01-tn", "raw": "Est-ce que le stage en génie mécanique (IIT) se déroule à l'étranger ?", "latency_ms": 3255.42}
+{"id": "dossier_tardif-11-tn", "raw": "Quels sont les exigences d'admission pour le programme Réseaux et Cybersécurité (IIT) ? Est-ce que les étudiants y sont formés pendant un certain temps ?", "latency_ms": 4690.68}
+{"id": "gel-03-arabizi", "raw": "Quel est le temps d'étude pour le génie des procédés à l'IIT ?", "latency_ms": 3908.33}
+{"id": "soir-10-mix", "raw": "Est-ce que les cours de l'architecture (ISA) sont disponibles après 20h ?", "latency_ms": 2877.91}
+{"id": "stage_etranger-11-followup", "raw": "Peut-on faire un stage à l'étranger dans le cadre de Réseaux et Cybersécurité à l'IIT ?", "latency_ms": 3563.42}
+{"id": "none-test-031", "raw": "Cela est compréhensible", "latency_ms": 1849.03}
+{"id": "dossier_tardif-01-followup", "raw": "Est-il possible d'être admis tardivement dans le Génie Mécanique à l'IIT ?", "latency_ms": 2985.88}
+{"id": "double-10-tn", "raw": "Quels sont les diplômes obtenus en Architecture (ISA) et est-il possible d'obtenir une double diplôme ?", "latency_ms": 3651.72}
+{"id": "credits_transfert-02-followup", "raw": "Quels sont les frais de scolarité pour le Génie Industriel à l'IIT et sont-ils transférables d'une université à une autre ?", "latency_ms": 4336.13}
+{"id": "dossier_tardif-09-arabizi", "raw": "Quel est le dossier d'admission pour la licence en sciences infirmières (2I2S) et quel est le délai de soumission et de réception de ce dossier ?", "latency_ms": 4831.02}
+{"id": "double-00-arabizi", "raw": "Est-ce que le génie civil (IIT) permet d'obtenir un diplôme double ?", "latency_ms": 3916.1}
+{"id": "dossier_tardif-06-followup", "raw": "Quels sont les exigences d'admission pour Big Data et analyse de données (IIT) et Master Digital Marketing (ISB) ?", "latency_ms": 3764.53}
+{"id": "soir-05-mix", "raw": "Est-il possible de suivre des cours de MBA (ISB) après 18h ?", "latency_ms": 2565.17}
+{"id": "debouches-02-en", "raw": "Quels sont les débouchés professionnels pour les diplômés en génie industriel à l'IIT ?", "latency_ms": 4126.59}
+{"id": "absence_bac-11-arabizi", "raw": "Quels sont les résultats du baccalauréat nécessaires pour intégrer le programme Réseaux et Cybersécurité à l'IIT ?", "latency_ms": 4013.63}
+{"id": "dossier_tardif-03-tn", "raw": "Quels sont les conditions d'admission pour le Génie des Procédés à l'IIT ?", "latency_ms": 2891.91}
+{"id": "gel-04-en", "raw": "Pouvez-je mettre ma formation Big Data et analyse de données (IIT) en pause pendant une année ?", "latency_ms": 4232.58}
+{"id": "stage_etranger-04-followup", "raw": "Quels sont les conditions pour effectuer un stage dans le Big Data et Analyse de données à l'IIT ?", "latency_ms": 3133.34}
+{"id": "debouches-04-arabizi", "raw": "Quels sont les délais d'inscription pour le Big Data et Analyse de données à l'IIT ?", "latency_ms": 3067.38}
+{"id": "handicap-09-mix", "raw": "Quels aménagements sont proposés pour les étudiants handicapés dans le cadre de la Licence en Sciences infirmières (2I2S) ?", "latency_ms": 4386.47}
+{"id": "stage_etranger-03-tn", "raw": "Est-ce que le stage en génie des procédés (IIT) se déroule à l'étranger ?", "latency_ms": 3119.67}
+{"id": "credits_transfert-08-mix", "raw": "Est-il possible de transférer des crédits d'une université autre vers le Bachelor en Intelligence des Affaires (ISB) ?", "latency_ms": 3393.67}
+{"id": "stage_etranger-00-mix", "raw": "Est-il possible de faire un stage à l'étranger dans le cadre du Génie Civil à l'IIT ?", "latency_ms": 3135.96}
+{"id": "soir-05-arabizi", "raw": "Quels sont les horaires de l'MBA à l'ISB ?", "latency_ms": 2862.35}
+{"id": "handicap-11-tn", "raw": "Quels sont les éventuels avantages pour les étudiants handicapés dans le domaine des Réseaux et Cybersécurité (IIT) ?", "latency_ms": 3987.86}
+{"id": "handicap-08-en", "raw": "Quels sont les dispositifs d'accompagnement pour les personnes à handicap dans le Bachelor en Intelligence des données à l'ISB ?", "latency_ms": 5023.47}
+{"id": "dossier_tardif-11-followup", "raw": "Quels sont les conditions d'admission en Réseaux et Cybersécurité (IIT) ?", "latency_ms": 2860.46}
+{"id": "dossier_tardif-09-tn", "raw": "Est-ce que les étudiants de la Licence en Sciences infirmières (2I2S) ont toujours à remplir les exigences d'admission ?", "latency_ms": 4177.64}
+{"id": "dossier_tardif-07-en", "raw": "Est-il possible d'être admis tardivement pour le master Droit des affaires à l'ISB ?", "latency_ms": 4092.83}
+{"id": "stage_etranger-03-arabizi", "raw": "Quels sont les conditions pour effectuer un stage dans le génie des procédés à l'IIT ?", "latency_ms": 4098.99}
+{"id": "double-00-tn", "raw": "Quelles sont les conditions d'admission pour obtenir une double diplôme en génie civil à l'IIT ?", "latency_ms": 3037.11}
+{"id": "stage_etranger-11-en", "raw": "Est-il possible de faire un stage à l'étranger pour le programme Réseaux et Cybersécurité (IIT) ?", "latency_ms": 4403.4}
+{"id": "soir-02-en", "raw": "Pouvez-je assister aux cours après 18:00 pour le programme Génie Industriel à l'IIT ?", "latency_ms": 4633.67}
+{"id": "jury-09-en", "raw": "Qui siège au jury de défense pour la licence en Sciences infirmières (2I2S) ?", "latency_ms": 3873.38}
+{"id": "double-07-mix", "raw": "Est-ce que le master Droit des affaires (ISB) propose un double diplôme ?", "latency_ms": 2618.62}
+{"id": "stage_etranger-10-en", "raw": "Pouvez-je faire un stage à l'étranger pour l'architecture (ISA) ?", "latency_ms": 3399.58}
+{"id": "soir-01-mix", "raw": "Est-ce que le génie mécanique (IIT) propose des cours après 20h ?", "latency_ms": 3759.78}
+{"id": "credits_transfert-07-mix", "raw": "Est-il possible de transférer des crédits d'une autre université vers le Master Droit des affaires à l'ISB ?", "latency_ms": 3652.38}
+{"id": "absence_bac-01-mix", "raw": "Est-ce que le génie mécanique à l'IIT accepte des candidats avant les résultats du baccalauréat ?", "latency_ms": 3763.38}
+{"id": "dossier_tardif-09-followup", "raw": "Est-il possible d'être admis avec une demande tardive ?", "latency_ms": 2112.29}
+{"id": "none-test-004", "raw": "Quel est le processus de réglementation ?", "latency_ms": 1976.32}
+{"id": "handicap-05-mix", "raw": "Quels aménagements sont proposés aux étudiants handicapés pour le MBA à l'ISB ?", "latency_ms": 2995.98}
+{"id": "absence_bac-03-followup", "raw": "Quels sont les résultats du baccalauréat requis pour le Génie des Procédés à l'IIT ?", "latency_ms": 3460.09}
+{"id": "oral-10-followup", "raw": "Est-il possible de présenter mon projet final en ligne plutôt que de me rendre en personne pour l'ISA ?", "latency_ms": 3186.71}
+{"id": "jury-10-arabizi", "raw": "Quelle est la situation de l'admission en Architecture à l'ISA dans la promotion en cours ?", "latency_ms": 3647.8}
+{"id": "credits_transfert-06-tn", "raw": "Est-il possible de transférer des crédits d'un Master Digital Marketing (ISB) vers une autre université ?", "latency_ms": 3306.18}
+{"id": "absence_bac-00-mix", "raw": "Est-ce que les candidats peuvent présenter leur dossier avant les résultats du bac pour le génie civil à l'IIT ?", "latency_ms": 3573.24}
+{"id": "handicap-05-arabizi", "raw": "Quels sont les critères d'admission pour le MBA à l'ISB pour les étudiants ayant un diplôme d'enseignement secondaire ?", "latency_ms": 4249.48}
+{"id": "oral-00-followup", "raw": "Est-ce que la soutenance est possible après pour le Génie Civil (IIT) ?", "latency_ms": 2598.79}
+{"id": "none-test-029", "raw": "C'est bien ce que vous voulez dire", "latency_ms": 2308.8}
+{"id": "none-test-014", "raw": "Quels sont les programmes d'études en ordre décroissant ?", "latency_ms": 2795.37}
+{"id": "none-test-013", "raw": "NONE", "latency_ms": 13592.97}
+{"id": "none-test-002", "raw": "Tout est-il clair ?", "latency_ms": 1921.47}
+{"id": "dossier_tardif-01-tn", "raw": "Quels sont les conditions d'admission en génie mécanique à l'IIT et quels sont les frais de scolarité pour ce programme ?", "latency_ms": 3700.38}
+{"id": "gel-11-en", "raw": "Pouvez-je mettre ma scolarité en suspens pendant une année pour le programme Réseaux et Cybersécurité (IIT) ?", "latency_ms": 3818.17}
+{"id": "stage_etranger-02-mix", "raw": "Est-il possible de faire un stage à l'étranger dans le cadre du Génie Industriel à l'IIT ?", "latency_ms": 3213.08}
+{"id": "double-05-en", "raw": "Est-il possible d'obtenir un double diplôme pour l'MBA à l'ISB ?", "latency_ms": 3720.27}
+{"id": "soir-05-followup", "raw": "Est-il possible d'effectuer l'inscription à la licence en sciences infirmières (2I2S) après 18h ?", "latency_ms": 3846.61}
+{"id": "double-04-arabizi", "raw": "Quels sont les programmes de double diplôme en Big Data et analyse de données à l'IIT ?", "latency_ms": 4054.14}
+{"id": "jury-08-followup", "raw": "Est-ce que je suis membre de la commission de discussion pour les programmes de Bachelor en Business Intelligence (ISB) ?", "latency_ms": 3241.78}
+{"id": "debouches-03-tn", "raw": "Quels sont les débouchés de la formation Génie des Procédés (IIT) ?", "latency_ms": 2823.2}
+{"id": "handicap-03-arabizi", "raw": "Quels sont les critères d'admission pour le génie des procédés à l'IIT ?", "latency_ms": 2691.46}
+{"id": "oral-07-mix", "raw": "Est-ce que la soutenance est possible après pour le Master Droit des affaires à l'ISB ?", "latency_ms": 2774.62}
+{"id": "none-test-006", "raw": "NONE", "latency_ms": 1087.8}
+{"id": "credits_transfert-10-arabizi", "raw": "Est-ce que les crédits peuvent être transférés vers l'Architecture (ISA) depuis une autre faculté ?", "latency_ms": 3455.79}
+{"id": "debouches-01-mix", "raw": "Quels sont les débouchés du diplôme de Génie Mécanique à l'IIT ?", "latency_ms": 2930.57}
+{"id": "soir-10-followup", "raw": "Quels sont les frais de scolarité pour le Bachelor en Business Intelligence à l'ISB et pour l'Architecture à l'ISA ?", "latency_ms": 3731.61}
+{"id": "gel-05-followup", "raw": "Quels sont les frais de scolarité pour un MBA à l'ISB pour une durée de 1 an ?", "latency_ms": 3188.52}
+{"id": "gel-06-tn", "raw": "Quel est le nombre d'années d'études pour le master en marketing numérique à l'ISB ?", "latency_ms": 2967.23}
+{"id": "soir-01-followup", "raw": "Quels sont les horaires de début de la formation Génie des Procédés à l'IIT ?", "latency_ms": 2885.98}
+{"id": "dossier_tardif-08-en", "raw": "Est-ce que l'inscription tardive pour le Bachelor en Intelligence des affaires (ISB) sera prise en compte ?", "latency_ms": 4147.84}
+{"id": "stage_etranger-00-tn", "raw": "Est-ce que le stage en génie civil (IIT) se déroule à l'étranger ?", "latency_ms": 2922.91}
+{"id": "credits_transfert-04-arabizi", "raw": "Quels sont les conditions pour transférer des crédits entre des études en Big Data et analyse de données à l'IIT et une autre université ?", "latency_ms": 3921.64}
+{"id": "gel-02-followup", "raw": "Combien d'années dure le master en marketing numérique à l'ISB ?", "latency_ms": 2611.49}
+{"id": "gel-11-tn", "raw": "Quelle est la durée d'étude en années pour le programme Réseaux et Cybersécurité (IIT) ?", "latency_ms": 3161.46}
+{"id": "jury-00-mix", "raw": "Y a-t-il un jury de soutenance dans le génie civil à l'IIT ?", "latency_ms": 3459.48}
+{"id": "oral-04-arabizi", "raw": "Est-ce que la soutenance pour le Big Data et Analyse de données (IIT) peut être effectuée à distance ?", "latency_ms": 3540.37}
+{"id": "jury-07-arabizi", "raw": "Quel est le niveau d'étude requis pour le Master Droit des affaires à l'ISB ?", "latency_ms": 3872.78}
+{"id": "gel-05-en", "raw": "Pouvez-je mettre ma formation en suspens pendant une année dans le cadre de l'MBA à l'ISB ?", "latency_ms": 4774.56}
+{"id": "oral-05-tn", "raw": "Quels sont les détails de la discussion sur l'admission à l'MBA à l'ISB ?", "latency_ms": 3002.65}
+{"id": "gel-09-en", "raw": "Pouvez-je mettre ma formation en pause pendant une année pour le programme Licence en Sciences infirmières (2I2S) ?", "latency_ms": 4460.93}
+{"id": "handicap-05-followup", "raw": "Quels sont les dispositifs d'accompagnement pour les personnes à handicap dans le MBA à l'ISB ?", "latency_ms": 3534.45}
+{"id": "stage_etranger-09-followup", "raw": "Est-ce que la licence en sciences infirmières (2I2S) propose un stage à l'étranger ?", "latency_ms": 3376.5}
+{"id": "absence_bac-00-arabizi", "raw": "Quels sont les résultats du baccalauréat nécessaires pour intégrer le génie civil à l'IIT ?", "latency_ms": 3291.58}
+{"id": "jury-07-en", "raw": "Quels sont les membres du jury de défense pour le master Droit des affaires à l'ISB ?", "latency_ms": 3862.74}
+{"id": "handicap-11-en", "raw": "Quels sont les dispositifs d'accompagnement pour les personnes à handicap dans le cadre du Réseaux et Cybersécurité à l'IIT ?", "latency_ms": 5842.17}
+{"id": "handicap-02-tn", "raw": "Quels sont les taux de réduction pour les étudiants handicapés dans le génie industriel à l'IIT ?", "latency_ms": 3537.78}
+{"id": "jury-06-mix", "raw": "Est-il prévu un jury de soutenance pour le master Digital Marketing à l'ISB ?", "latency_ms": 2598.72}
+{"id": "none-test-010", "raw": "NONE", "latency_ms": 1050.41}
+{"id": "dossier_tardif-02-tn", "raw": "Quels sont les conditions d'admission pour le génie industriel à l'IIT ?", "latency_ms": 2512.95}
+{"id": "none-test-036", "raw": "Réponse : NONE", "latency_ms": 1656.44}
+{"id": "double-04-tn", "raw": "Quelles sont les conditions d'admission pour obtenir une double diplôme en Big Data et analyse de données (IIT) ?", "latency_ms": 3654.68}
+{"id": "gel-09-arabizi", "raw": "Quels sont les conditions d'admission pour une licence en sciences infirmières (2I2S) et la durée de l'étude ?", "latency_ms": 3840.92}
+{"id": "handicap-10-tn", "raw": "Quels sont les dispositifs d'accompagnement pour les étudiants handicapés dans l'architecture (ISA) ?", "latency_ms": 3970.44}
+{"id": "credits_transfert-05-followup", "raw": "Quels sont les conditions pour transférer des crédits d'une autre faculté vers le Génie Civil (IIT) ou le MBA (ISB) ?", "latency_ms": 4460.39}
+{"id": "debouches-04-en", "raw": "Quels sont les débouchés de la formation Big Data et analyse de données à l'IIT ?", "latency_ms": 3914.11}
+{"id": "jury-11-en", "raw": "Qui siège au jury de défense pour le programme Réseaux et Cybersécurité à l'IIT ?", "latency_ms": 4272.56}
+{"id": "dossier_tardif-10-followup", "raw": "Quel est le dossier d'admission pour l'architecture (ISA) et les délais de soumission et de réception ?", "latency_ms": 3761.75}
+{"id": "debouches-02-followup", "raw": "Quels sont les débouchés du diplôme de Génie Industriel (IIT) ?", "latency_ms": 3022.03}
+{"id": "stage_etranger-11-arabizi", "raw": "Quels sont les conditions d'obtention d'un stage dans les réseaux et cybersécurité à l'IIT ?", "latency_ms": 3335.26}
+{"id": "soir-06-mix", "raw": "Est-ce que les cours du Master Digital Marketing à l'ISB sont disponibles après 19h ?", "latency_ms": 2700.48}
+{"id": "debouches-08-en", "raw": "Quels sont les débouchés pour les diplômés de la licence en Intelligence des affaires (ISB) ?", "latency_ms": 4210.0}
+{"id": "handicap-11-mix", "raw": "Quels sont les aménagements pour les étudiants handicapés dans le programme Réseaux et Cybersécurité (IIT) ?", "latency_ms": 3786.1}
+{"id": "handicap-03-en", "raw": "Quels sont les dispositifs d'accompagnement pour les personnes à handicap dans le génie des procédés à l'IIT ?", "latency_ms": 5418.84}
+{"id": "soir-07-en", "raw": "Est-il possible d'assister aux cours après 20:00 pour le Master Droit des affaires à l'ISB ?", "latency_ms": 4606.24}
+{"id": "credits_transfert-08-arabizi", "raw": "Quels sont les conditions pour transférer des crédits d'un Bachelor en Intelligence des Affaires (ISB) vers un autre établissement ?", "latency_ms": 5201.57}
+{"id": "soir-08-followup", "raw": "Est-ce possible d'assister aux cours après 18h pour le Bachelor en Intelligence des données à l'ISB ?", "latency_ms": 3290.96}
+{"id": "jury-08-mix", "raw": "Est-ce que le jury de soutenance est prévu pour le Bachelor en Intelligence des Affaires (ISB) ?", "latency_ms": 4090.72}
+{"id": "handicap-08-arabizi", "raw": "Quels sont les conditions d'admission pour le Bachelor en Business Intelligence à l'ISB ?", "latency_ms": 2635.65}
+{"id": "none-test-012", "raw": "Quels sont les programmes proposés ?", "latency_ms": 1739.22}
+{"id": "gel-11-mix", "raw": "Est-il possible d'effectuer des études un an pour le programme Réseaux et Cybersécurité (IIT) ?", "latency_ms": 3385.41}
+{"id": "stage_etranger-04-mix", "raw": "Est-il possible de faire un stage à l'étranger dans le cadre de la formation Big Data et analyse de données à l'IIT ?", "latency_ms": 3920.82}
+{"id": "absence_bac-04-tn", "raw": "Quels sont les délais d'inscription pour Big Data et analyse de données (IIT) avant la sortie des résultats du bac ?", "latency_ms": 4362.3}
+{"id": "gel-01-en", "raw": "Pouvez-je mettre ma formation en pause pendant une année dans le génie mécanique à l'IIT ?", "latency_ms": 4349.35}
+{"id": "stage_etranger-05-arabizi", "raw": "Quels sont les conditions pour effectuer un stage dans le MBA à l'ISB ?", "latency_ms": 3586.53}
+{"id": "stage_etranger-01-arabizi", "raw": "Quels sont les conditions pour effectuer un stage dans le génie mécanique à l'IIT ?", "latency_ms": 4291.47}
+{"id": "none-test-009", "raw": "Qu'est-ce que vous voulez savoir ?", "latency_ms": 2927.73}
+{"id": "oral-10-en", "raw": "Pouvez-je défendre mon projet en architecture (ISA) à distance ?", "latency_ms": 4250.27}
+{"id": "soir-00-arabizi", "raw": "Quels sont les programmes en génie civil à l'IIT et les dates des inscriptions pour commencer après 19h ?", "latency_ms": 5014.74}
+{"id": "gel-10-tn", "raw": "Quels sont les frais de scolarité pour l'année académique unique dans le cadre de l'architecture à l'ISA ?", "latency_ms": 4201.92}
+{"id": "credits_transfert-01-arabizi", "raw": "Est-il possible de transférer des crédits d'une autre université pour le programme Génie Mécanique à l'IIT ?", "latency_ms": 4994.53}
+{"id": "gel-05-tn", "raw": "Quels sont les frais de scolarité pour un MBA à l'ISB pour un an ?", "latency_ms": 2898.14}
+{"id": "dossier_tardif-09-en", "raw": "Est-il possible d'admettre une demande tardive pour la licence en sciences infirmières (2I2S) ?", "latency_ms": 4593.67}
+{"id": "jury-08-en", "raw": "Quels sont les membres du jury de l'admission pour le Bachelor en Intelligence des affaires (ISB) ?", "latency_ms": 4143.31}
+{"id": "absence_bac-08-tn", "raw": "Est-ce que la candidature pour le Bachelor en Intelligence des données (ISB) peut être déposée avant la sortie des résultats du Bac ?", "latency_ms": 4231.37}
+{"id": "none-test-034", "raw": "NONE (The student did not ask a question)", "latency_ms": 1840.5}
+{"id": "double-11-en", "raw": "Est-il possible d'obtenir un double diplôme en Réseaux et Cybersécurité (IIT) ?", "latency_ms": 4760.48}
+{"id": "credits_transfert-04-mix", "raw": "Est-il possible de transférer des crédits d'une autre université vers le programme Big Data et Analyse de données (IIT) ?", "latency_ms": 4034.23}
+{"id": "jury-05-followup", "raw": "Y a-t-il une jury de soutenance pour l'obtention de l'MBA à l'ISB ?", "latency_ms": 3405.42}
+{"id": "double-06-arabizi", "raw": "Est-ce que le master Digital Marketing à l'ISB permet d'obtenir un double diplôme ?", "latency_ms": 4137.46}
+{"id": "jury-11-mix", "raw": "Est-ce que le jury de soutenance est mentionné pour le programme Réseaux et Cybersécurité à l'IIT ?", "latency_ms": 3452.07}
+{"id": "jury-04-tn", "raw": "Est-ce que le programme Big Data et Analyse de données (IIT) est en commission de discussion ?", "latency_ms": 2905.69}
+{"id": "none-test-025", "raw": "NONE", "latency_ms": 1077.08}
+{"id": "handicap-03-tn", "raw": "Quels sont les avantages pour les étudiants handicapés dans le génie des procédés à l'IIT ?", "latency_ms": 3393.93}
+{"id": "debouches-09-tn", "raw": "Quels sont les débouchés de la licence en Sciences infirmières (2I2S) ?", "latency_ms": 2825.46}
+{"id": "jury-10-followup", "raw": "Quels sont les membres du jury de soutenance pour la formation Architecture (ISA) ?", "latency_ms": 2476.14}
+{"id": "credits_transfert-03-tn", "raw": "Quel est le transfert de crédits possible pour le génie des procédés (IIT) dans une autre université ?", "latency_ms": 3347.64}
+{"id": "stage_etranger-08-mix", "raw": "Est-il possible de faire un stage à l'étranger lors du Bachelor en Intelligence des Affaires (ISB) ?", "latency_ms": 2975.69}
+{"id": "jury-04-mix", "raw": "Quels sont les membres du jury de soutenance pour le Big Data et analyse de données à l'IIT ?", "latency_ms": 3007.97}
+{"id": "soir-08-arabizi", "raw": "Quels sont les horaires de la formation Bachelor en Intelligence des Affaires (ISB) ?", "latency_ms": 3233.74}
+{"id": "jury-09-followup", "raw": "Quels sont les membres du jury de soutenance pour la licence en sciences infirmières (2I2S) ?", "latency_ms": 3169.8}
+{"id": "credits_transfert-09-tn", "raw": "Quels sont les frais de scolarité pour la licence en sciences infirmières (2I2S) et est-il possible de transférer les crédits obtenus à une autre université ?", "latency_ms": 4989.96}
+{"id": "double-08-arabizi", "raw": "Est-ce que le Bachelor en Intelligence des Affaires (ISB) permet d'obtenir un double diplôme ?", "latency_ms": 4351.63}
+{"id": "credits_transfert-03-mix", "raw": "Est-il possible de transférer des crédits d'une autre université vers le génie des procédés à l'IIT ?", "latency_ms": 3610.41}
+{"id": "absence_bac-03-arabizi", "raw": "Quels sont les résultats du baccalauréat nécessaires pour le génie des procédés à l'IIT ?", "latency_ms": 3204.31}
+{"id": "stage_etranger-05-followup", "raw": "Est-ce que l'MBA (ISB) propose un stage à l'étranger ?", "latency_ms": 2756.21}
+{"id": "gel-04-mix", "raw": "Est-il possible d'effectuer une année d'études dans le programme Big Data et Analyse de données à l'IIT ?", "latency_ms": 3519.22}
+{"id": "dossier_tardif-11-arabizi", "raw": "Quel est le délai pour soumettre un dossier d'admission pour le master Réseaux et Cybersécurité (IIT) et quels sont les documents nécessaires avant et après ce délai ?", "latency_ms": 5334.95}
+{"id": "stage_etranger-03-mix", "raw": "Est-il possible de faire un stage à l'étranger dans le génie des procédés à l'IIT ?", "latency_ms": 4356.53}
+{"id": "absence_bac-01-tn", "raw": "Est-ce que la candidature pour le génie mécanique est possible avant la sortie des résultats du baccalauréat à l'IIT ?", "latency_ms": 3925.52}
+{"id": "oral-11-tn", "raw": "Quels sont les débats possibles en vue de l'admission à Réseaux et Cybersécurité (IIT) ?", "latency_ms": 4528.63}
+{"id": "handicap-04-tn", "raw": "Quels sont les taux de réduction des frais pour les étudiants handicapés dans le programme Big Data et analyse de données à l'IIT ?", "latency_ms": 5226.2}
+{"id": "soir-00-tn", "raw": "Quels sont les horaires des cours du programme Génie Civil à l'IIT après 19h ?", "latency_ms": 3901.58}
+{"id": "jury-10-en", "raw": "Qui siège au jury de défense pour l'architecture (ISA) ?", "latency_ms": 3927.71}
+{"id": "handicap-11-followup", "raw": "Quels sont les taux de réduction des frais pour les étudiants handicapés dans la formation Réseaux et Cybersécurité à l'IIT ?", "latency_ms": 5780.28}
+{"id": "absence_bac-09-arabizi", "raw": "Quels sont les résultats du baccalauréat nécessaires pour la licence en sciences infirmières (2I2S) ?", "latency_ms": 4529.24}
+{"id": "stage_etranger-01-en", "raw": "Est-il possible de faire un stage à l'étranger pour le Génie Mécanique (IIT) ?", "latency_ms": 5138.52}
+{"id": "soir-06-tn", "raw": "Quels sont les horaires de la formation du Master Digital Marketing à l'ISB ?", "latency_ms": 2815.57}
+{"id": "oral-01-mix", "raw": "Est-ce que la soutenance est possible pour le génie mécanique (IIT) après la fin des études ?", "latency_ms": 3831.76}
+{"id": "jury-08-arabizi", "raw": "Quels sont les délais d'inscription pour le Bachelor en Intelligence des Affaires (ISB) ?", "latency_ms": 4743.47}
+{"id": "debouches-03-followup", "raw": "Quels sont les débouchés des diplômés en Réseaux et Cybersécurité (IIT) et en Génie des Procédés (IIT) ?", "latency_ms": 5698.16}
+{"id": "debouches-05-mix", "raw": "Quels sont les débouchés du MBA à l'ISB après obtention du diplôme ?", "latency_ms": 3880.87}
+{"id": "double-09-en", "raw": "Est-il possible d'obtenir un double diplôme en Licence en Sciences infirmières (2I2S) ?", "latency_ms": 5286.51}
+{"id": "handicap-10-mix", "raw": "Quels sont les aménagements pour les étudiants handicapés dans le programme d'Architecture (ISA) ?", "latency_ms": 4498.75}
+{"id": "dossier_tardif-07-followup", "raw": "Quels sont les conditions d'admission pour le Master Droit des affaires à l'ISB ?", "latency_ms": 3533.63}
+{"id": "none-test-030", "raw": "NONE", "latency_ms": 1283.51}
+{"id": "double-07-tn", "raw": "Est-ce que le master Droit des affaires à l'ISB permet d'obtenir une diplôme double ?", "latency_ms": 4497.35}
+{"id": "handicap-04-mix", "raw": "Quels aménagements sont proposés pour les étudiants handicapés dans le programme Big Data et analyse de données à l'IIT ?", "latency_ms": 4812.35}
+{"id": "oral-10-arabizi", "raw": "Est-ce que la soutenance pour l'architecture est possible à distance pour le programme ISA ?", "latency_ms": 4715.48}
+{"id": "stage_etranger-10-arabizi", "raw": "Quels sont les conditions pour effectuer un stage dans l'architecture à l'ISA ?", "latency_ms": 4240.6}
+{"id": "none-test-032", "raw": "NONE", "latency_ms": 1025.03}
+{"id": "stage_etranger-08-en", "raw": "Est-il possible de faire un stage à l'étranger dans le cadre du Bachelor en Intelligence des affaires (ISB) ?", "latency_ms": 5417.02}
+{"id": "dossier_tardif-08-mix", "raw": "Est-ce que le dossier pour le Bachelor en Intelligence des affaires (ISB) peut être soumis après délai ?", "latency_ms": 5203.21}
+{"id": "stage_etranger-02-arabizi", "raw": "Quels sont les conditions pour effectuer un stage dans le génie industriel à l'IIT ?", "latency_ms": 4530.93}
+{"id": "debouches-02-arabizi", "raw": "Quels sont les programmes d'admission pour le génie industriel à l'IIT ?", "latency_ms": 3271.88}
+{"id": "gel-06-en", "raw": "Pouvez-je mettre ma formation en suspens pendant une année pour le master Digital Marketing à l'ISB ?", "latency_ms": 4782.65}
+{"id": "stage_etranger-08-tn", "raw": "Est-ce que le stage de Bachelor in Business Intelligence à l'ISB se réalise à l'étranger ?", "latency_ms": 3791.65}
+{"id": "dossier_tardif-07-mix", "raw": "Est-ce que le dossier hors délai peut être soumis pour le master en droit des affaires à l'ISB ?", "latency_ms": 4150.48}
+{"id": "debouches-04-mix", "raw": "Quels sont les débouchés de la formation Big Data et analyse de données à l'IIT après le diplôme ?", "latency_ms": 4557.91}
+{"id": "debouches-02-mix", "raw": "Quels sont les débouchés du diplôme de Génie Industriel (IIT) ?", "latency_ms": 3371.34}
+{"id": "oral-02-en", "raw": "Pouvez-je défendre mon projet à distance pour le Génie Industriel (IIT) ?", "latency_ms": 4477.9}
+{"id": "handicap-07-tn", "raw": "Quels sont les avantages pour les étudiants handicapés dans le master Droit des affaires à l'ISB ?", "latency_ms": 4040.68}
+{"id": "gel-01-followup", "raw": "Quels sont les conditions d'admission pour le Master Droit des affaires à l'ISB ?\nEt quelles sont les conditions d'admission pour le Génie Mécanique à l'IIT ?", "latency_ms": 6769.09}
+{"id": "oral-10-mix", "raw": "Est-ce que la soutenance de l'architecture (ISA) peut être effectuée à distance ?", "latency_ms": 4836.34}
+{"id": "jury-05-en", "raw": "Quels sont les membres du jury de l'admission pour le MBA à l'ISB ?", "latency_ms": 4184.38}
+{"id": "oral-04-followup", "raw": "Est-ce que la soutenance de thèse est possible après la fin des études ?", "latency_ms": 3277.78}
+{"id": "credits_transfert-01-en", "raw": "Peut-on transférer des crédits d'une autre université pour le programme Génie Mécanique (IIT) ?", "latency_ms": 5572.65}
+{"id": "credits_transfert-08-en", "raw": "Pouvez-vous transférer des crédits d'une université autre que l'ISB pour le Bachelor en Intelligence des Affaires ?", "latency_ms": 6551.64}
+{"id": "jury-09-mix", "raw": "Est-ce que le jury de soutenance est prévu pour la licence en Sciences infirmières (2I2S) ?", "latency_ms": 4605.44}
+{"id": "credits_transfert-01-mix", "raw": "Est-il possible de transférer des crédits d'une autre université vers le Génie Mécanique (IIT) ?", "latency_ms": 4844.09}
+{"id": "jury-03-followup", "raw": "Quels sont les membres du jury lors de la soutenance ? (pour le Bachelor in Business Intelligence et le Génie des Procédés)", "latency_ms": 4761.19}
+{"id": "double-01-tn", "raw": "Quelles sont les conditions d'admission pour obtenir une double diplôme en génie mécanique à l'IIT ?", "latency_ms": 4401.04}
+{"id": "credits_transfert-04-followup", "raw": "Peut-on transférer des crédits d'une autre université dans cette formation Big Data et analyse de données (IIT) ?", "latency_ms": 4733.0}
+{"id": "debouches-07-followup", "raw": "Quels sont les débouchés de la formation Master Droit des affaires à l'ISB ?", "latency_ms": 3772.31}
+{"id": "oral-04-tn", "raw": "Quelles sont les conditions pour participer à la discussion sur Big Data et analyse de données (IIT) ?", "latency_ms": 3665.35}
+{"id": "jury-11-tn", "raw": "Est-ce que la candidature pour Réseaux et Cybersécurité (IIT) comprend une participation à la commission de discussion ?", "latency_ms": 4776.7}
+{"id": "dossier_tardif-02-arabizi", "raw": "Quels sont les délais pour soumettre un dossier d'admission au Génie Industriel (IIT) et quels sont les documents nécessaires avant et après le délai ?", "latency_ms": 6576.45}
+{"id": "soir-11-en", "raw": "Pouvez-je assister aux cours après 18:00 pour le programme Réseaux et Cybersécurité (IIT) ?", "latency_ms": 5452.81}
+{"id": "double-01-en", "raw": "Est-il possible d'obtenir un double diplôme en Génie Mécanique à l'IIT ?", "latency_ms": 5417.65}
+{"id": "soir-01-arabizi", "raw": "Quels sont les horaires d'admission pour le génie mécanique à l'IIT après 20h ?", "latency_ms": 5731.72}
+{"id": "debouches-05-arabizi", "raw": "Quels sont les coûts de l'inscription et des frais de scolarité pour le MBA à l'ISB ?", "latency_ms": 4351.95}
+{"id": "absence_bac-10-arabizi", "raw": "Quels sont les résultats du baccalauréat nécessaires pour intégrer l'architecture à l'ISA ?", "latency_ms": 6017.42}
+{"id": "credits_transfert-06-arabizi", "raw": "Quels sont les conditions d'admission et les possibilités de transfert de crédits pour le Master Digital Marketing à l'ISB ?", "latency_ms": 6156.95}
+{"id": "handicap-10-arabizi", "raw": "Quels sont les conditions d'admission pour l'architecture à l'ISA ?", "latency_ms": 3370.86}
+{"id": "double-05-followup", "raw": "Est-ce que l'obtention d'une double diplôme est possible avec l'MBA à l'ISB ?", "latency_ms": 4405.27}
+{"id": "jury-07-tn", "raw": "Est-ce que vous pouvez me dire si je suis membre d'une commission de discussion pour le Master Droit des affaires à l'ISB ?", "latency_ms": 5481.47}
+{"id": "debouches-00-en", "raw": "Quels sont les débouchés professionnels pour le génie civil à l'IIT ?", "latency_ms": 4209.9}
+{"id": "absence_bac-09-followup", "raw": "Quels sont les conditions d'admission pour la licence en sciences infirmières (2I2S) en fonction des résultats du baccalauréat ?", "latency_ms": 5985.49}
+{"id": "oral-04-en", "raw": "Pouvez-je défendre mon projet en Big Data et analyse de données (IIT) à distance ?", "latency_ms": 5025.2}
+{"id": "oral-11-en", "raw": "Est-il possible de défendre le projet en Réseaux et Cybersécurité (IIT) à distance ?", "latency_ms": 5591.91}
+{"id": "jury-04-arabizi", "raw": "Quelle est la situation de l'admission à la maitrise Big Data et analyse de données à l'IIT ?", "latency_ms": 4218.37}
+{"id": "credits_transfert-06-en", "raw": "Pouvez-vous transférer des crédits d'une autre université pour le Master Digital Marketing à l'ISB ?", "latency_ms": 5899.31}
+{"id": "jury-09-tn", "raw": "Est-ce que la Licence en Sciences infirmières (2I2S) comporte une commission de discussion ?", "latency_ms": 3859.36}
+{"id": "handicap-09-followup", "raw": "Quels sont les dispositifs d'accompagnement pour les personnes à handicap dans le Master Droit des affaires (ISB) et dans la Licence en Sciences infirmières (2I2S) ?", "latency_ms": 7319.92}
+{"id": "double-06-mix", "raw": "Est-ce que le master Digital Marketing (ISB) propose un double diplôme ?", "latency_ms": 4054.66}
+{"id": "absence_bac-00-tn", "raw": "Est-ce que la candidature pour le génie civil (IIT) peut être déposée avant la sortie des résultats du baccalauréat ?", "latency_ms": 5241.67}
+{"id": "stage_etranger-11-mix", "raw": "Est-il possible de faire un stage à l'étranger dans le cadre du programme Réseaux et Cybersécurité à l'IIT ?", "latency_ms": 7089.01}
+{"id": "credits_transfert-05-en", "raw": "Pouvez-vous transférer des crédits d'une université autre que l'ISB vers le MBA ?", "latency_ms": 5508.79}
+{"id": "none-test-016", "raw": "Quelle est la description de la formation ?", "latency_ms": 2187.65}
+{"id": "credits_transfert-03-en", "raw": "Pouvez-vous transférer des crédits d'une autre université pour le programme Génie des Procédés (IIT) ?", "latency_ms": 6272.82}
+{"id": "stage_etranger-09-en", "raw": "Est-il possible de faire un stage à l'étranger pour la licence en sciences infirmières (2I2S) ?", "latency_ms": 6656.31}
+{"id": "debouches-03-en", "raw": "Quels sont les débouchés pour les diplômés en génie des procédés (IIT) ?", "latency_ms": 4900.18}
+{"id": "none-test-028", "raw": "Tout est clair maintenant ? (Is everything clear now?)", "latency_ms": 3167.75}
+{"id": "none-test-041", "raw": "Oui, c'est mon intention", "latency_ms": 2307.67}
+{"id": "oral-07-arabizi", "raw": "Est-ce que la soutenance du master en Droit des affaires à l'ISB peut être effectuée à distance ?", "latency_ms": 5354.29}
+{"id": "debouches-06-mix", "raw": "Quels sont les débouchés du Master Digital Marketing à l'ISB après le diplôme ?", "latency_ms": 5136.88}
+{"id": "soir-07-arabizi", "raw": "Quand commencent les cours du master en droit des affaires à l'ISB ?", "latency_ms": 4257.62}
+{"id": "handicap-07-followup", "raw": "Quels sont les taux de réduction pour les étudiants handicapés ?", "latency_ms": 3507.88}
+{"id": "stage_etranger-05-en", "raw": "Est-il possible pour un étudiant en MBA à l'ISB de faire un stage à l'étranger ?", "latency_ms": 5313.56}
+{"id": "handicap-09-en", "raw": "Quels sont les dispositifs d'accompagnement pour les personnes à handicap dans le cadre de la Licence en Sciences infirmières (2I2S) ?", "latency_ms": 7772.05}
+{"id": "debouches-03-mix", "raw": "Quels sont les débouchés du diplôme de Génie des Procédés (IIT) ?", "latency_ms": 3949.65}
+{"id": "oral-11-mix", "raw": "Est-ce que la soutenance est possible pour le master Réseaux et Cybersécurité (IIT) ?", "latency_ms": 4407.27}
+{"id": "handicap-10-followup", "raw": "Quels sont les conditions d'admission pour l'architecture (ISA) ?", "latency_ms": 2960.1}
+{"id": "oral-06-en", "raw": "Est-il possible de défendre le projet du master Digital Marketing à distance à l'ISB ?", "latency_ms": 4318.12}
+{"id": "stage_etranger-04-arabizi", "raw": "Est-ce que le programme Big Data et Analyse de données (IIT) propose des stages ?", "latency_ms": 3346.0}
+{"id": "debouches-00-followup", "raw": "Quels sont les débouchés de la formation Licence en Sciences infirmières (2I2S) et Génie Civil (IIT) ?", "latency_ms": 4687.72}
+{"id": "debouches-07-en", "raw": "Quels sont les débouchés pour les diplômés du Master Droit des affaires à l'ISB ?", "latency_ms": 5122.77}
+{"id": "soir-08-mix", "raw": "Est-il possible de suivre des cours du Bachelor en Intelligence des Affaires (ISB) après 18h ?", "latency_ms": 4851.6}
+{"id": "oral-03-tn", "raw": "Quels sont les débouchés de la formation Génie des Procédés à l'IIT ?", "latency_ms": 3873.57}
+{"id": "jury-03-mix", "raw": "Y a-t-il un jury de soutenance dans le génie des procédés à l'IIT ?", "latency_ms": 3637.94}
+{"id": "absence_bac-08-en", "raw": "Pouvez-je appliquer au Bachelor en Intelligence des Affaires (ISB) avant d'obtenir mes résultats du bac ?", "latency_ms": 5746.88}
+{"id": "double-04-en", "raw": "Est-il possible d'obtenir un double diplôme en Big Data et analyse de données à l'IIT ?", "latency_ms": 5109.87}
+{"id": "dossier_tardif-06-en", "raw": "Est-il possible que l'application tardive soit prise en compte pour le Master Digital Marketing à l'ISB ?", "latency_ms": 5267.33}
+{"id": "stage_etranger-00-en", "raw": "Est-il possible de faire un stage à l'étranger dans le cadre du Génie Civil à l'IIT ?", "latency_ms": 5360.83}
+{"id": "soir-00-followup", "raw": "Est-ce possible d'assister aux cours après 19h ?", "latency_ms": 2607.53}
+{"id": "none-test-017", "raw": "Quels sont les programmes d'études en français pour la licence en communication de masse ?", "latency_ms": 3962.9}
+{"id": "handicap-08-mix", "raw": "Quels aménagements sont prévus pour les étudiants handicapés dans le Bachelor en Intelligence des Affaires (ISB) ?", "latency_ms": 4345.22}
+{"id": "jury-05-arabizi", "raw": "Quels sont les coûts de scolarité pour l'MBA à l'ISB, y compris les frais de inscription et les frais de maintenance ?", "latency_ms": 5275.79}
+{"id": "soir-08-en", "raw": "Est-il possible d'assister aux cours du Bachelor en Intelligence des affaires (ISB) après 18 heures ?", "latency_ms": 4967.39}
+{"id": "oral-05-en", "raw": "Pouvez-je défendre mon projet en mode télétravail pour le MBA à l'ISB ?", "latency_ms": 5033.51}
+{"id": "soir-11-tn", "raw": "Quels sont les horaires de consultation pour le programme Réseaux et Cybersécurité (IIT) après 18h ?", "latency_ms": 4104.43}
+{"id": "debouches-04-tn", "raw": "Quels sont les débouchés de la formation Big Data et analyse de données à l'IIT ?", "latency_ms": 3776.47}
+{"id": "gel-00-arabizi", "raw": "Quels sont les programmes de génie civil offerts par l'IIT et comment s'inscrire à la première année du génie civil ?", "latency_ms": 5860.91}
+{"id": "absence_bac-02-tn", "raw": "Quels sont les conditions d'admission pour le génie industriel à l'IIT avant la sortie du bac ?", "latency_ms": 4267.34}
+{"id": "dossier_tardif-01-arabizi", "raw": "Quels sont les documents nécessaires pour l'inscription au génie mécanique à l'IIT et les délais d'envoi ?", "latency_ms": 4665.21}
+{"id": "handicap-06-tn", "raw": "Quels sont les avantages pour les étudiants handicapés dans le Master Digital Marketing à l'ISB ?", "latency_ms": 3724.69}
+{"id": "gel-00-mix", "raw": "Est-il possible d'effectuer des études d'un an en génie civil à l'IIT ?", "latency_ms": 3592.69}
+{"id": "stage_etranger-10-followup", "raw": "Est-il possible de faire un stage à l'étranger pour les programmes Réseaux et Cybersécurité (IIT) et Architecture (ISA) ?", "latency_ms": 5200.94}
+{"id": "none-test-037", "raw": "NONE", "latency_ms": 1230.31}
+{"id": "debouches-08-arabizi", "raw": "Quels sont les coûts de scolarité pour le Bachelor en Intelligence des Affaires (ISB) et quels sont les frais supplémentaires à prévoir après l'inscription ?", "latency_ms": 5881.62}
+{"id": "gel-06-arabizi", "raw": "Quels sont les programmes de master en marketing numérique (ISB) et leurs conditions d'admission ?", "latency_ms": 4560.56}
+{"id": "soir-00-mix", "raw": "Est-ce que le génie civil (IIT) propose des cours après 19 h ?", "latency_ms": 4247.15}
+{"id": "gel-10-mix", "raw": "Est-il possible de suivre une année d'études en architecture à l'ISA ?", "latency_ms": 4330.92}
+{"id": "none-test-023", "raw": "Oui, exactement", "latency_ms": 1922.28}
+{"id": "soir-06-en", "raw": "Est-il possible d'assister aux cours du master en marketing numérique (ISB) après 19 heures ?", "latency_ms": 5027.25}
+{"id": "double-00-followup", "raw": "Est-ce que le programme de Génie Civil (IIT) offre un double diplôme ?", "latency_ms": 3495.22}
+{"id": "dossier_tardif-09-mix", "raw": "Est-ce que le dossier pour la licence en Sciences infirmières (2I2S) peut être soumis après délai ?", "latency_ms": 4783.0}
+{"id": "absence_bac-08-arabizi", "raw": "Quels sont les résultats du Baccalauréat nécessaires pour le Bachelor en Intelligence des Affaires (ISB) ?", "latency_ms": 5284.56}
+{"id": "jury-05-tn", "raw": "Est-ce que je peux connaître si je suis sélectionné pour l'MBA (ISB) et si j'ai une place dans le comité de discussion ?", "latency_ms": 5631.02}
+{"id": "dossier_tardif-03-en", "raw": "Est-il possible d'être admis tardivement pour le Génie des Procédés à l'IIT ?", "latency_ms": 5016.16}
+{"id": "soir-10-en", "raw": "Est-il possible de suivre des cours d'architecture à l'ISA après 20 heures ?", "latency_ms": 5091.53}
+{"id": "stage_etranger-00-arabizi", "raw": "Quels sont les stages proposés dans le programme de Génie Civil à l'IIT ?", "latency_ms": 3054.63}
+{"id": "handicap-04-arabizi", "raw": "Quels sont les critères d'admission pour le master Big Data et analyse de données à l'IIT ?", "latency_ms": 4116.58}
+{"id": "jury-03-arabizi", "raw": "Est-ce que le génie des procédés (IIT) est proposé dans les programmes de la session prochaine ?", "latency_ms": 4966.68}
+{"id": "dossier_tardif-00-arabizi", "raw": "Quels sont les documents à soumettre pour le génie civil (IIT) et quels sont les délais pour soumettre le dossier ?", "latency_ms": 4946.53}
+{"id": "credits_transfert-06-followup", "raw": "Les conditions d'admission pour le Master Digital Marketing à l'ISB, le programme que vous avez choisi, sont-elles transférables d'une autre université ?", "latency_ms": 5525.6}
+{"id": "double-01-followup", "raw": "Obtient-il une double diplôme lors de l'obtention de la licence en génie mécanique à l'IIT ?", "latency_ms": 5224.9}
+{"id": "oral-06-mix", "raw": "Est-ce que la soutenance du master Digital Marketing (ISB) peut être effectuée à distance ?", "latency_ms": 3585.71}
+{"id": "stage_etranger-04-en", "raw": "Est-il possible de faire un stage à l'étranger dans le cadre de la formation Big Data et analyse de données à l'IIT ?", "latency_ms": 6227.12}
+{"id": "oral-00-mix", "raw": "Est-ce que la soutenance est possible après pour le génie civil (IIT) ?", "latency_ms": 4129.15}
+{"id": "gel-10-en", "raw": "Pouvez-je mettre ma formation en pause pendant une année dans l'architecture à l'ISA ?", "latency_ms": 5351.52}
+{"id": "stage_etranger-08-followup", "raw": "Les internats sont-ils obligatoirement locaux ou je peux aller à l'étranger ? (Bachelor in Business Intelligence, ISB)", "latency_ms": 4507.87}
+{"id": "jury-00-followup", "raw": "Est-ce que je fais partie du comité de discussion pour le Génie Civil à l'IIT ?", "latency_ms": 3651.66}
+{"id": "gel-10-arabizi", "raw": "Quel est le premier an de l'architecture à l'ISA ?", "latency_ms": 3888.54}
+{"id": "jury-11-followup", "raw": "Quels sont les frais de scolarité pour le programme Architecture à l'ISA et pour le programme Réseaux et Cybersécurité à l'IIT ?", "latency_ms": 5198.86}
+{"id": "gel-04-arabizi", "raw": "Quels sont les documents officiels pour le programme Big Data et Analyse de données à l'IIT ?", "latency_ms": 3604.6}
+{"id": "none-test-003", "raw": "Quelles sont les questions que je peux vous poser ?", "latency_ms": 3162.33}
+{"id": "double-05-tn", "raw": "Est-ce que le MBA à l'ISB permet d'obtenir une diplôme double ?", "latency_ms": 3681.68}
+{"id": "absence_bac-08-followup", "raw": "Quels sont les conditions d'admission pour le Bachelor en Business Intelligence ?", "latency_ms": 2605.66}
+{"id": "double-01-arabizi", "raw": "Est-ce que le génie mécanique à l'IIT offre une double diplôme ?", "latency_ms": 4315.61}
+{"id": "absence_bac-09-tn", "raw": "Quels sont les conditions d'admission pour la licence en sciences infirmières (2I2S) avant la sortie du bac ?", "latency_ms": 4895.94}
+{"id": "absence_bac-07-arabizi", "raw": "Quels sont les résultats du baccalauréat nécessaires pour le master en Droit des affaires à l'ISB ?", "latency_ms": 5381.34}
+{"id": "credits_transfert-08-tn", "raw": "Est-il possible de transférer les crédits d'une Bachelor en Intelligence des Affaires (ISB) vers une autre université ?", "latency_ms": 4780.53}
+{"id": "oral-05-mix", "raw": "Est-ce que la soutenance du MBA à l'ISB peut être effectuée à distance ?", "latency_ms": 4682.4}
+{"id": "debouches-09-en", "raw": "Quels sont les débouchés professionnels pour les titulaires de la licence en sciences infirmières (2I2S) ?", "latency_ms": 5914.62}
+{"id": "debouches-01-en", "raw": "Quels sont les débouchés pour les diplômés en génie mécanique à l'IIT ?", "latency_ms": 4817.43}
+{"id": "absence_bac-08-mix", "raw": "Est-ce que l'on peut présenter une demande pour le Bachelor en Intelligence des Affaires (ISB) avant les résultats du bac ?", "latency_ms": 4888.5}
+{"id": "none-test-048", "raw": "Oui, je comprends", "latency_ms": 1767.27}
+{"id": "dossier_tardif-01-mix", "raw": "Est-ce que le dossier hors délai pour le génie mécanique à l'IIT peut être étudié ?", "latency_ms": 4094.91}
+{"id": "stage_etranger-09-arabizi", "raw": "Quels sont les conditions pour effectuer un stage dans le cadre de la licence en sciences infirmières (2I2S) ?", "latency_ms": 5940.22}
+{"id": "double-09-arabizi", "raw": "Est-ce que le double diplôme est offert dans le cadre de la Licence en Sciences infirmières (2I2S) ?", "latency_ms": 5844.24}
+{"id": "debouches-07-mix", "raw": "Quels sont les débouchés du Master Droit des affaires à l'ISB après obtention du diplôme ?", "latency_ms": 4099.76}
+{"id": "dossier_tardif-00-mix", "raw": "Est-ce que le dossier hors délai pour le génie civil (IIT) peut être soumis ?", "latency_ms": 3655.85}
+{"id": "double-11-arabizi", "raw": "Est-ce que le programme double diplôme en Réseaux et Cybersécurité (IIT) est disponible ?", "latency_ms": 5419.79}
+{"id": "absence_bac-11-en", "raw": "Pouvez-je appliquer pour les Réseaux et Cybersécurité (IIT) avant d'obtenir mes résultats du bac ?", "latency_ms": 6125.88}
+{"id": "credits_transfert-09-mix", "raw": "Est-il possible de transférer des crédits d'une licence en sciences infirmières (2I2S) d'une université différente ?", "latency_ms": 5473.28}
+{"id": "none-test-018", "raw": "NONE", "latency_ms": 1268.81}
+{"id": "none-test-001", "raw": "Clarifier l'idée", "latency_ms": 1863.1}
+{"id": "double-09-followup", "raw": "Obtient-il une diplôme double en Sciences infirmières (2I2S) ?", "latency_ms": 3756.33}
+{"id": "gel-00-en", "raw": "Pouvez-je interrompre mes études pendant une année pour le Génie Civil (IIT) ?", "latency_ms": 4746.31}
+{"id": "absence_bac-07-tn", "raw": "Quels sont les conditions d'admission pour le master Droit des affaires à l'ISB, et peut-on être admis avant les résultats du bac ?", "latency_ms": 6084.67}
+{"id": "credits_transfert-10-mix", "raw": "Est-il possible de transférer des crédits vers l'Architecture (ISA) depuis une autre université ?", "latency_ms": 4372.24}
+{"id": "none-test-007", "raw": "Quelle est la meilleure option pour le programme d'informatique en Tunisie ?", "latency_ms": 3763.69}
+{"id": "credits_transfert-02-tn", "raw": "Quel est le transfert de crédits possible pour la formation en génie industriel (IIT) à partir d'une autre université ?", "latency_ms": 4441.37}
+{"id": "oral-11-followup", "raw": "Quels sont les programmes en Réseaux et Cybersécurité à l'IIT ?", "latency_ms": 3199.77}
+{"id": "double-05-arabizi", "raw": "Quels sont les conditions d'admission pour obtenir un double diplôme en MBA à l'ISB ?", "latency_ms": 5072.7}
+{"id": "debouches-06-arabizi", "raw": "Quels sont les conditions d'admission pour le Master Digital Marketing à l'ISB ?", "latency_ms": 4107.28}
+{"id": "credits_transfert-01-tn", "raw": "Quels sont les débouchés de la formation Génie Mécanique à l'IIT et peut-on transférer les crédits obtenus dans une autre université ?", "latency_ms": 5926.35}
+{"id": "dossier_tardif-00-tn", "raw": "Quels sont les conditions d'admission pour le génie civil à l'IIT et quels sont les durées des études ?", "latency_ms": 4342.13}
+{"id": "dossier_tardif-00-followup", "raw": "Est-ce que le dossier pour le génie civil (IIT) peut être déposé après la date limite ?", "latency_ms": 4234.3}
+{"id": "none-test-033", "raw": "NONE", "latency_ms": 1208.69}
+{"id": "gel-02-mix", "raw": "Est-il possible d'effectuer des études un an dans le génie industriel à l'IIT ?", "latency_ms": 3645.76}
+{"id": "double-06-tn", "raw": "Est-ce que la formation de Master Digital Marketing (ISB) permet d'obtenir une double diplôme ?", "latency_ms": 4163.19}
+{"id": "stage_etranger-08-arabizi", "raw": "Quels sont les conditions d'admission pour le Bachelor en Intelligence des Affaires (ISB) et quels sont les possibilités de stages ?", "latency_ms": 5595.78}
+{"id": "jury-09-arabizi", "raw": "Quelle est la durée de la licence en sciences infirmières (2I2S) ?", "latency_ms": 3287.23}
+{"id": "none-test-019", "raw": "Quels sont les documents officiels nécessaires pour une inscription à l'université ?", "latency_ms": 4078.64}
+{"id": "stage_etranger-09-mix", "raw": "Est-il possible de faire un stage à l'étranger lors de la licence en Sciences infirmières (2I2S) ?", "latency_ms": 4405.92}
+{"id": "debouches-09-followup", "raw": "Quels sont les débouchés de la formation de Licence en Sciences infirmières (2I2S) ?", "latency_ms": 4187.3}
+{"id": "debouches-09-mix", "raw": "Quels sont les débouchés de la licence en sciences infirmières (2I2S) après le diplôme ?", "latency_ms": 4185.62}
+{"id": "credits_transfert-10-en", "raw": "Pouvez-vous transférer des crédits d'une autre université pour l'architecture (ISA) ?", "latency_ms": 5530.45}
+{"id": "double-05-mix", "raw": "Est-ce que l'MBA de l'ISB propose un double diplôme ?", "latency_ms": 3974.53}
+{"id": "absence_bac-07-followup", "raw": "Quels sont les résultats du baccalauréat requis pour postuler au Master Droit des affaires ?", "latency_ms": 3871.39}
+{"id": "handicap-06-followup", "raw": "Quels sont les conditions d'admission pour le master Digital Marketing à l'ISB ?", "latency_ms": 3057.88}
+{"id": "double-00-en", "raw": "Est-il possible d'obtenir un double diplôme en Génie civil (IIT) ?", "latency_ms": 4373.51}
+{"id": "soir-02-tn", "raw": "Quels sont les horaires de la formation en génie industriel à l'IIT après 18h ?", "latency_ms": 3867.74}
+{"id": "soir-01-en", "raw": "Pouvez-je assister aux cours après 20:00 pour le programme Génie Mécanique à l'IIT ?", "latency_ms": 5338.1}
+{"id": "oral-02-tn", "raw": "Quels sont les débouchés de la formation Génie Industriel à l'IIT ?", "latency_ms": 3178.07}
+{"id": "absence_bac-04-followup", "raw": "Quels sont les frais de scolarité pour Big Data et analyse de données à l'IIT avant la sortie du bac ?", "latency_ms": 4603.9}
+{"id": "handicap-03-followup", "raw": "Quels sont les taux de réduction des frais pour les étudiants handicapés ?", "latency_ms": 3272.56}
+{"id": "stage_etranger-11-tn", "raw": "Quels sont les détails de l'étape de stage en Réseaux et Cybersécurité (IIT) effectuée à l'étranger ?", "latency_ms": 5441.07}
+{"id": "dossier_tardif-02-en", "raw": "Est-il possible d'être admis tardivement pour le Génie Industriel à l'IIT ?", "latency_ms": 4531.23}
+{"id": "oral-01-arabizi", "raw": "Quelle est la procédure pour soumettre une soutenance à distance en génie mécanique à l'IIT ?", "latency_ms": 5457.02}
+{"id": "handicap-06-arabizi", "raw": "Quels sont les conditions d'admission pour le Master Digital Marketing à l'ISB ?", "latency_ms": 2894.67}
+{"id": "soir-07-mix", "raw": "Est-ce que le master Droit des affaires à l'ISB propose des cours après 20h ?", "latency_ms": 4622.41}
+{"id": "absence_bac-04-en", "raw": "Pouvez-je appliquer à la formation Big Data et analyse de données à l'IIT avant d'obtenir mes résultats du bac ?", "latency_ms": 6636.85}
+{"id": "jury-06-followup", "raw": "Quels sont les membres du jury de soutenance pour le Génie Industriel (IIT) et le Master Digital Marketing (ISB) ?", "latency_ms": 3806.5}
+{"id": "debouches-03-arabizi", "raw": "Quels sont les conditions d'admission en génie des procédés à l'IIT ?", "latency_ms": 2324.15}
+{"id": "debouches-06-followup", "raw": "Quels sont les débouchés du Master Digital Marketing à l'ISB ?", "latency_ms": 2020.28}
+{"id": "absence_bac-00-en", "raw": "Pouvez-je présenter ma candidature avant d'obtenir mes résultats du baccalauréat ? Je me réfère au Génie civil (IIT).", "latency_ms": 4817.76}
+{"id": "none-test-038", "raw": "NONE", "latency_ms": 997.75}
+{"id": "oral-02-mix", "raw": "Est-ce que la soutenance est possible après le Génie Industriel à l'IIT ?", "latency_ms": 2494.68}
+{"id": "absence_bac-09-en", "raw": "Pouvez-je me présenter pour la licence en Sciences infirmières (2I2S) avant d'obtenir mes résultats du bac ?", "latency_ms": 3591.55}
+{"id": "debouches-07-arabizi", "raw": "Quels sont les conditions d'admission pour le Master Droit des affaires à l'ISB ?", "latency_ms": 2424.79}
+{"id": "debouches-00-mix", "raw": "Quels sont les débouchés du diplôme de Génie Civil à l'IIT ?", "latency_ms": 2403.59}
+{"id": "gel-06-mix", "raw": "Est-il possible d'effectuer des études pour un master en marketing numérique (ISB) pendant une année unique ?", "latency_ms": 2818.28}
+{"id": "oral-05-followup", "raw": "Pouvez-je présenter mon projet à distance ?", "latency_ms": 1581.85}
+{"id": "handicap-05-en", "raw": "Quels sont les dispositifs d'accompagnement pour les personnes à handicap dans le MBA à l'ISB ?", "latency_ms": 3685.17}
+{"id": "gel-02-tn", "raw": "Quels sont les crédits ECTS nécessaires pour compléter un an d'études dans le génie industriel à l'IIT ?", "latency_ms": 3492.28}
+{"id": "dossier_tardif-06-arabizi", "raw": "Quels sont les documents nécessaires pour présenter une candidature au master Digital Marketing à l'ISB, et quel est le délai pour soumettre le dossier ?", "latency_ms": 3610.27}
+{"id": "debouches-02-tn", "raw": "Quels sont les débouchés de la formation Génie Industriel (IIT) après le diplôme ?", "latency_ms": 2806.75}
+{"id": "jury-07-mix", "raw": "Quels sont les membres du jury de soutenance pour le master Droit des affaires à l'ISB ?", "latency_ms": 3173.96}
+{"id": "gel-03-en", "raw": "Pouvez-je mettre ma formation en pause pendant une année dans le Génie des Procédés à l'IIT ?", "latency_ms": 4471.93}
+{"id": "handicap-05-tn", "raw": "Quels sont les taux de réduction pour les étudiants handicapés dans le MBA à l'ISB ?", "latency_ms": 3222.97}
+{"id": "oral-00-tn", "raw": "Quels sont les détails de la discussion sur le programme Génie Civil (IIT) ?", "latency_ms": 2487.84}
+{"id": "credits_transfert-03-arabizi", "raw": "Quels sont les conditions pour transférer des crédits d'une autre université vers le Génie des Procédés à l'IIT ?", "latency_ms": 4525.96}
+{"id": "double-10-arabizi", "raw": "Quels sont les programmes de double diplôme en architecture à l'ISA ?", "latency_ms": 3296.89}
+{"id": "soir-07-followup", "raw": "Quels sont les horaires des cours du master Droit des affaires à l'ISB après 20h ?", "latency_ms": 3163.22}
+{"id": "oral-03-mix", "raw": "Est-ce que la soutenance est possible pour le Génie des Procédés (IIT) après ?", "latency_ms": 3006.58}
+{"id": "stage_etranger-03-en", "raw": "Est-il possible de faire un stage à l'étranger dans le cadre du Génie des Procédés à l'IIT ?", "latency_ms": 4294.08}
+{"id": "oral-03-en", "raw": "Pouvez-je défendre mon projet à distance pour le programme Génie des Procédés à l'IIT ?", "latency_ms": 4025.88}
+{"id": "dossier_tardif-02-mix", "raw": "Est-ce que le dossier pour le génie industriel (IIT) peut être soumis après délai ?", "latency_ms": 4393.4}
+{"id": "oral-10-tn", "raw": "Quels sont les débats possibles en architecture à l'ISA ?", "latency_ms": 2101.3}
+{"id": "none-test-020", "raw": "NONE", "latency_ms": 895.58}
+{"id": "absence_bac-10-tn", "raw": "Est-ce que la candidature pour l'architecture (ISA) peut être déposée avant la sortie des résultats du baccalauréat ?", "latency_ms": 3816.52}
+{"id": "handicap-02-en", "raw": "Quels sont les dispositifs d'accompagnement pour les personnes à handicap dans le cadre du génie industriel à l'IIT ?", "latency_ms": 4505.77}
+{"id": "absence_bac-07-mix", "raw": "Les conditions d'admission pour le master Droit des affaires à l'ISB, sont-elles déterminées avant les résultats du bac ?", "latency_ms": 3665.86}
+{"id": "oral-06-arabizi", "raw": "Est-ce que la soutenance du Master Digital Marketing (ISB) peut être soumise à distance ?", "latency_ms": 2719.93}
+{"id": "gel-05-mix", "raw": "Est-il possible d'effectuer des études pour un MBA à l'ISB pendant une année ?", "latency_ms": 3608.32}
+{"id": "stage_etranger-02-followup", "raw": "Est-ce possible de faire un stage à l'étranger dans le cadre de la formation de Génie Industriel (IIT) ?", "latency_ms": 3542.72}
+{"id": "handicap-03-mix", "raw": "Quels aménagements sont-ils offerts aux étudiants handicapés dans le génie des procédés à l'IIT ?", "latency_ms": 3440.63}
+{"id": "gel-03-followup", "raw": "Est-il possible d'étudier un an dans le génie des procédés à l'IIT ?", "latency_ms": 2704.24}
+{"id": "dossier_tardif-08-tn", "raw": "Quels sont les conditions d'admission pour le Bachelor en Intelligence des Affaires (ISB) ?", "latency_ms": 2377.13}
+{"id": "gel-02-en", "raw": "Pouvez-je mettre ma scolarité en suspens pendant une année pour le programme Génie Industriel (IIT) ?", "latency_ms": 3746.98}
+{"id": "handicap-09-tn", "raw": "Quels sont les taux de réduction des frais pour les étudiants handicapés dans le cadre de la Licence en Sciences infirmières (2I2S) ?", "latency_ms": 4088.97}
+{"id": "credits_transfert-07-followup", "raw": "Est-il possible de transférer des crédits d'une université autre que l'ISB ?", "latency_ms": 2607.1}
+{"id": "none-test-047", "raw": "Oui, ça va ? (Affirming the correctness)", "latency_ms": 2022.32}
+{"id": "double-00-mix", "raw": "Existe-t-il un double diplôme en Génie Civil (IIT) ?", "latency_ms": 3376.55}
+{"id": "dossier_tardif-01-en", "raw": "Est-il possible que les demandes tardives soient prises en compte pour le Génie Mécanique à l'IIT ?", "latency_ms": 4188.26}
+{"id": "credits_transfert-04-tn", "raw": "Est-il possible de transférer des crédits acquis dans le Big Data et Analyse de données (IIT) vers une autre université ?", "latency_ms": 3479.44}
+{"id": "credits_transfert-03-followup", "raw": "Est-il possible de transférer des crédits d'une université autre vers le Génie des Procédés (IIT) ?", "latency_ms": 3315.05}
+{"id": "absence_bac-03-en", "raw": "Pouvez-je présenter ma candidature avant d'obtenir mes résultats du baccalauréat ? Je me réfère au Génie des Procédés (IIT).", "latency_ms": 4259.17}
+{"id": "soir-09-en", "raw": "Est-il possible d'assister aux cours de la licence en sciences infirmières (2I2S) après 19h ?", "latency_ms": 4007.29}
+{"id": "oral-06-followup", "raw": "Quels sont les conditions pour présenter la soutenance à distance pour le Master Digital Marketing à l'ISB ?", "latency_ms": 2739.27}
+{"id": "debouches-07-tn", "raw": "Quels sont les débouchés du Master Droit des affaires à l'ISB ?", "latency_ms": 2291.1}
+{"id": "double-01-mix", "raw": "Est-ce que le programme de Génie Mécanique (IIT) propose un double diplôme ?", "latency_ms": 3295.93}
+{"id": "absence_bac-11-followup", "raw": "Quels sont les résultats du baccalauréat requis pour Architecture (ISA) et Réseaux et Cybersécurité (IIT) ?", "latency_ms": 3779.99}
+{"id": "debouches-08-mix", "raw": "Quels sont les débouchés du Bachelor en Intelligence des Affaires (ISB) après le diplôme ?", "latency_ms": 2677.51}
+{"id": "debouches-08-tn", "raw": "Quels sont les débouchés de la formation Bachelor in Business Intelligence à l'ISB ?", "latency_ms": 2287.81}
+{"id": "soir-01-tn", "raw": "Quels sont les horaires de consultation pour le génie mécanique à l'IIT après 20h ?", "latency_ms": 2548.78}
+{"id": "handicap-06-mix", "raw": "Quels aménagements sont-ils offerts aux étudiants handicapés pour le Master Digital Marketing à l'ISB ?", "latency_ms": 2977.27}
+{"id": "debouches-05-followup", "raw": "Quels sont les débouchés de la formation Réseaux et Cybersécurité (IIT) ? Et quels sont les débouchés de l'MBA (ISB) ?", "latency_ms": 4161.31}
+{"id": "handicap-06-en", "raw": "Quels sont les dispositifs d'accompagnement pour les personnes à handicap dans le master Digital Marketing à l'ISB ?", "latency_ms": 4053.5}
+{"id": "jury-04-en", "raw": "Qui siège au jury de soutenance pour la formation Big Data et analyse de données à l'IIT ?", "latency_ms": 4044.71}
+{"id": "stage_etranger-10-mix", "raw": "Est-il possible de faire un stage à l'étranger dans le cadre de l'architecture à l'ISA ?", "latency_ms": 3036.46}
+{"id": "gel-06-followup", "raw": "Combien d'années dure le master en marketing numérique à l'ISB ?", "latency_ms": 2352.79}
+{"id": "gel-11-arabizi", "raw": "Quels sont les documents d'admission pour le master Réseaux et Cybersécurité à l'IIT ?", "latency_ms": 2651.19}
+{"id": "debouches-01-followup", "raw": "Quels sont les débouchés de la formation en génie mécanique à l'IIT ?", "latency_ms": 2413.86}
+{"id": "oral-04-mix", "raw": "Est-ce que la soutenance est possible pour Big Data et analyse de données (IIT) ?", "latency_ms": 2490.55}
+{"id": "jury-06-tn", "raw": "Est-ce que je peux savoir si je suis sélectionné pour le Master Digital Marketing à l'ISB et si j'ai une place dans le comité de discussion ?", "latency_ms": 3822.73}
+{"id": "dossier_tardif-07-arabizi", "raw": "Quels sont les documents nécessaires pour le dossier de candidature au Master Droit des affaires à l'ISB, et quel est le délai de soumission ?", "latency_ms": 3765.64}
+{"id": "debouches-00-tn", "raw": "Quels sont les débouchés de la formation Génie Civil à l'IIT ?", "latency_ms": 2253.35}
+{"id": "oral-00-en", "raw": "Pouvez-je défendre mon projet à distance pour le Génie Civil (IIT) ?", "latency_ms": 3126.48}
+{"id": "absence_bac-04-mix", "raw": "Est-ce que l'on peut présenter une candidature pour Big Data et Analyse de données (IIT) avant les résultats du bac ?", "latency_ms": 3544.26}
+{"id": "oral-03-followup", "raw": "Quels sont les détails de l'admission et des conditions pour le Génie des Procédés à l'IIT ?", "latency_ms": 3128.55}
+{"id": "credits_transfert-07-en", "raw": "Pouvez-vous transférer des crédits d'un master Droit des affaires de l'ISB d'une autre université ?", "latency_ms": 4254.48}
+{"id": "gel-09-tn", "raw": "Quels sont les frais annuels pour la licence en sciences infirmières (2I2S) ?", "latency_ms": 2793.68}
+{"id": "jury-11-arabizi", "raw": "Quels sont les coûts de scolarité pour le master Réseaux et Cybersécurité (IIT) ?", "latency_ms": 2715.5}
+{"id": "gel-04-followup", "raw": "Pouvez-je mettre ma scolarité en suspens pendant une année ?", "latency_ms": 2156.66}
+{"id": "handicap-02-arabizi", "raw": "Quels sont les critères d'admission pour le génie industriel à l'IIT ?", "latency_ms": 2359.24}
+{"id": "dossier_tardif-08-arabizi", "raw": "Quel est le délai pour soumettre un dossier pour le Bachelor en Intelligence des Affaires (ISB) en Business Intelligence ?", "latency_ms": 3046.13}
+{"id": "gel-09-followup", "raw": "Quel est le statut de la suspension d'études pour une année pour la licence en sciences infirmières (2I2S) ?", "latency_ms": 3381.52}
+{"id": "dossier_tardif-11-en", "raw": "Est-il possible d'être admis tardivement pour le programme Réseaux et Cybersécurité à l'IIT ?", "latency_ms": 3910.74}
+{"id": "stage_etranger-02-tn", "raw": "Quels sont les détails sur les stages en dehors du pays pour le génie industriel (IIT) ?", "latency_ms": 2919.85}
+{"id": "jury-03-en", "raw": "Quels sont les membres du jury de défense pour le Génie des Procédés à l'IIT ?", "latency_ms": 3367.99}
+{"id": "dossier_tardif-10-tn", "raw": "Est-ce que les étudiants qui ont choisi l'architecture (ISA) ont déjà rempli les conditions d'admission ?", "latency_ms": 3271.14}
+{"id": "stage_etranger-05-tn", "raw": "Est-ce que l'on peut effectuer le stage de l'MBA (ISB) à l'étranger ?", "latency_ms": 2835.48}
+{"id": "credits_transfert-01-followup", "raw": "Peut-on transférer les crédits validés ailleurs vers le programme de Génie Mécanique à l'IIT ?", "latency_ms": 3181.18}
+{"id": "soir-06-followup", "raw": "Quels sont les horaires du master Digital Marketing à l'ISB après 19h ?", "latency_ms": 2352.5}
+{"id": "credits_transfert-09-arabizi", "raw": "Quels sont les conditions pour le transfert de crédits de la licence en sciences infirmières (2I2S) vers une autre université ?", "latency_ms": 3400.56}
+{"id": "absence_bac-03-tn", "raw": "Quels sont les détails de l'admission préalable au Génie des Procédés à l'IIT pour les étudiants ayant obtenu leur baccalauréat ?", "latency_ms": 4314.6}
+{"id": "soir-06-arabizi", "raw": "Quand commencent les cours du Master Digital Marketing à l'ISB ?", "latency_ms": 2703.43}
+{"id": "oral-11-arabizi", "raw": "Quelle est la procédure pour soumettre une soutenance à distance en Réseaux et Cybersécurité (IIT) ?", "latency_ms": 4414.43}
+{"id": "absence_bac-10-mix", "raw": "Est-il nécessaire de présenter des résultats du baccalauréat pour pouvoir présenter une candidature en architecture à l'ISA ?", "latency_ms": 3527.16}
+{"id": "stage_etranger-05-mix", "raw": "Est-il possible de faire un stage à l'étranger lors du MBA à l'ISB ?", "latency_ms": 3528.35}
+{"id": "gel-01-arabizi", "raw": "Quels sont les documents d'admission pour le génie mécanique à l'IIT et les frais de scolarité pour une année d'études ?", "latency_ms": 5058.09}
+{"id": "debouches-00-arabizi", "raw": "Quels sont les coûts de scolarité pour le génie civil à l'IIT ?", "latency_ms": 2378.17}
+{"id": "double-10-en", "raw": "Est-il possible d'obtenir un double diplôme dans le cadre du programme Architecture (ISA) ?", "latency_ms": 3375.78}
+{"id": "none-test-005", "raw": "C'est-à-dire quoi ce que nous avons en tête ?", "latency_ms": 2776.74}
+{"id": "double-08-en", "raw": "Est-il possible d'obtenir un double diplôme dans le Bachelor en Intelligence des Affaires (ISB) ?", "latency_ms": 3950.17}
+{"id": "jury-03-tn", "raw": "Est-ce que vous pouvez me dire si je suis dans une commission de discussion pour le Génie des Procédés (IIT) ?", "latency_ms": 3437.86}
+{"id": "oral-03-arabizi", "raw": "Est-ce que la soutenance pour le génie des procédés (IIT) peut être effectuée à distance ?", "latency_ms": 3596.47}
+{"id": "jury-07-followup", "raw": "Quels sont les frais de scolarité du Master Droit des affaires à l'ISB ?\n\nPour le Génie Industriel à l'IIT, quels sont les frais de scolarité ?", "latency_ms": 4693.99}
+{"id": "dossier_tardif-11-mix", "raw": "Est-ce que le dossier pour le programme Réseaux et Cybersécurité (IIT) peut être soumis après délai ?", "latency_ms": 3310.51}
+{"id": "absence_bac-03-mix", "raw": "Est-ce que le génie des procédés (IIT) accepte des candidats avant les résultats du baccalauréat ?", "latency_ms": 3176.48}
+{"id": "handicap-09-arabizi", "raw": "Quels sont les conditions d'admission pour la licence en sciences infirmières (2I2S) ?", "latency_ms": 2644.67}
+{"id": "absence_bac-01-followup", "raw": "Les conditions d'admission pour le Génie Mécanique à l'IIT avant les résultats du bac ?", "latency_ms": 2882.26}
+{"id": "oral-02-arabizi", "raw": "Est-ce que le génie industriel (IIT) permet de soutenir sa thèse à distance ?", "latency_ms": 3255.9}
+{"id": "gel-09-mix", "raw": "Est-il possible d'effectuer des études de première année pour le diplôme de Licence en Sciences infirmières (2I2S) pour l'année prochaine ?", "latency_ms": 4255.82}
+{"id": "dossier_tardif-03-followup", "raw": "Quels sont les conditions d'admission pour le génie des procédés à l'IIT ?", "latency_ms": 2593.43}
+{"id": "credits_transfert-02-mix", "raw": "Est-il possible de transférer des crédits d'une université autre que l'IIT pour le Génie Industriel ?", "latency_ms": 3095.54}
+{"id": "absence_bac-10-followup", "raw": "Pouvez-vous vous inscrire avant d'obtenir vos résultats du baccalauréat ?", "latency_ms": 2825.08}
+{"id": "gel-04-tn", "raw": "Quels sont les crédits ECTS pour le master Big Data et analyse de données à l'IIT ?", "latency_ms": 2818.39}
+{"id": "debouches-01-tn", "raw": "Quels sont les débouchés de la formation Génie Mécanique à l'IIT ?", "latency_ms": 2441.47}
+{"id": "gel-05-arabizi", "raw": "Quels sont les documents nécessaires pour s'inscrire à un MBA à l'ISB ?", "latency_ms": 2958.92}
+{"id": "soir-11-mix", "raw": "Quels sont les horaires des cours de Réseaux et Cybersécurité à l'IIT ?", "latency_ms": 2554.14}
+{"id": "handicap-07-mix", "raw": "Quels sont les aménagements pour les étudiants handicapés dans le master Droit des affaires à l'ISB ?", "latency_ms": 3113.4}
+{"id": "none-test-011", "raw": "Quels sont les programmes d'informatique et de communication proposés ?", "latency_ms": 2285.75}
+{"id": "double-11-followup", "raw": "Est-il possible d'obtenir un double diplôme entre le Master Droit des affaires (ISB) et Réseaux et Cybersécurité (IIT) ?", "latency_ms": 4028.46}
+{"id": "gel-03-mix", "raw": "Est-il possible d'entamer les études pour le Génie des Procédés (IIT) pour l'année prochaine ?", "latency_ms": 3392.51}
+{"id": "jury-00-tn", "raw": "Est-ce que le candidat est membre de la commission de discussion pour le génie civil à l'IIT ?", "latency_ms": 2597.42}
+{"id": "jury-00-en", "raw": "Qui siège au jury de défense pour le génie civil à l'IIT ?", "latency_ms": 2877.79}
+{"id": "oral-02-followup", "raw": "Quels sont les détails de la soutenance à distance pour le Bachelor en Business Intelligence à l'ISB et le Génie Industriel à l'IIT ?", "latency_ms": 3770.78}
+{"id": "dossier_tardif-07-tn", "raw": "Quels sont les conditions d'admission pour le master Droit des affaires à l'ISB et est-il possible de connaître la durée de l'enseignement ?", "latency_ms": 3940.28}
+{"id": "oral-01-followup", "raw": "Pouvez-vous défendre votre projet à distance dans le cadre de la formation Génie Mécanique (IIT) ?", "latency_ms": 3156.06}
+{"id": "none-test-022", "raw": "NONE", "latency_ms": 902.32}
+{"id": "oral-01-tn", "raw": "Quels sont les débats possibles sur le génie mécanique à l'IIT après la formation ?", "latency_ms": 2677.28}
+{"id": "oral-07-en", "raw": "Pouvez-je défendre mon projet à distance pour le master Droit des affaires à l'ISB ?", "latency_ms": 3370.81}
+{"id": "dossier_tardif-10-arabizi", "raw": "Quels sont les documents nécessaires pour postuler à l'architecture à l'ISA et quel est le délai pour soumettre le dossier ?", "latency_ms": 3587.91}
+{"id": "credits_transfert-06-mix", "raw": "Est-il possible de transférer des crédits d'une autre université vers le Master Digital Marketing à l'ISB ?", "latency_ms": 3045.43}
+{"id": "credits_transfert-02-arabizi", "raw": "Quels sont les conditions pour transférer des crédits d'un autre établissement vers le génie industriel à l'IIT ?", "latency_ms": 4055.42}
+{"id": "stage_etranger-04-tn", "raw": "Est-ce que le stage en Big Data et analyse de données peut être effectué à l'étranger (IIT) ?", "latency_ms": 3226.55}
+{"id": "debouches-04-followup", "raw": "Quels sont les coûts d'inscription pour Big Data et analyse de données à l'IIT ?", "latency_ms": 2766.58}
+{"id": "absence_bac-02-arabizi", "raw": "Quels sont les résultats du baccalauréat nécessaires pour le génie industriel à l'IIT ?", "latency_ms": 3627.19}
+{"id": "none-test-000", "raw": "Comprends-tu", "latency_ms": 1352.46}
+{"id": "soir-05-en", "raw": "Est-il possible d'assister aux cours de l'MBA à l'ISB après 18h ?", "latency_ms": 3572.17}
+{"id": "soir-07-tn", "raw": "Quels sont les horaires de consultation pour le master en Droit des affaires à l'ISB après 20h ?", "latency_ms": 2833.47}
+{"id": "credits_transfert-05-tn", "raw": "Pouvez-vous me donner les conditions d'admission pour transférer des crédits d'une autre université dans le MBA à l'ISB ?", "latency_ms": 3739.37}
+{"id": "handicap-04-en", "raw": "Quels sont les dispositifs d'accompagnement pour les personnes handicapées dans le cadre de la formation Big Data et analyse de données à l'IIT ?", "latency_ms": 5227.45}
+{"id": "jury-10-tn", "raw": "Est-ce que l'Architecture (ISA) fait partie de la commission de discussion ?", "latency_ms": 2379.46}
+{"id": "double-04-followup", "raw": "Les diplômes obtenus dans le programme Big Data et Analyse de données (IIT) sont-ils délivrés avec des diplômes supplémentaires ?", "latency_ms": 3950.3}
+{"id": "soir-02-mix", "raw": "Est-ce que les cours du Génie Industriel (IIT) sont disponibles après 18h ?", "latency_ms": 2652.99}
+{"id": "none-test-027", "raw": "NONE", "latency_ms": 1021.72}
+{"id": "double-07-followup", "raw": "Est-il possible d'obtenir un double diplôme pour le Master Droit des affaires à l'ISB ?", "latency_ms": 3003.1}
+{"id": "soir-02-followup", "raw": "Quels sont les programmes de l'IIT en génie industriel après 18h ?", "latency_ms": 2369.57}
+{"id": "absence_bac-01-en", "raw": "Pouvez-je appliquer au programme de Génie Mécanique (IIT) avant d'obtenir mes résultats du bac ?", "latency_ms": 4221.43}
+{"id": "handicap-08-followup", "raw": "Quels sont les aménagements pour les étudiants handicapés dans le Bachelor en Intelligence des affaires (ISB) ?", "latency_ms": 3113.19}
+{"id": "soir-10-tn", "raw": "Quels sont les horaires de la formation Architecture (ISA) après 20h ?", "latency_ms": 2243.82}
+{"id": "soir-00-en", "raw": "Est-il possible d'assister aux cours du génie civil (IIT) après 19 heures ?", "latency_ms": 3229.9}
+{"id": "absence_bac-01-arabizi", "raw": "Quels sont les résultats du baccalauréat nécessaires pour le génie mécanique à l'IIT ?", "latency_ms": 3009.15}
+{"id": "handicap-07-arabizi", "raw": "Quels sont les conditions d'admission pour le master Droit des affaires à l'ISB ?", "latency_ms": 2417.33}
+{"id": "none-test-044", "raw": "Ok, j'ai reçu votre message.", "latency_ms": 1847.49}
+{"id": "soir-09-arabizi", "raw": "Quand commencent les cours pour la licence en Sciences infirmières (2I2S) à partir de 19h ?", "latency_ms": 3104.56}
+{"id": "handicap-11-arabizi", "raw": "Quels sont les critères d'admission pour le master Réseaux et Cybersécurité (IIT) ?", "latency_ms": 2666.86}
+{"id": "gel-00-followup", "raw": "Peut-on mettre une année de pause dans les études de Génie Civil à l'IIT ?", "latency_ms": 2631.14}
+{"id": "stage_etranger-09-tn", "raw": "Est-ce que la licence en Sciences infirmières (2I2S) propose des stages à l'étranger ?", "latency_ms": 2947.28}
+{"id": "oral-00-arabizi", "raw": "Quels sont les conditions d'admission et les modalités de soutenance à distance pour le génie civil à l'IIT ?", "latency_ms": 3855.23}
+{"id": "double-07-en", "raw": "Est-il possible d'obtenir un double diplôme pour le master Droit des affaires à l'ISB ?", "latency_ms": 4070.85}
+{"id": "dossier_tardif-10-en", "raw": "Est-il possible d'être admis tardivement dans l'architecture (ISA) ?", "latency_ms": 3496.66}
+{"id": "double-07-arabizi", "raw": "Est-ce que le Master Droit des affaires à l'ISB propose un double diplôme ?", "latency_ms": 3495.51}
+{"id": "credits_transfert-04-en", "raw": "Pouvez-vous transférer des crédits d'une autre université pour le programme Big Data et analyse de données à l'IIT ?", "latency_ms": 4750.05}
+{"id": "soir-09-followup", "raw": "Quand commence-t-il cette formation de Licence en Sciences infirmières (2I2S) ?", "latency_ms": 2780.09}
+{"id": "stage_etranger-10-tn", "raw": "Est-ce que le stage en architecture (ISA) peut être effectué à l'étranger ?", "latency_ms": 2549.33}
+{"id": "dossier_tardif-10-mix", "raw": "Est-ce que le dossier pour l'architecture (ISA) peut être soumis après délai ?", "latency_ms": 3421.6}
+{"id": "none-test-039", "raw": "NONE", "latency_ms": 835.91}
+{"id": "double-10-followup", "raw": "Existe-t-il un double diplôme dans cette formation Architecture (ISA) ?", "latency_ms": 2485.83}
+{"id": "credits_transfert-02-en", "raw": "Pouvez-vous transférer des crédits d'une autre université pour le Génie Industriel (IIT) ?", "latency_ms": 3755.36}
+{"id": "dossier_tardif-00-en", "raw": "Est-il possible d'admettre une demande tardive pour le programme de Génie Civil à l'IIT ?", "latency_ms": 3886.2}
+{"id": "double-08-followup", "raw": "Est-ce que le Bachelor en Intelligence des affaires (ISB) permet d'obtenir un double diplôme avec l'Architecture (ISA) ?", "latency_ms": 3853.11}
+{"id": "soir-10-arabizi", "raw": "Quels sont les délais d'inscription pour l'architecture à l'ISA après le 20h ?", "latency_ms": 3736.44}
+{"id": "absence_bac-02-mix", "raw": "Est-ce que le génie industriel (IIT) accepte des candidats avant les résultats du baccalauréat ?", "latency_ms": 3220.54}
+{"id": "gel-01-mix", "raw": "Est-il possible d'étudier le génie mécanique au IIT pour l'année prochaine ?", "latency_ms": 2830.41}
+{"id": "jury-06-en", "raw": "Quels sont les membres du jury du master Digital Marketing à l'ISB ?", "latency_ms": 2631.63}
+{"id": "none-test-046", "raw": "Est-ce que tout va bien ?", "latency_ms": 1529.33}
+{"id": "jury-08-tn", "raw": "Est-ce que je peux savoir si je peux présenter une candidature pour le Bachelor en Intelligence des Affaires (ISB) et si j'ai la possibilité de siéger dans le comité de discussion ?", "latency_ms": 4747.16}
+{"id": "credits_transfert-05-mix", "raw": "Est-il possible de transférer des crédits d'une autre université vers le MBA à l'ISB ?", "latency_ms": 2880.15}
+{"id": "soir-09-mix", "raw": "Est-ce possible de suivre des cours de licence en sciences infirmières (2I2S) après 19h ?", "latency_ms": 2971.75}
+{"id": "double-06-followup", "raw": "Existe-t-il un double diplôme entre le génie des procédés à l'IIT et le master en marketing numérique à l'ISB ?", "latency_ms": 3653.9}
+{"id": "absence_bac-09-mix", "raw": "Quels sont les conditions d'admission pour la licence en sciences infirmières (2I2S) avant les résultats du bac ?", "latency_ms": 3319.34}
+{"id": "absence_bac-00-followup", "raw": "Quels sont les résultats de l'examen d'entrée pour le génie civil à l'IIT avant de sortir du baccalauréat ?", "latency_ms": 3609.92}
+{"id": "jury-06-arabizi", "raw": "Quel est le statut de l'admission dans le Master Digital Marketing à l'ISB ?", "latency_ms": 3110.0}
+{"id": "absence_bac-11-mix", "raw": "Est-ce que le programme Réseaux et Cybersécurité (IIT) accepte des candidats avant les résultats du baccalauréat ?", "latency_ms": 3600.13}
+{"id": "gel-11-followup", "raw": "Est-il possible de suivre une année d'études pour le Génie Civil (IIT) ou le Réseaux et Cybersécurité (IIT) ?", "latency_ms": 3854.45}
+{"id": "none-test-021", "raw": "J'ai compris quoi ? (What did I understand?)", "latency_ms": 2031.35}
+{"id": "none-test-015", "raw": "Quels sont les programmes d'études en français, anglais, tunisien arabe ou arabizi pour la formation en informatique à l'université X ?", "latency_ms": 4743.34}
+{"id": "handicap-02-mix", "raw": "Quels sont les aménagements pour les étudiants handicapés dans le génie industriel (IIT) ?", "latency_ms": 2836.09}
+{"id": "none-test-035", "raw": "NONE", "latency_ms": 787.63}
+{"id": "credits_transfert-07-arabizi", "raw": "Est-il possible de transférer des crédits d'un master Droit des affaires à une autre université ?", "latency_ms": 3749.8}
+{"id": "soir-02-arabizi", "raw": "Quand commencent les cours du génie industriel à l'IIT ?", "latency_ms": 2928.53}
+{"id": "double-10-mix", "raw": "Est-ce que le double diplôme est disponible pour l'architecture (ISA) ?", "latency_ms": 3586.08}
+{"id": "debouches-09-arabizi", "raw": "Quels sont les débouchés de la licence en sciences infirmières (2I2S) après l'obtention ?", "latency_ms": 3220.05}
+{"id": "credits_transfert-05-arabizi", "raw": "Quels sont les conditions pour transférer des crédits vers un MBA à l'ISB ?", "latency_ms": 3228.12}
+{"id": "jury-00-arabizi", "raw": "Est-ce que le génie civil (IIT) est proposé dans les programmes de la session en cours ?", "latency_ms": 3699.43}
+{"id": "absence_bac-11-tn", "raw": "Quels sont les conditions d'admission pour Réseaux et Cybersécurité (IIT) avant la sortie du bac ?", "latency_ms": 3264.89}
+{"id": "dossier_tardif-06-tn", "raw": "Quels sont les conditions d'admission pour le Master Digital Marketing à l'ISB ?", "latency_ms": 2189.37}
+{"id": "credits_transfert-07-tn", "raw": "Est-ce que les crédits obtenus pour le Master Droit des affaires (ISB) peuvent être transférés d'une autre université ?", "latency_ms": 3413.19}
+{"id": "absence_bac-02-en", "raw": "Pouvez-je présenter ma candidature avant d'obtenir mes résultats du baccalauréat pour le programme Génie Industriel (IIT) ?", "latency_ms": 4807.15}
+{"id": "handicap-07-en", "raw": "Quels sont les dispositifs d'accompagnement pour les personnes handicapées dans le Master Droit des affaires à l'ISB ?", "latency_ms": 4679.29}
+{"id": "oral-07-followup", "raw": "Quels sont les conditions d'admission pour le master Droit des affaires à l'ISB ?", "latency_ms": 2629.33}
+{"id": "gel-01-tn", "raw": "Quelle est la durée d'étude en génie mécanique à l'IIT ?", "latency_ms": 2435.64}
+{"id": "debouches-08-followup", "raw": "Quels sont les coûts d'inscription pour la Licence en Sciences infirmières (2I2S) et le Bachelor en Business Intelligence (ISB) ?", "latency_ms": 3613.15}
+{"id": "soir-09-tn", "raw": "Quand est-ce que la séance de la licence en sciences infirmières (2I2S) a lieu après 19 heures ?", "latency_ms": 3310.76}
+{"id": "absence_bac-07-en", "raw": "Pouvez-je présenter ma candidature avant d'obtenir mes résultats du baccalauréat ? Je me réfère au master Droit des affaires à l'ISB.", "latency_ms": 5524.79}
+{"id": "absence_bac-10-en", "raw": "Pouvez-je présenter ma candidature avant d'obtenir mes résultats du baccalauréat pour le programme Architecture à l'ISA ?", "latency_ms": 4724.51}
+{"id": "credits_transfert-10-followup", "raw": "Quels sont les frais de scolarité pour le Bachelor en Business Intelligence à l'ISB et pour l'Architecture à l'ISA ?", "latency_ms": 3624.38}
+{"id": "absence_bac-02-followup", "raw": "Peut-on présenter une candidature avant d'obtenir les résultats du baccalauréat ?", "latency_ms": 2913.04}
+{"id": "credits_transfert-09-followup", "raw": "Quels sont les conditions pour transférer des crédits entre deux facultés pour la licence en sciences infirmières (2I2S) ?", "latency_ms": 3669.23}
+{"id": "none-test-043", "raw": "NONE", "latency_ms": 1040.37}
+{"id": "dossier_tardif-02-followup", "raw": "Quels sont les documents nécessaires pour postuler au Master Digital Marketing (ISB) et au Génie Industriel (IIT) et quel est le délai de soumission ?", "latency_ms": 3905.83}
+{"id": "double-08-tn", "raw": "Est-ce que le Bachelor in Business Intelligence à l'ISB permet d'obtenir une diplôme double ?", "latency_ms": 2793.61}
+{"id": "jury-04-followup", "raw": "Est-ce que Big Data et Analyse de données (IIT) est un programme de maîtrise ou de doctorat ?", "latency_ms": 2935.61}
+{"id": "none-test-026", "raw": "NONE", "latency_ms": 1068.46}
+{"id": "dossier_tardif-03-mix", "raw": "Est-ce que le dossier hors délai pour le génie des procédés à l'IIT peut être étudié ?", "latency_ms": 3070.72}
+{"id": "none-test-040", "raw": "NONE", "latency_ms": 943.24}
+{"id": "jury-05-mix", "raw": "Est-ce que le jury de soutenance fait partie du MBA à l'ISB ?", "latency_ms": 3150.06}
+{"id": "debouches-01-arabizi", "raw": "Quels sont les conditions d'admission pour le génie mécanique à l'IIT et quels sont les documents nécessaires à soumettre après l'inscription ?", "latency_ms": 3787.73}
+{"id": "soir-11-followup", "raw": "Sont-ils des cours de Réseaux et Cybersécurité proposés après 18h à l'IIT ?", "latency_ms": 2894.08}
+{"id": "gel-10-followup", "raw": "Combien d'années dure la formation en architecture à l'ISA ?", "latency_ms": 2060.77}
+{"id": "double-09-tn", "raw": "Est-ce que la licence en Sciences infirmières (2I2S) permet d'obtenir une double diplôme ?", "latency_ms": 3111.28}
+{"id": "stage_etranger-01-followup", "raw": "Est-ce que le stage en génie mécanique (IIT) se déroule à l'étranger ?", "latency_ms": 2805.38}
+{"id": "none-test-042", "raw": "NONE", "latency_ms": 965.8}
+{"id": "double-04-mix", "raw": "Est-ce que le double diplôme Big Data et Analyse de données (IIT) est disponible ?", "latency_ms": 3662.23}
+{"id": "none-test-024", "raw": "NONE", "latency_ms": 1112.47}
+{"id": "debouches-05-en", "raw": "Quels sont les débouchés professionnels pour le MBA à l'ISB ?", "latency_ms": 2987.58}
+{"id": "oral-01-en", "raw": "Pouvez-je défendre mon projet à distance pour le programme Génie Mécanique à l'IIT ?", "latency_ms": 3828.4}
+{"id": "double-11-mix", "raw": "Est-ce que le programme Réseaux et Cybersécurité (IIT) propose un double diplôme ?", "latency_ms": 3896.17}
+{"id": "double-08-mix", "raw": "Est-ce que le Bachelor en Intelligence des Affaires (ISB) propose un double diplôme ?", "latency_ms": 3610.65}
+{"id": "credits_transfert-10-tn", "raw": "Est-ce que l'architecture (ISA) peut être transférée d'une autre université ?", "latency_ms": 2726.57}
+{"id": "debouches-06-tn", "raw": "Quels sont les débouchés du Master Digital Marketing à l'ISB ?", "latency_ms": 2072.77}
+{"id": "debouches-06-en", "raw": "Quels sont les débouchés professionnels pour les diplômés du Master Digital Marketing à l'ISB ?", "latency_ms": 3344.58}
+{"id": "stage_etranger-02-en", "raw": "Est-il possible de faire un stage à l'étranger dans le cadre du Génie Industriel à l'IIT ?", "latency_ms": 3964.09}
+{"id": "credits_transfert-08-followup", "raw": "Peut-on transférer des crédits d'une université à une autre ?", "latency_ms": 2437.51}
+{"id": "none-test-008", "raw": "J'ai reçu les informations", "latency_ms": 1828.61}
+{"id": "handicap-02-followup", "raw": "Quelles adaptations sont disponibles pour les étudiants en situation de handicap dans le programme de Génie Industriel à l'IIT ?", "latency_ms": 3407.37}
+{"id": "handicap-10-en", "raw": "Quels sont les dispositifs d'accompagnement pour les personnes à handicap dans le domaine de l'architecture à l'ISA ?", "latency_ms": 4625.61}
+{"id": "double-09-mix", "raw": "Est-ce que le double diplôme est disponible pour la licence en sciences infirmières (2I2S) ?", "latency_ms": 4009.25}
+{"id": "soir-05-tn", "raw": "Quels sont les horaires de consultation pour présenter une candidature à l'MBA à l'ISB ?", "latency_ms": 2706.09}
+{"id": "soir-11-arabizi", "raw": "Quels sont les horaires de la formation Réseaux et Cybersécurité (IIT) ?", "latency_ms": 2317.53}
+{"id": "debouches-05-tn", "raw": "Quels sont les débouchés de la formation MBA à l'ISB ?", "latency_ms": 2118.15}
+{"id": "handicap-04-followup", "raw": "Quels sont les aménagements pour les étudiants handicapés dans les deux programmes, Master Droit des affaires (ISB) et Big Data et Analyse de données (IIT) ?", "latency_ms": 4500.32}

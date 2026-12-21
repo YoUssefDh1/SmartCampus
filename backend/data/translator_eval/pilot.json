@@ -1,0 +1,310 @@
+[
+  {
+    "id": "A1-01",
+    "category": "tunisien",
+    "message": "قدّاش معلوم القراية في الـ IIT؟",
+    "history": [],
+    "reference": "Quels sont les frais de scolarité à l’IIT ?",
+    "preserve": [
+      "IIT"
+    ]
+  },
+  {
+    "id": "A1-02",
+    "category": "tunisien",
+    "message": "نجم نبدّل الاختصاص بعد عام؟",
+    "history": [],
+    "reference": "Puis-je changer de spécialité après un an ?",
+    "preserve": []
+  },
+  {
+    "id": "A1-03",
+    "category": "tunisien",
+    "message": "شنوّة شروط القبول في الإجازة في الإعلامية؟",
+    "history": [],
+    "reference": "Quelles sont les conditions d’admission en licence informatique ?",
+    "preserve": []
+  },
+  {
+    "id": "A1-04",
+    "category": "tunisien",
+    "message": "فمّا منحة للطلبة الجدد؟",
+    "history": [],
+    "reference": "Existe-t-il une bourse pour les nouveaux étudiants ?",
+    "preserve": []
+  },
+  {
+    "id": "A1-05",
+    "category": "tunisien",
+    "message": "عندي معدّل 12.5، نجم نقدّم؟",
+    "history": [],
+    "reference": "Puis-je candidater avec une moyenne de 12,5 ?",
+    "preserve": [
+      "12.5"
+    ]
+  },
+  {
+    "id": "A1-06",
+    "category": "tunisien",
+    "message": "ما عنديش شهادة لغة، نجم نسجّل؟",
+    "history": [],
+    "reference": "Puis-je m’inscrire sans certificat de langue ?",
+    "preserve": []
+  },
+  {
+    "id": "A1-07",
+    "category": "arabizi",
+    "message": "chneya awra9 el inscription ?",
+    "history": [],
+    "reference": "Quels documents faut-il pour s’inscrire ?",
+    "preserve": []
+  },
+  {
+    "id": "A1-08",
+    "category": "arabizi",
+    "message": "najjem nkhaless 3la 3 marrat ?",
+    "history": [],
+    "reference": "Puis-je payer en 3 fois ?",
+    "preserve": [
+      "3"
+    ]
+  },
+  {
+    "id": "A1-09",
+    "category": "arabizi",
+    "message": "wa9tech youfa tasjil 2027 ?",
+    "history": [],
+    "reference": "Quand se terminent les inscriptions de 2027 ?",
+    "preserve": [
+      "2027"
+    ]
+  },
+  {
+    "id": "A1-10",
+    "category": "arabizi",
+    "message": "bac eco najem na9ra info ?",
+    "history": [],
+    "reference": "Puis-je étudier l’informatique avec un bac en économie ?",
+    "preserve": []
+  },
+  {
+    "id": "A1-11",
+    "category": "arabizi",
+    "message": "ma nhebbech na9ra en ligne",
+    "history": [],
+    "reference": "Quelles formations existent en présentiel ?",
+    "preserve": []
+  },
+  {
+    "id": "A1-12",
+    "category": "arabizi",
+    "message": "9adech tdoum l 9raya fel ISA ?",
+    "history": [],
+    "reference": "Combien de temps durent les études à l’ISA ?",
+    "preserve": [
+      "ISA"
+    ]
+  },
+  {
+    "id": "A1-13",
+    "category": "anglais",
+    "message": "Can I apply to IIT from abroad?",
+    "history": [],
+    "reference": "Puis-je candidater à l’IIT depuis l’étranger ?",
+    "preserve": [
+      "IIT"
+    ]
+  },
+  {
+    "id": "A1-14",
+    "category": "anglais",
+    "message": "Is the ISB interview mandatory?",
+    "history": [],
+    "reference": "L’entretien de l’ISB est-il obligatoire ?",
+    "preserve": [
+      "ISB"
+    ]
+  },
+  {
+    "id": "A1-15",
+    "category": "anglais",
+    "message": "Can I submit 2 applications?",
+    "history": [],
+    "reference": "Puis-je déposer 2 candidatures ?",
+    "preserve": [
+      "2"
+    ]
+  },
+  {
+    "id": "A1-16",
+    "category": "anglais",
+    "message": "How do I withdraw my application?",
+    "history": [],
+    "reference": "Comment retirer ma candidature ?",
+    "preserve": []
+  },
+  {
+    "id": "A1-17",
+    "category": "anglais",
+    "message": "Is there a deadline for 2027–2028?",
+    "history": [],
+    "reference": "Y a-t-il une date limite pour 2027–2028 ?",
+    "preserve": [
+      "2027",
+      "2028"
+    ]
+  },
+  {
+    "id": "A1-18",
+    "category": "mixte",
+    "message": "Fama paiement par tranche fel IIT ?",
+    "history": [],
+    "reference": "L’IIT propose-t-elle un paiement échelonné ?",
+    "preserve": [
+      "IIT"
+    ]
+  },
+  {
+    "id": "A1-19",
+    "category": "mixte",
+    "message": "Nheb les modules du semestre 2.",
+    "history": [],
+    "reference": "Quelles sont les matières du semestre 2 ?",
+    "preserve": [
+      "2"
+    ]
+  },
+  {
+    "id": "A1-20",
+    "category": "mixte",
+    "message": "Chnowa procédure d’équivalence ?",
+    "history": [],
+    "reference": "Quelle est la procédure d’équivalence ?",
+    "preserve": []
+  },
+  {
+    "id": "A1-21",
+    "category": "mixte",
+    "message": "نجم نعمل préinscription en ligne؟",
+    "history": [],
+    "reference": "Puis-je me préinscrire en ligne ?",
+    "preserve": []
+  },
+  {
+    "id": "A1-22",
+    "category": "mixte",
+    "message": "Fama cours du soir en anglais ?",
+    "history": [],
+    "reference": "Existe-t-il des cours du soir en anglais ?",
+    "preserve": []
+  },
+  {
+    "id": "A1-23",
+    "category": "suivi",
+    "message": "w soumha ?",
+    "history": [
+      {
+        "role": "user",
+        "content": "Je souhaite étudier le génie informatique à l’IIT."
+      }
+    ],
+    "reference": "Quels sont les frais de scolarité en génie informatique à l’IIT ?",
+    "preserve": [
+      "IIT",
+      "génie informatique"
+    ]
+  },
+  {
+    "id": "A1-24",
+    "category": "suivi",
+    "message": "w 9adech snin ?",
+    "history": [
+      {
+        "role": "user",
+        "content": "Je m’intéresse aux études d’architecture à l’ISA."
+      }
+    ],
+    "reference": "Combien d’années durent les études d’architecture à l’ISA ?",
+    "preserve": [
+      "ISA",
+      "architecture"
+    ]
+  },
+  {
+    "id": "A1-25",
+    "category": "suivi",
+    "message": "Can I reschedule it?",
+    "history": [
+      {
+        "role": "user",
+        "content": "J’ai un entretien à l’ISB."
+      }
+    ],
+    "reference": "Puis-je déplacer mon entretien à l’ISB ?",
+    "preserve": [
+      "ISB"
+    ]
+  },
+  {
+    "id": "A1-26",
+    "category": "suivi",
+    "message": "وشنوّة الأوراق؟",
+    "history": [
+      {
+        "role": "user",
+        "content": "Je veux m’inscrire à l’IIT."
+      }
+    ],
+    "reference": "Quels documents faut-il pour s’inscrire à l’IIT ?",
+    "preserve": [
+      "IIT"
+    ]
+  },
+  {
+    "id": "A1-27",
+    "category": "suivi",
+    "message": "w el thenya ?",
+    "history": [
+      {
+        "role": "user",
+        "content": "Je compare la finance et la cybersécurité. Quels sont les débouchés de la première ?"
+      }
+    ],
+    "reference": "Quels sont les débouchés de la cybersécurité ?",
+    "preserve": [
+      "cybersécurité"
+    ]
+  },
+  {
+    "id": "A1-28",
+    "category": "abreviations",
+    "message": "win nl9a prgrm GI fl IIT ?",
+    "history": [],
+    "reference": "Où trouver le programme GI de l’IIT ?",
+    "preserve": [
+      "GI",
+      "IIT"
+    ]
+  },
+  {
+    "id": "A1-29",
+    "category": "abreviations",
+    "message": "fma mstr IA fl ISB ?",
+    "history": [],
+    "reference": "Existe-t-il un master en IA à l’ISB ?",
+    "preserve": [
+      "IA",
+      "ISB"
+    ]
+  },
+  {
+    "id": "A1-30",
+    "category": "abreviations",
+    "message": "chnwa les cond pr admssion en 2e annee ?",
+    "history": [],
+    "reference": "Quelles sont les conditions d’admission en 2e année ?",
+    "preserve": [
+      "2"
+    ]
+  }
+]

@@ -1,0 +1,41 @@
+{
+  "train": {
+    "rows": 3600,
+    "categories": {
+      "followup": 708,
+      "tn": 708,
+      "mix": 708,
+      "arabizi": 708,
+      "en": 708,
+      "social": 60
+    },
+    "families": 59,
+    "sha256": "af452d431e6690537759e3deb42593b0a92c148b00623f4e20e1d5843c671ca8"
+  },
+  "validation": {
+    "rows": 450,
+    "categories": {
+      "en": 81,
+      "arabizi": 81,
+      "followup": 81,
+      "tn": 81,
+      "social": 45,
+      "mix": 81
+    },
+    "families": 9,
+    "sha256": "3f3ea4d1e43850bb740fa9b747cfcbd950379804dd2d65d4859fbf8deb654c2a"
+  },
+  "test": {
+    "rows": 600,
+    "categories": {
+      "arabizi": 110,
+      "social": 50,
+      "mix": 110,
+      "followup": 110,
+      "tn": 110,
+      "en": 110
+    },
+    "families": 11,
+    "sha256": "d6db0a4cee019112b719f2f7c1fc9090f8a7153cfa316293d9f7b585552426a0"
+  }
+}

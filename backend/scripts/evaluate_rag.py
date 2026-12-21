@@ -4,7 +4,7 @@
 Deux modes :
 
 * ``retrieval`` : interroge directement la recherche (``rag_service.retrieve``).
-  Rapide, sans LLM. Mesure Hit@k, MRR et Précision@k.
+  Sans LLM par défaut, reformulation optionnelle via --rewrite-model. Mesure Hit@k, MRR et Précision@k.
 * ``chat`` : envoie chaque question à l'API ``POST /chat/message`` (pipeline complet
   avec le LLM). Ajoute la couverture des faits, l'abstention sur les questions hors
   base, les hallucinations détectées, la latence et les erreurs.
@@ -150,6 +150,8 @@ def score_retrieval(question: dict, origins: list[str]) -> dict:
         "files": files,
         "sources_count": len(files),
         "hit": hit,
+        "recall_at_5": (sum(any(fnmatch.fnmatch(f, pat) for f in files[:5])
+                            for pat in patterns) / len(patterns)) if patterns else None,
         "first_relevant_rank": first_rank,
         "reciprocal_rank": 1 / first_rank if first_rank else 0.0,
         "precision": (sum(relevant) / len(files)) if files else 0.0,
@@ -206,6 +208,7 @@ def summarize(results: list[dict]) -> dict:
         "questions": len(results),
         "errors": sum(1 for r in results if r.get("error")),
         "hit_at_k": _rate([m["hit"] for m in retrieval]),
+        "recall_at_5": _mean([m["recall_at_5"] for m in retrieval if m.get("recall_at_5") is not None]),
         "mrr": _mean([m["reciprocal_rank"] for m in retrieval]),
         "precision_at_k": _mean([m["precision"] for m in retrieval]),
         "sources_on_out_of_base": _mean(
@@ -240,7 +243,7 @@ def summarize(results: list[dict]) -> dict:
 
 # --------------------------------------------------------------------------- runners
 
-async def run_retrieval(questions: list[dict], settings) -> list[dict]:
+async def run_retrieval(questions: list[dict], settings, rewrite_model: str | None = None) -> list[dict]:
     from app.services.rag_service import retrieve
 
     results = []
@@ -249,7 +252,24 @@ async def run_retrieval(questions: list[dict], settings) -> list[dict]:
         row = _base_row(question)
         started = time.perf_counter()
         try:
-            chunks = await retrieve(question["question"], settings=settings)
+            original = question["question"]
+            queries = original
+            if rewrite_model:
+                from scripts.evaluate_translator import generate
+                from app.agents.query_rewriter import parse_rewrite
+
+                config = settings.model_copy(update={"llm_model": rewrite_model})
+                started_rewrite = time.perf_counter()
+                raw = await generate({"input": original, "history": question.get("history", [])}, config)
+                row["rewrite_s"] = round(time.perf_counter() - started_rewrite, 4)
+                row["rewrite_raw"] = raw
+                query = parse_rewrite(raw)
+                if query and query.casefold() != original.strip().casefold():
+                    queries = [original, query]
+                    row["rewrite"] = query
+                else:
+                    row["rewrite"] = None
+            chunks = await retrieve(queries, settings=settings)
         except Exception as exc:  # noqa: BLE001 - rapporté dans le résultat
             row["error"] = f"{type(exc).__name__}: {exc}"
         else:
@@ -338,11 +358,14 @@ def render_markdown(meta: dict, summary: dict, results: list[dict]) -> str:
         f"- Modèle d'embeddings : {meta['embedding_model']} · top_k : {meta['top_k']}"
         f" · seuil : {meta['min_similarity']}",
     ]
+    if meta.get("rewrite_model"):
+        lines.append(f"- Reformulation : {meta['rewrite_model']} (original et reformulation)")
     if chat:
         lines.append(f"- Modèle de chat (config locale) : {meta['llm_model']} · API : {meta['api_url']}")
     lines += ["", "## Résultats globaux", "", "| Métrique | Valeur | Cible |", "| --- | --- | --- |"]
     rows = [
         ("Hit@k (document attendu retrouvé)", _fmt(summary["hit_at_k"], True), "≥ 90 %"),
+        ("Rappel@5 (sources attendues)", _fmt(summary.get("recall_at_5") if meta["top_k"] >= 5 and not chat else None, True), "—"),
         ("MRR (rang du bon document)", _fmt(summary["mrr"]), "≥ 0.8"),
         ("Précision@k (sources pertinentes)", _fmt(summary["precision_at_k"], True), "≥ 50 %"),
         ("Sources renvoyées sur questions hors base (moyenne)", _fmt(summary["sources_on_out_of_base"]), "proche de 0"),
@@ -406,11 +429,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--categories", help=f"Catégories séparées par des virgules : {', '.join(CATEGORIES)}")
     parser.add_argument("--api-url", default=DEFAULT_API_URL, help="URL de l'API (mode chat)")
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS, help="Délai par question (mode chat)")
+    parser.add_argument("--rewrite-model", help="Modèle Ollama de reformulation (retrieval uniquement)")
     parser.add_argument("--top-k", type=int, help="Remplace RAG_TOP_K (mode retrieval)")
     parser.add_argument("--min-similarity", type=float, help="Remplace RAG_MIN_SIMILARITY (mode retrieval)")
     parser.add_argument("--output-dir", type=Path, default=RESULTS_DIR)
     parser.add_argument("--no-save", action="store_true", help="Afficher le rapport sans l'enregistrer")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.rewrite_model and args.mode != "retrieval":
+        parser.error("--rewrite-model nécessite --mode retrieval")
+    return args
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -434,13 +461,14 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if args.mode == "retrieval":
-        results = asyncio.run(run_retrieval(questions, settings))
+        results = asyncio.run(run_retrieval(questions, settings, args.rewrite_model))
     else:
         results = run_chat(questions, args.api_url, args.timeout)
 
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     meta = {
         "mode": args.mode,
+        "rewrite_model": args.rewrite_model,
         "timestamp": timestamp,
         "dataset": str(args.dataset),
         "embedding_model": settings.rag_embedding_model,
@@ -450,6 +478,8 @@ def main(argv: list[str] | None = None) -> int:
         "api_url": args.api_url if args.mode == "chat" else None,
     }
     summary = summarize(results)
+    if args.mode != "retrieval" or settings.rag_top_k < 5:
+        summary["recall_at_5"] = None
     report = render_markdown(meta, summary, results)
     print()
     print(report)

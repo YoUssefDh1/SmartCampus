@@ -1,0 +1,34 @@
+{
+  "rewrite_prompt_sha256": "e94e50c19a1f6834f132e562de394181eed14ddcc760f8e1a1c1718fd97e5b18",
+  "oversample_none": 5,
+  "sources": {
+    "train": "af452d431e6690537759e3deb42593b0a92c148b00623f4e20e1d5843c671ca8",
+    "validation": "3f3ea4d1e43850bb740fa9b747cfcbd950379804dd2d65d4859fbf8deb654c2a"
+  },
+  "counts": {
+    "train": {
+      "examples": 3840,
+      "none": 300,
+      "languages": {
+        "mix": 708,
+        "followup": 708,
+        "tn": 708,
+        "arabizi": 708,
+        "en": 708,
+        "social": 300
+      }
+    },
+    "validation": {
+      "examples": 450,
+      "none": 45,
+      "languages": {
+        "en": 81,
+        "arabizi": 81,
+        "followup": 81,
+        "tn": 81,
+        "social": 45,
+        "mix": 81
+      }
+    }
+  }
+}

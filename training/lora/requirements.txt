@@ -1,0 +1,13 @@
+# Notebook d'entrainement (Colab/Kaggle les installent via la cellule 2).
+# Pas de TRL : le Trainer standard + un masque de labels explicite donne un controle exact
+# de "loss sur la reponse seulement" et evite les differences entre versions de TRL.
+transformers>=4.46
+peft>=0.13
+accelerate>=1.0
+datasets>=3.0
+sacrebleu>=2.4
+sentencepiece
+protobuf
+matplotlib
+# Les versions exactes utilisees sont ecrites dans runs/<run>/env.json a chaque entrainement.
+# Scripts locaux (prepare_data.py, check_data.py, export/*.py) : uniquement le venv du backend.

@@ -1,0 +1,7 @@
+﻿scenario;model;corpus;hit_at_k;recall_at_5;mrr;latency_p50_s;sources_on_out_of_base;bleu;chrf_pp;names_ok;numbers_ok;none_accuracy;format_rate;failed_rewrites;p50_ms;p95_ms
+S1;sans reformulation;questions;1.0;1.0;0.919;0.466;4.333;;;;;;;;;
+S1;sans reformulation;a4_multilingual;0.973;0.959;0.827;0.475;4.222;;;;;;;;;
+S2;mistral:latest;questions;1.0;1.0;0.914;4.359;4.333;13.8526;35.4411;0.83636;0.36;0.4;0.93833;0;3655.265;5591.91
+S2;mistral:latest;a4_multilingual;0.973;0.973;0.86;4.233;4.222;13.8526;35.4411;0.83636;0.36;0.4;0.93833;0;3655.265;5591.91
+S3;qwen2.5:1.5b;questions;1.0;1.0;0.905;1.176;4.333;9.3809;31.5143;0.65636;0.25;0.02;0.91667;0;676.245;821.26
+S3;qwen2.5:1.5b;a4_multilingual;1.0;1.0;0.838;1.228;4.333;9.3809;31.5143;0.65636;0.25;0.02;0.91667;0;676.245;821.26
