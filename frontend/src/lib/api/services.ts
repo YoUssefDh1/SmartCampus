@@ -13,6 +13,7 @@ import type {
   PreregistrationDraftPage, PreregistrationPage, PreregistrationDecisionStatus, PreregistrationReview,
   PreregistrationReviewItem, Program, ProgramCurriculum, ProgramDetail, ProgramInput,
   PublicationStatus, Specialty, SpecialtyInput, Subject, SubjectInput, TuitionFee, TuitionFeeInput,
+  AgentConfig, AgentSettingsUpdate, AgentSource,
 } from "@/types/api";
 
 export const healthApi = {
@@ -105,6 +106,21 @@ export const chatApi = {
 export const candidatesApi = {
   me: () => request<unknown>("/candidates/me"),
   list: (params?: { page?: number; size?: number }) => request<Page<unknown>>("/candidates", { query: params }),
+};
+
+export const agentConfigApi = {
+  get: () => request<AgentConfig>("/agent/config"),
+  updateGlobal: (body: AgentSettingsUpdate) =>
+    request<AgentConfig>("/agent/config/global", { method: "PUT", body }),
+  updateSchool: (school: string, body: AgentSettingsUpdate) =>
+    request<AgentConfig>(`/agent/config/schools/${encodeURIComponent(school)}`, { method: "PUT", body }),
+  listSources: (school?: string) =>
+    request<AgentSource[]>("/agent/config/sources", { query: school ? { school } : undefined }),
+  setDocumentEnabled: (documentId: string, agent_enabled: boolean) =>
+    request<AgentSource>(`/agent/config/sources/documents/${encodeURIComponent(documentId)}`, {
+      method: "PUT",
+      body: { agent_enabled },
+    }),
 };
 
 export const authApi = {

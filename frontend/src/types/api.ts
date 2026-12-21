@@ -18,6 +18,54 @@ export interface AuthUser {
 }
 export interface AuthLoginResponse { access_token: string; refresh_token: string; expires_in: number; user: AuthUser }
 
+export type AgentToolKind = "catalog" | "workflow" | "action";
+export type AgentSourceKind = "knowledge_base" | "document";
+
+export interface AgentTool {
+  name: string;
+  description: string;
+  kind: AgentToolKind;
+  roles: string[];
+  school_scoped: boolean;
+  enabled: boolean;
+  disabled_for_schools: string[];
+}
+
+export interface AgentSettings {
+  school: string | null;
+  disabled_tools: string[];
+  knowledge_base_enabled: boolean;
+  uploaded_documents_enabled: boolean;
+  updated_at: string | null;
+  updated_by_id: string | null;
+}
+
+export interface AgentConfig {
+  tools: AgentTool[];
+  global_settings: AgentSettings;
+  schools: AgentSettings[];
+}
+
+export interface AgentSettingsUpdate {
+  disabled_tools: string[];
+  knowledge_base_enabled: boolean;
+  uploaded_documents_enabled: boolean;
+}
+
+export interface AgentSource {
+  kind: AgentSourceKind;
+  document_id: string | null;
+  file: string;
+  title: string;
+  school: string | null;
+  program_code: string | null;
+  document_status: string | null;
+  agent_enabled: boolean | null;
+  passages: number;
+  allowed: boolean;
+  reason: string | null;
+}
+
 export type CandidateDocumentType = "transcript" | "subject_description";
 export type CandidateDocumentExtractionStatus = "extracted" | "needs_review" | "failed";
 export interface CandidateDocument {
